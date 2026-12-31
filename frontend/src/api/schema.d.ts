@@ -118,29 +118,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/app-status": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Stato compatibilità versione app
-         * @description Restituisce informazioni sulla compatibilità della versione app corrente.
-         *
-         *     Non richiede autenticazione. L'app chiama questo endpoint al lancio per mostrare
-         *     messaggi di aggiornamento o disabilitare funzioni non supportate.
-         */
-        get: operations["apps_api_routers_system_app_status"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/diari": {
         parameters: {
             query?: never;
@@ -573,6 +550,26 @@ export interface paths {
          * @description Equivalente di `GET /api/diari/<pk>/` della PWA, più le versioni dei moduli.
          */
         get: operations["apps_api_routers_diaries_get_stato_diario"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diari/{diario_id}/storico": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Storico delle transizioni e delle valutazioni (Admin, Segreteria, Incaricati EG)
+         * @description In ordine di tempo. Contiene esiti e note non pubblicati: mai agli altri ruoli.
+         */
+        get: operations["apps_api_routers_evaluations_get_storico"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2357,7 +2354,7 @@ export interface paths {
          * @description Come `hijack:acquire` (regole `roles.can_hijack`: Admin o Segreteria, rango massimo
          *     del target non superiore; la Segreteria non impersona chi ha una nomina Admin).
          *
-         *     Solo con cookie di sessione (SPA): il login ruota chiave di sessione e token CSRF.
+         *     Il login ruota chiave di sessione e token CSRF.
          *     Restituisce il profilo dell'utente impersonato.
          */
         post: operations["apps_api_routers_utenti_impersona"];
@@ -2530,21 +2527,6 @@ export interface components {
             tecniche: string;
             /** Tipo Diario */
             tipo_diario: string;
-        };
-        /** AppStatusSchema */
-        AppStatusSchema: {
-            /** Deprecata Sotto */
-            deprecata_sotto: string;
-            /** Funzioni Limitate */
-            funzioni_limitate: string[];
-            /** Messaggio */
-            messaggio: string;
-            /** Upgrade Available */
-            upgrade_available: boolean;
-            /** Upgrade Required */
-            upgrade_required: boolean;
-            /** Versione Minima */
-            versione_minima: string;
         };
         /** AssegnaPGVBodySchema */
         AssegnaPGVBodySchema: {
@@ -2755,7 +2737,7 @@ export interface components {
         };
         /**
          * DiarioDettaglioSchema
-         * @description Dettaglio: i campi di `DiarioDetailSchema` (app mobile) più stato moduli, scadenze,
+         * @description Dettaglio: i campi di `DiarioDetailSchema` più stato moduli, scadenze,
          *     referenti, allegati e permessi calcolati.
          */
         DiarioDettaglioSchema: {
@@ -2817,7 +2799,7 @@ export interface components {
         };
         /**
          * DiarioListaSchema
-         * @description Riga della lista: i campi di `DiarioListSchema` (app mobile) più quelli della tabella web.
+         * @description Riga della lista: i campi di `DiarioListSchema` più quelli della tabella web.
          */
         DiarioListaSchema: {
             crp?: components["schemas"]["ReferenteSchema"] | null;
@@ -4260,7 +4242,7 @@ export interface components {
         };
         /**
          * RelazioneFinaleUpdateSchema
-         * @description Payload PUT relazione finale. `version` facoltativa (compatibilità app mobile):
+         * @description Payload PUT relazione finale. `version` facoltativa:
          *     se presente si applica l'optimistic locking con 409 come per gli altri moduli.
          */
         RelazioneFinaleUpdateSchema: {
@@ -5104,6 +5086,41 @@ export interface components {
             /** Version */
             version: number;
         };
+        /**
+         * VoceStoricoSchema
+         * @description Una transizione o decisione sul diario (solo staff).
+         */
+        VoceStoricoSchema: {
+            /** Autore */
+            autore: string | null;
+            /** Azione */
+            azione: string;
+            /** Azione Display */
+            azione_display: string;
+            /**
+             * Creato At
+             * Format: date-time
+             */
+            creato_at: string;
+            /** Esito A Display */
+            esito_a_display: string | null;
+            /** Esito Da Display */
+            esito_da_display: string | null;
+            /** Id */
+            id: number;
+            /** Nota */
+            nota: string;
+            /** Operatore */
+            operatore: string | null;
+            /** Stato A */
+            stato_a: string;
+            /** Stato A Display */
+            stato_a_display: string;
+            /** Stato Da */
+            stato_da: string;
+            /** Stato Da Display */
+            stato_da_display: string;
+        };
         /** ZonaBreveSchema */
         ZonaBreveSchema: {
             /** Id */
@@ -5486,26 +5503,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErroreValidazioneSchema"];
-                };
-            };
-        };
-    };
-    apps_api_routers_system_app_status: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AppStatusSchema"];
                 };
             };
         };
@@ -6941,6 +6938,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErroreSchema"];
+                };
+            };
+        };
+    };
+    apps_api_routers_evaluations_get_storico: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                diario_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoceStoricoSchema"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionErrorSchema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionErrorSchema"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionErrorSchema"];
                 };
             };
         };
