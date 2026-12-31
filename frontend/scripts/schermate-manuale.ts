@@ -12,6 +12,7 @@
  *
  * Script Node (TypeScript eseguito direttamente da Node ≥ 23, niente tsx): usa la libreria di
  * Playwright, non il test runner, perché è una sequenza di pagine da fotografare e non di test.
+ * Se Playwright non trova il suo Chromium, PLANCIA_CHROMIUM indica l'eseguibile da usare.
  * Gli argomenti (facoltativi) limitano i gruppi: comune, csq, crp, pgv, incaricato, segreteria, admin.
  * I nomi dei file sono stabili: li usano i capitoli in docs/manuale/*.md.
  */
@@ -110,7 +111,7 @@ async function accedi(page: Page, ruolo: Ruolo): Promise<void> {
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD)
   await page.getByRole('button', { name: 'Accedi', exact: true }).click()
   const mfa = page.getByRole('heading', { name: 'Verifica in due passaggi' })
-  const home = page.getByRole('heading', { name: /Benvenuto/ })
+  const home = page.getByRole('heading', { level: 1, name: /^Ciao/ })
   await mfa.or(home).waitFor()
   if (await mfa.isVisible()) {
     await page.getByLabel('Codice').fill(CODICE_MFA)
@@ -212,41 +213,86 @@ async function comune(): Promise<void> {
   await desk.context().close()
 }
 
+type Missione = { titolo: string; descrizione: string }
+
+async function leggiMissione(page: Page, id: number): Promise<Missione> {
+  await page.goto(`/diari/${id}/missione`)
+  const campo = page.locator('#campo-descrizione_svolgimento')
+  await campo.waitFor()
+  return {
+    titolo: await page.locator('#campo-titolo').inputValue(),
+    descrizione: await campo.inputValue(),
+  }
+}
+
+async function scriviMissione(page: Page, id: number, m: Missione): Promise<void> {
+  await page.goto(`/diari/${id}/missione`)
+  await page.locator('#campo-titolo').fill(m.titolo)
+  await page.locator('#campo-descrizione_svolgimento').fill(m.descrizione)
+  await salvato(page)
+}
+
+const salvato = (page: Page) =>
+  page
+    .getByTestId('salvataggio')
+    .filter({ hasText: /^Salvato$/ })
+    .waitFor({ timeout: 15_000 })
+
 async function csq(): Promise<void> {
   const page = await sessione('csq')
   const id = await idDiario(page, 'Pantere')
-  await scatta(page, 'csq_home')
+  const tel = await sessione('csq', true)
+  // Per la Home e il controllo prima dell'invio serve un passo a metà: si svuotano due risposte
+  // della missione e si rimettono subito dopo
+  const missione = await leggiMissione(page, id)
+  await scriviMissione(page, id, { titolo: '', descrizione: '' })
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Continua' }).waitFor()
+  await scattaLunga(page, 'csq_home')
+  await tel.goto('/')
+  await tel.getByRole('link', { name: 'Continua' }).waitFor()
+  await scatta(tel, 'csq_home_iphone')
   await page.goto(`/diari/${id}`)
-  await scatta(page, 'csq_diario')
+  await page.getByRole('heading', { name: 'Il vostro diario' }).waitFor()
+  await scattaLunga(page, 'csq_diario')
+  await page.goto(`/diari/${id}/invia`)
+  await page.getByRole('heading', { name: 'Manca ancora qualcosa' }).waitFor()
+  await scattaLunga(page, 'csq_invia')
+  await scriviMissione(page, id, missione)
   await page.goto(`/diari/${id}/anagrafica`)
+  await page.locator('#campo-squadriglia_nome').waitFor()
   await scatta(page, 'csq_anagrafica')
   await page.goto(`/diari/${id}/presentazione`)
-  await page.getByLabel('Cosa sappiamo fare').waitFor()
+  await page.locator('#campo-cosa_sappiamo_fare').waitFor()
   await scattaLunga(page, 'csq_presentazione', 1700)
   await page.goto(`/diari/${id}/imprese/1`)
-  await page.getByLabel('Perché').waitFor()
+  await page.locator('#campo-perche').waitFor()
   await scatta(page, 'csq_impresa')
   const galleria = page.locator('.galleria-foto').first()
+  await galleria.locator('img').first().waitFor()
   await scatta(galleria, 'csq_impresa_foto')
   // Salvataggio automatico: modifica in attesa di invio
-  await page.getByLabel('Titolo').fill('Un rifugio nel bosco di castagni')
-  await scatta(page.locator('.barra-salvataggio'), 'csq_salvataggio_in_corso')
-  await page.getByText(/Salvato alle/).waitFor({ timeout: 15_000 })
-  await scatta(page.locator('.barra-salvataggio'), 'csq_salvataggio_fatto')
+  await page.locator('#campo-titolo').fill('Un rifugio nel bosco di castagni')
+  await scatta(page.locator('.plancia-salvataggio'), 'csq_salvataggio_in_corso')
+  await salvato(page)
+  await scatta(page.locator('.plancia-salvataggio'), 'csq_salvataggio_fatto')
   await page.goto(`/diari/${id}/missione`)
-  await page.getByLabel('Descrizione e svolgimento').waitFor()
+  await page.locator('#campo-descrizione_svolgimento').waitFor()
   await scatta(page, 'csq_missione')
   await page.goto('/helpdesk/nuovo')
+  await page.getByLabel('Di che cosa si tratta?').waitFor()
   await scatta(page, 'helpdesk_nuovo')
   await page.context().close()
 
-  // Telefono: home, foto, modifica offline in coda
-  const tel = await sessione('csq', true)
-  await scatta(tel, 'csq_home_iphone')
+  // Telefono: foto, aiuto, modifica offline in coda
   await tel.goto(`/diari/${id}/allegati`)
+  await tel.locator('.galleria-foto img').first().waitFor()
   await scatta(tel, 'csq_foto_iphone')
+  await tel.goto('/aiuto')
+  await tel.getByRole('heading', { name: 'Domande frequenti' }).waitFor()
+  await scatta(tel, 'csq_aiuto_iphone')
   await tel.goto(`/diari/${id}/presentazione`)
-  const campo = tel.getByLabel('Cosa sappiamo fare')
+  const campo = tel.locator('#campo-cosa_sappiamo_fare')
   await campo.waitFor()
   await tel.context().setOffline(true)
   await tel.evaluate(() => window.dispatchEvent(new Event('offline')))
@@ -262,16 +308,25 @@ async function csq(): Promise<void> {
   await tel.context().close()
 }
 
+/** Home degli adulti: si aspettano le cose da fare, poi la pagina intera. */
+async function scattaHome(page: Page, nome: string): Promise<void> {
+  await page.getByRole('heading', { name: 'Da fare' }).waitFor()
+  await page.locator('.plancia-da-fare li').first().waitFor()
+  await scattaLunga(page, nome, 1500)
+}
+
 async function crp(): Promise<void> {
   const page = await sessione('crp')
-  await scatta(page, 'crp_home')
+  await scattaHome(page, 'crp_home')
   await page.goto('/diari')
+  await page.getByRole('table').waitFor()
   await scatta(page, 'crp_diari')
   const aquile = await idDiario(page, 'Aquile')
   await page.goto(`/diari/${aquile}`)
+  await page.getByRole('heading', { name: 'A che punto è' }).waitFor()
   await scatta(page, 'crp_diario')
   await page.goto(`/diari/${aquile}/relazione-finale`)
-  await page.getByLabel('Sintesi 1ª impresa').waitFor()
+  await page.locator('#campo-sintesi_impresa_1').waitFor()
   await scattaLunga(page, 'crp_relazione_finale', 1600)
   const pantere = await idDiario(page, 'Pantere')
   await page.goto(`/diari/${pantere}`)
@@ -284,51 +339,56 @@ async function crp(): Promise<void> {
   await page.keyboard.press('Escape')
   const volpi = await idDiario(page, 'Volpi')
   await page.goto(`/diari/${volpi}`)
+  await page.getByText('Esito pubblicato').waitFor()
   await scatta(page, 'crp_esito_pubblicato')
   await page.goto(`/diari/${volpi}/pdf`)
   await page.locator('iframe').waitFor()
   await page.waitForTimeout(3000) // il visore PDF del browser disegna dopo il caricamento
   await scatta(page, 'crp_pdf')
   await page.goto('/inviti')
+  await page.getByRole('table').waitFor()
   await scatta(page, 'crp_inviti')
   await page.context().close()
 }
 
 async function pgv(): Promise<void> {
   const page = await sessione('pgv')
-  await scatta(page, 'pgv_home')
+  await scattaHome(page, 'pgv_home')
   await page.goto('/diari')
+  await page.getByRole('table').waitFor()
   await scatta(page, 'pgv_diari')
   const falchi = await idDiario(page, 'Falchi')
   await page.goto(`/diari/${falchi}/valutazione`)
-  await page.getByRole('heading', { name: 'Proponi valutazione' }).waitFor()
+  await page.getByRole('group', { name: 'Che esito proponi?' }).waitFor()
   await scatta(page, 'pgv_valutazione')
   await page.context().close()
 }
 
 async function incaricato(): Promise<void> {
   const page = await sessione('incaricato')
-  await scattaLunga(page, 'incaricato_home', 1500)
+  await scattaHome(page, 'incaricato_home')
   await page.goto('/diari')
+  await page.getByRole('table').waitFor()
   await scatta(page, 'incaricato_diari')
   const castori = await idDiario(page, 'Castori')
   await page.goto(`/diari/${castori}/valutazione`)
-  await page.getByRole('heading', { name: 'Valuta direttamente' }).waitFor()
+  await page.getByRole('group', { name: 'Qual è l’esito?' }).waitFor()
   await scatta(page, 'incaricato_valuta')
   const lupi = await idDiario(page, 'Lupi')
   await page.goto(`/diari/${lupi}/valutazione`)
-  await page.getByRole('heading', { name: /Proposta della Pattuglia GV/ }).waitFor()
+  await page.getByRole('group', { name: 'Sei d’accordo?' }).waitFor()
   await scatta(page, 'incaricato_revisione')
   const cervi = await idDiario(page, 'Cervi')
   await page.goto(`/diari/${cervi}`)
+  await page.getByRole('button', { name: 'Riapri per integrazioni' }).waitFor()
   await scatta(page, 'incaricato_riapri')
-  await page.goto('/edizioni')
-  await page.getByRole('link', { name: 'Apri' }).first().click()
-  await page.getByRole('button', { name: 'Pubblica esiti' }).click()
-  await page.getByRole('dialog', { name: 'Pubblica gli esiti' }).waitFor()
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Controlla e pubblica' }).click()
+  await page.getByRole('heading', { name: 'Pubblica gli esiti' }).waitFor()
+  await page.getByRole('table').waitFor()
   await scatta(page, 'incaricato_pubblica')
-  await page.keyboard.press('Escape')
   await page.goto('/statistiche')
+  await page.getByRole('heading', { name: 'Per zona' }).waitFor()
   await scattaLunga(page, 'statistiche', 1700)
   await page.context().close()
 }
@@ -419,7 +479,13 @@ async function main(): Promise<void> {
   for (const g of scelti) if (!GRUPPI[g]) throw new Error(`Gruppo sconosciuto: ${g}`)
   await mkdir(USCITA, { recursive: true })
   // Chromium completo (headless nuovo): ha il visore PDF, la shell headless no
-  browser = await chromium.launch({ channel: 'chromium' })
+  browser = await chromium.launch({
+    channel: 'chromium',
+    executablePath: process.env.PLANCIA_CHROMIUM || undefined,
+    // Anche i campi data nativi in italiano (su Linux segue la lingua del processo)
+    args: ['--lang=it-IT'],
+    env: { ...process.env, LANGUAGE: 'it' },
+  })
   try {
     for (const [nome, gruppo] of Object.entries(GRUPPI)) {
       if (scelti.length && !scelti.includes(nome)) continue

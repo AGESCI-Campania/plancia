@@ -3,7 +3,7 @@
 **Piattaforma Guidoncini Verdi · AGESCI Campania**
 
 Plancia è l'app per la gestione del concorso Guidoncini Verdi della Branca E/G. Le squadriglie
-compilano il Diario di Bordo, i Capi Reparto lo integrano con la Relazione finale, la Pattuglia
+compilano il Diario di Bordo, i Capi Reparto lo integrano con la relazione finale, la Pattuglia
 Guidoncini Verdi e gli Incaricati EG lo valutano, la Segreteria e gli Amministratori gestiscono
 l'edizione e la piattaforma.
 
@@ -16,11 +16,11 @@ e sul telefono, dove si installa come un'app vera e propria e si usa anche senza
 
 | Ruolo | Funzione principale |
 |---|---|
-| [Capo Squadriglia](csq.md) | Compila i moduli 1–5 del Diario di Bordo, anche dal telefono e offline |
-| [Capo Reparto](crp.md) | Segue i diari del reparto, compila la Relazione finale e invia il diario |
+| [Capo Squadriglia](csq.md) | Compila i cinque passi del Diario di Bordo, anche dal telefono e offline |
+| [Capo Reparto](crp.md) | Segue i diari del reparto, scrive la relazione finale e invia il diario |
 | [Pattuglia Guidoncini Verdi](pgv.md) | Propone la valutazione dei diari che le sono assegnati |
-| [Incaricato EG](incaricato.md) | Valuta, conferma le proposte e pubblica gli esiti |
-| [Segreteria](segreteria.md) | Gestisce edizioni, utenti, inviti, import e helpdesk |
+| [Incaricato EG](incaricato.md) | Decide gli esiti, risponde alle proposte e pubblica |
+| [Segreteria](segreteria.md) | Gestisce edizioni, utenti, inviti, import e messaggi |
 | [Amministratore](admin.md) | Configura la piattaforma, l'accesso, Drive, la posta e aggiorna il server |
 
 Chi ha più ruoli (per esempio Incaricato EG e Pattuglia GV) sceglie con quale operare dal menu
@@ -30,42 +30,45 @@ utente, alla voce **Opera come**.
 
 ## Struttura del Diario di Bordo
 
-Il Diario è composto da sei moduli:
+Il Diario ha cinque passi per la squadriglia, più la relazione finale del Capo Reparto:
 
-| Modulo | Titolo | Chi compila |
-|---|---|---|
-| 1 | Anagrafica | Capo Squadriglia (le email solo lo staff) |
-| 2 | Presentazione della squadriglia | Capo Squadriglia |
-| 3 | 1ª impresa | Capo Squadriglia |
-| 4 | 2ª impresa *(facoltativa per il Rinnovo)* | Capo Squadriglia |
-| 5 | Missione *(facoltativa per il Rinnovo)* | Capo Squadriglia |
-| 6 | Relazione finale del Capo Reparto | Capo Reparto *(mai visibile al Capo Squadriglia)* |
+| Parte | Chi compila |
+|---|---|
+| 1. La squadriglia | Capo Squadriglia (le email solo lo staff) |
+| 2. Chi siamo | Capo Squadriglia |
+| 3. Prima impresa | Capo Squadriglia |
+| 4. Seconda impresa *(non obbligatoria per il Rinnovo)* | Capo Squadriglia |
+| 5. Missione *(non obbligatoria per il Rinnovo)* | Capo Squadriglia |
+| Relazione finale | Capo Reparto *(mai visibile al Capo Squadriglia)* |
 
-Alle imprese e alla missione si allegano le **foto**.
+Alle imprese e alla missione si allegano le **foto**, ciascuna con una breve descrizione
+facoltativa. Un diario si può inviare solo quando **tutte le domande obbligatorie hanno una
+risposta**, relazione finale compresa.
 
 ### Gli stati del diario
 
 | Stato | Cosa significa |
 |---|---|
-| **Non iniziato** | Il diario esiste ma nessuno ha ancora salvato un modulo |
-| **In compilazione** | Il Capo Squadriglia sta compilando i moduli 1–5 |
+| **Non iniziato** | Il diario esiste ma nessuno ha ancora scritto niente |
+| **In compilazione** | Il Capo Squadriglia sta compilando i cinque passi |
 | **Relazione finale** | Il Capo Squadriglia ha inviato la sua parte: tocca al Capo Reparto |
-| **Inviato** | Il Capo Reparto ha inviato il diario allo staff: non è più modificabile |
+| **Inviato** | Il Capo Reparto ha inviato il diario agli Incaricati regionali: non è più modificabile |
 | **In valutazione** | La valutazione è iniziata (eventualmente con la Pattuglia GV) |
-| **In revisione** | La Pattuglia GV ha proposto un esito che un Incaricato EG deve confermare |
+| **In revisione** | La Pattuglia GV ha proposto un esito che un Incaricato EG deve decidere |
 | **Approvato** / **Non approvato** | Esito deciso dagli Incaricati EG |
 | **Maggiori informazioni richieste** | Lo staff chiede integrazioni: il diario può essere riaperto |
 
-### Flusso di compilazione
+Finché l'esito non è pubblicato, Capo Squadriglia e Capo Reparto vedono **In valutazione**.
 
-1. Il **Capo Squadriglia** compila i moduli 1–5 (il diario passa da *Non iniziato* a
-   *In compilazione* al primo salvataggio) e preme **Invia al Capo Reparto**.
-2. Il diario passa in **Relazione finale**: il **Capo Reparto** compila il modulo 6 e preme
-   **Invia il diario allo staff**.
+### Come si arriva all'esito
+
+1. Il **Capo Squadriglia** compila i cinque passi (il diario passa da *Non iniziato* a
+   *In compilazione* al primo salvataggio) e invia il diario al Capo Reparto.
+2. Il diario passa in **Relazione finale**: il **Capo Reparto** scrive la relazione e invia il
+   diario agli Incaricati regionali.
 3. Il diario è **Inviato**: gli Incaricati EG lo valutano, direttamente o con la Pattuglia GV,
    e pubblicano l'esito. Prima della pubblicazione l'esito lo vedono solo lo staff e la Pattuglia
-   GV a cui il diario è assegnato; il Capo Squadriglia non vede mai né la Relazione finale né la
-   valutazione.
+   GV a cui il diario è assegnato; il Capo Squadriglia non vede mai la relazione finale.
 
 ---
 
@@ -100,7 +103,7 @@ L'indirizzo della piattaforma viene comunicato dalla Segreteria regionale. La pr
 attiva l'account dal link dell'invito ricevuto (vedi la guida del proprio ruolo); dopo si entra
 dalla pagina **Accedi a Plancia**.
 
-![Pagina di accesso](screenshots/accesso.png)
+![Pagina Accedi a Plancia con SSO, email o codice socio, password e passkey](screenshots/accesso.png)
 
 Modi di accesso:
 
@@ -129,7 +132,7 @@ Admin, Segreteria, Incaricati EG, Pattuglia GV e Capi Reparto. Dopo
 l'accesso Plancia chiede il **Codice** dell'app di autenticazione (Google Authenticator, Aegis,
 Authy…) oppure uno dei codici di recupero; in alternativa **Usa una passkey**.
 
-![Verifica in due passaggi](screenshots/verifica_due_passaggi.png)
+![Pagina Verifica in due passaggi con il campo Codice](screenshots/verifica_due_passaggi.png)
 
 - Entrando con **SSO AGESCI Campania** la verifica la chiede l'SSO, una volta sola per tutte le
   piattaforme: Plancia non la richiede di nuovo.
@@ -143,24 +146,46 @@ aggiornati a ogni accesso con SSO: se vengono tolti lì, spariscono anche qui.
 
 ## Come è fatta l'app
 
-- **Menu laterale**: le voci dipendono dal ruolo (Home, Diari, Helpdesk; per lo staff anche le
-  sezioni *Gestione* e *Sistema*). Le sezioni sono chiuse: un clic sul titolo apre le voci e
-  chiude l'altra sezione; quella della pagina in cui ti trovi resta aperta. Sul computer il pulsante **Menu** in cima lo comprime a sole
-  icone; sul telefono si apre con il pulsante con le tre linee in alto a destra.
-- **Percorso** (la barra verde chiaro sotto l'intestazione): mostra dove ti trovi e permette di
-  tornare indietro con un tocco.
+### La Home
+
+La Home saluta per nome e dice che cosa fare. Il **Capo Squadriglia** vede a che punto è il diario
+e un solo pulsante ([guida](csq.md#la-home)). Gli altri ruoli trovano in cima l'elenco **Da fare**,
+con un pulsante per ogni cosa, e sotto i diari che possono vedere.
+
+### Il menu
+
+- **Capo Squadriglia**: quattro voci, **Home**, **Diario**, **Foto**, **Aiuto**, in basso sul
+  telefono e a sinistra sul computer. Messaggi, profilo ed **Esci** sono in **Aiuto**.
+- **Altri ruoli**: menu laterale con le voci del proprio ruolo (**Home**, **Diari** o **Diari
+  assegnati**, **Inviti**, **Messaggi**; per lo staff anche le sezioni *Gestione* e *Sistema*). Le
+  sezioni sono chiuse: un clic sul titolo apre le voci e chiude l'altra sezione; quella della
+  pagina in cui ti trovi resta aperta. Sul computer il pulsante **Menu** in cima lo comprime a
+  sole icone; sul telefono si apre con il pulsante con le tre linee in alto a destra.
+- **Percorso** (la barra verde chiaro sotto l'intestazione, non per il Capo Squadriglia): mostra
+  dove ti trovi e permette di tornare indietro.
 - **Menu utente**, in fondo al menu laterale (il tuo nome e il ruolo): **Opera come** per chi ha
   più ruoli, **Profilo**, **Password e sicurezza**, **Esci**.
 
-![Menu sul telefono](screenshots/menu_iphone.png){ width="300" }
+![Menu laterale aperto sul telefono di un Capo Reparto](screenshots/menu_iphone.png){ width="300" }
 
-![Menu utente](screenshots/menu_utente.png)
+![Menu utente aperto, con Profilo, Password e sicurezza ed Esci](screenshots/menu_utente.png)
+
+### Aiuto e lettura facilitata
+
+**Testo più grande e spaziato** ingrandisce e distanzia il testo in tutta Plancia, solo sul
+dispositivo in uso. Il Capo Squadriglia lo trova nella pagina **Aiuto**, insieme alle domande
+frequenti e ai messaggi; gli altri ruoli nel proprio **Profilo**.
+
+![Pagina Aiuto del Capo Squadriglia con l'opzione Testo più grande e spaziato](screenshots/csq_aiuto_iphone.png){ width="300" }
+
+Per chiedere assistenza a chi segue i Guidoncini Verdi in Regione si usa **Messaggi** →
+**Scrivi un messaggio**.
 
 ### Profilo
 
 **Il mio profilo** mostra i dati dell'account (ruolo attivo, gruppo, zona, codice socio, stato
 della verifica in due passaggi), le **Sessioni attive** con il pulsante **Termina le altre
-sessioni**, gli **Account collegati** (SSO o provider social, con **Scollega**), lo **Storico
+sessioni**, l'opzione **Testo più grande e spaziato**, gli **Account collegati** (SSO o provider social, con **Scollega**), lo **Storico
 nomine** e gli **Ultimi accessi**. Chi può farlo trova anche **Modifica email**. Chi non è
 collegato a un socio AGESCI (per esempio lo staff entrato con l'SSO) trova **Modifica nome**, con
 Nome e Cognome; per gli altri il nome viene dall'anagrafica.
@@ -169,7 +194,7 @@ Chi entra con **SSO AGESCI Campania** vede anche la propria **immagine del profi
 in fondo al menu laterale): arriva da Sestante e si aggiorna a ogni accesso con l'SSO. Per
 cambiarla o toglierla si usa il proprio profilo su Sestante (link nella pagina).
 
-![Profilo](screenshots/profilo.png)
+![Pagina Il mio profilo con dati dell'account, sessioni attive e storico](screenshots/profilo.png)
 
 ### Password e sicurezza
 
@@ -182,7 +207,7 @@ Dal menu utente → **Password e sicurezza**:
 - **Passkey**: scrivi un nome (es. *iPhone*) e premi **Aggiungi passkey**; il dispositivo chiede
   impronta, volto o PIN. Le passkey registrate si possono eliminare con **Elimina**.
 
-![Password e sicurezza](screenshots/sicurezza.png)
+![Pagina Password e sicurezza con password, app di autenticazione, passkey e codici di recupero](screenshots/sicurezza.png)
 
 Per le operazioni delicate (attivare o disattivare la verifica, aggiornare il server…) Plancia
 può chiedere di **confermare la tua identità** con la password o un codice di verifica.
@@ -194,7 +219,7 @@ può chiedere di **confermare la tua identità** con la password o un codice di 
 In fondo a ogni pagina il piè di pagina mostra due etichette: **App** (la versione installata sul
 tuo dispositivo) e **Server** (la versione installata sul server).
 
-![Versioni nel piè di pagina](screenshots/footer_versioni.png)
+![Piè di pagina con le versioni di App e Server e il pulsante Aggiorna](screenshots/footer_versioni.png)
 
 Quando esce una nuova versione compare la finestra **Aggiornamento disponibile**:
 
@@ -203,7 +228,7 @@ Quando esce una nuova versione compare la finestra **Aggiornamento disponibile**
 - **Più tardi** rimanda: la finestra si ripresenta al prossimo avvio, e intanto nel piè di
   pagina resta il pulsante **Aggiorna**.
 
-![Aggiornamento disponibile](screenshots/aggiornamento_disponibile.png)
+![Finestra Aggiornamento disponibile con Più tardi e Aggiorna ora](screenshots/aggiornamento_disponibile.png)
 
 Senza connessione la finestra non compare (non si potrebbe scaricare la nuova versione). Se
 restano modifiche non ancora inviate, l'aggiornamento aspetta che la connessione sia stabile.
@@ -215,18 +240,18 @@ restano modifiche non ancora inviate, l'aggiornamento aspetta che la connessione
 Plancia funziona anche offline, per esempio al campo:
 
 - nell'intestazione compare il segnale rosso **Offline**;
-- i moduli che hai già aperto almeno una volta con la connessione restano consultabili e
-  modificabili (*"Sei offline: vedi i dati salvati sul dispositivo"*);
-- le modifiche ai moduli e le foto restano **sul dispositivo** e il segnale giallo
-  **N da inviare** ne indica il numero;
+- le pagine del diario che hai già aperto almeno una volta con la connessione restano consultabili
+  e modificabili (*"Sei offline: vedi i dati salvati sul dispositivo"*);
+- le risposte e le foto restano **sul dispositivo** (*Salvato sul dispositivo: parte quando torni
+  in rete*) e il segnale giallo **N da inviare** ne indica il numero;
 - al ritorno della connessione (o quando riapri l'app, e comunque ogni minuto) vengono inviate da
   sole; con la connessione attiva puoi anche toccare **N da inviare** per inviarle subito.
 
-![Modifica offline in attesa di invio](screenshots/csq_offline_iphone.png){ width="300" }
+![Telefono offline con un passo del diario in attesa di invio](screenshots/csq_offline_iphone.png){ width="300" }
 
-Se nel frattempo qualcun altro ha modificato lo stesso modulo, nella pagina del modulo compare
+Se nel frattempo qualcun altro ha scritto nella stessa parte del diario, nella pagina compare
 l'avviso *"Modifiche fatte offline … non salvate"* con **Recupera le mie modifiche** (le riporta
-nel modulo, da salvare o correggere) e **Scartale**.
+nella pagina, da salvare o correggere) e **Scartale**.
 
 > **Prima di uscire.** **Esci** cancella dal dispositivo i dati personali. Se ci sono modifiche
 > non ancora inviate Plancia chiede conferma (*Esci e cancella*): meglio aspettare di essere

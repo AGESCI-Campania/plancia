@@ -1,215 +1,234 @@
 # Guida — Capo Squadriglia
 
-Il Capo Squadriglia compila, insieme alla squadriglia, i moduli 1–5 del Diario di Bordo. Può
-farlo dal computer o dal telefono, anche senza connessione: tutto viene salvato da solo.
+In Plancia racconti, insieme alla tua squadriglia, le vostre imprese. Questo racconto si chiama
+**Diario di Bordo** ed è fatto di cinque passi. Puoi scrivere dal telefono o dal computer, anche
+senza internet. Non devi salvare: Plancia salva da sola.
 
 ---
 
-## Primo accesso
+## La prima volta
 
-Il tuo Capo Reparto riceve dalla Segreteria il **link personale** di attivazione per ogni Capo
-Squadriglia del reparto e te lo consegna (di persona, in chat o all'incontro di reparto). Se nel
-tracciato c'è la tua email, potresti ricevere il link anche direttamente.
+Il tuo Capo Reparto ti dà un **link personale** (di persona, in chat o alla riunione di reparto).
+A volte il link arriva anche alla tua email.
 
-### Attivare l'account
-
-1. Apri il link di attivazione: si apre la pagina **Attivazione dell'account**.
-2. Scrivi il tuo **Codice socio AGESCI**: il numero di 4–8 cifre della tessera associativa.
+1. Apri il link: si apre la pagina **Attivazione dell'account**.
+2. Scrivi il tuo **Codice socio AGESCI**: è il numero della tua tessera (da 4 a 8 cifre).
 3. Scrivi la tua **Email**.
-4. Premi **Attiva l'account**: entri subito in Plancia.
+4. Premi **Attiva l'account**. Sei dentro.
 
-![Attivazione dell'account](screenshots/attivazione_invito_iphone.png){ width="300" }
+![Pagina di attivazione sul telefono: campi Codice socio AGESCI ed Email e pulsante Attiva l'account](screenshots/attivazione_invito_iphone.png){ width="300" }
 
-Per poter rientrare in seguito con il codice socio, imposta subito una password dal menu utente
-→ **Password e sicurezza** → **Cambia password** (se non ne hai mai scelta una, lascia vuoto il
-campo *Password attuale*), oppure aggiungi una **passkey** per entrare con impronta o volto.
+Poi scegli una password, così potrai rientrare. Tocca **Aiuto** → **Profilo e password** →
+**Password e sicurezza** → **Cambia password**. Se non ne hai mai avuta una, lascia vuoto
+*Password attuale*. Puoi anche aggiungere una **passkey**, per entrare con l'impronta o il volto.
 
-> **Codice non corretto?** Controlla di inserire il numero della tessera, non il nome utente di
-> altre piattaforme AGESCI. Se il problema resta, chiedi al tuo Capo Reparto.
+> **Il codice non va?** Controlla che sia il numero della tessera. Se non funziona ancora, chiedi
+> al tuo Capo Reparto.
 >
-> **Link scaduto o perso?** Il tuo Capo Reparto può reinviarlo dalla pagina **Inviti** (il link
-> precedente smette di funzionare).
+> **Hai perso il link?** Il tuo Capo Reparto può mandartene uno nuovo. Quello vecchio non vale più.
 
-### Installa l'app sul telefono
+### Metti Plancia sul telefono
 
-Conviene installare Plancia sul telefono: la ritrovi nella schermata Home con l'icona verde del
-**Diario di bordo** e puoi compilare anche al campo, senza rete. Le istruzioni per iPhone e
-Android sono nella [panoramica](index.md#installare-plancia-sul-telefono).
-
----
-
-## Accessi successivi
-
-Dalla pagina **Accedi a Plancia** scrivi il tuo **codice socio** (oppure l'email) nel campo
-*Email o codice socio*, la password e premi **Accedi**. Con una passkey registrata basta
-**Accedi con una passkey**.
-
-![Accesso dal telefono](screenshots/accesso_iphone.png){ width="300" }
+Puoi installare Plancia come un'app: la trovi tra le altre con l'icona verde del **Diario di
+bordo**. Così scrivi anche al campo. Come si fa è spiegato nella
+[panoramica](index.md#installare-plancia-sul-telefono).
 
 ---
 
-## La home
+## Entrare le altre volte
 
-Dopo l'accesso la home mostra l'edizione in corso dei Guidoncini Verdi (scadenze e date
-dell'evento) e il diario della tua squadriglia, con il suo stato. Tocca il nome della squadriglia
-per aprirlo.
+Nella pagina **Accedi a Plancia** scrivi il tuo **codice socio** (o la tua email) e la password,
+poi premi **Accedi**. Con la passkey basta **Accedi con una passkey**.
 
-![Home del Capo Squadriglia](screenshots/csq_home.png)
-
-![Home sul telefono](screenshots/csq_home_iphone.png){ width="300" }
+![Accesso dal telefono: campi Email o codice socio e Password, pulsante Accedi](screenshots/accesso_iphone.png){ width="300" }
 
 ---
 
-## Il diario
+## La Home
 
-La pagina del diario mostra:
+La Home ti saluta (**Ciao** e il tuo nome) e ti dice una cosa sola da fare:
 
-- lo **stato** del diario e il tipo (*Nuovo* o *Rinnovo*);
-- Capo Squadriglia, Capo Reparto e la **scadenza** (con l'eventuale dilazione concessa);
-- il riquadro **Azioni**, con **Invia al Capo Reparto** quando tutti i moduli obbligatori sono
-  compilati;
-- **Stato della compilazione**: un riquadro per modulo, verde se compilato, giallo se manca;
-  toccalo per aprire il modulo;
-- sotto, il contenuto di ogni modulo con il pulsante **Compila**.
+- **Inizia il diario**, se non avete ancora scritto niente;
+- **Continua**, per andare al prossimo passo;
+- **Controlla e invia**, quando avete finito.
 
-![Dettaglio del diario](screenshots/csq_diario.png)
+Dopo l'invio leggi **Diario inviato!** e, quando arriva, **L'esito è arrivato**.
+
+I cinque guidoncini sulla corda sono i cinque passi: quello con la spunta è completo. Sotto leggi
+quanti giorni mancano per inviare il diario. In fondo c'è **Chiedi aiuto**.
+
+![Home sul telefono: saluto, cinque guidoncini di cui quattro completi, pulsante Continua, giorni che mancano e menu in basso](screenshots/csq_home_iphone.png){ width="300" }
+
+![Home sul computer: il prossimo passo è la Missione, mancano 2 risposte](screenshots/csq_home.png)
+
+Sul telefono il menu è in basso: **Home**, **Diario**, **Foto**, **Aiuto**. Sul computer le stesse
+quattro voci sono a sinistra.
 
 ---
 
-## Compilare i moduli
+## Il diario: cinque passi
 
-Ogni modulo ha in cima la barra dei moduli (1 Anagrafica, 2 Presentazione, 3 1ª impresa,
-4 2ª impresa, 5 Missione, Foto): il segno di spunta verde indica i moduli già compilati.
-Puoi passare da uno all'altro in qualunque ordine.
+Tocca **Diario**. Vedi i cinque passi:
 
-### Salvataggio automatico
+1. **La squadriglia**: nome, specialità e contatti;
+2. **Chi siamo**: chi c'è in squadriglia e che cosa sapete fare;
+3. **Prima impresa**;
+4. **Seconda impresa**;
+5. **Missione**.
 
-Non c'è un pulsante *Salva* da ricordare: mentre scrivi, la barra in fondo alla pagina mostra
-**Modifiche da salvare…**, poi **Salvataggio in corso…** e infine **Salvato alle …**.
+Accanto a ogni passo leggi **Da iniziare**, **Iniziato** (con quante risposte mancano) o
+**Completo**. Tocca un passo per aprirlo. Puoi farli in qualunque ordine.
 
-![Modifiche in attesa di salvataggio](screenshots/csq_salvataggio_in_corso.png)
+![Il vostro diario: quattro passi completi e la Missione iniziata, pulsante per inviare al Capo Reparto](screenshots/csq_diario.png)
 
-![Modulo salvato](screenshots/csq_salvataggio_fatto.png)
+In fondo trovi **Le vostre foto** e **Dati del diario** (squadriglia, reparto, scadenza).
 
-- **Salva ora** salva subito, senza aspettare.
-- Se il salvataggio non riesce compare **Non salvato** con **Riprova**: le modifiche restano nella
-  pagina e vengono ritentate da sole.
-- **Correggi i campi evidenziati**: qualche campo non è valido (per esempio un link scritto male);
-  il messaggio è sotto il campo.
-- **Torna al diario** riporta alla pagina del diario.
+Dentro un passo:
 
-Se lo stesso modulo viene salvato da un'altra persona (o da un tuo altro dispositivo) mentre lo
-stai modificando, compare l'avviso *"Questo modulo è stato modificato altrove"*: scegli
-**Ricarica la versione salvata** (perdi le modifiche fatte qui) oppure **Sovrascrivi con le mie
-modifiche**.
+- **Avanti** e **Indietro** ti portano al passo dopo e a quello prima;
+- **Tutti i passi** ti riporta all'elenco;
+- sotto alcune domande c'è **Non sai da dove iniziare?**: aprilo per avere qualche idea;
+- le domande con **(se volete)** si possono saltare. A tutte le altre serve una risposta.
 
-### Modulo 1 — Anagrafica
+### Si salva da solo
 
-- **Nome squadriglia**: puoi correggerlo; la modifica rinomina anche le cartelle su Google Drive.
-- **Tipo partecipazione**: **Nuovo** se la squadriglia partecipa per la prima volta, **Rinnovo**
-  se ha già conquistato la specialità. Per il Rinnovo la 2ª impresa e la missione sono
-  facoltative; per il Nuovo sono obbligatorie per poter inviare.
-- **Capo Reparto** e **Capo Squadriglia**: cognome, nome e cellulare. Le email le modifica solo lo
-  staff (etichetta *solo staff*).
-- **Specialità di squadriglia** (le 12 specialità ufficiali) e **Partecipa all'evento Guidoncini
-  Verdi**.
-- **Note da import (precompilazione)**: descrizioni delle imprese e tecniche arrivate
-  dall'iscrizione, in sola lettura.
+In alto leggi che cosa sta succedendo:
 
-![Modulo Anagrafica](screenshots/csq_anagrafica.png)
+![Scritta Salvataggio in corso mentre scrivi](screenshots/csq_salvataggio_in_corso.png)
 
-### Modulo 2 — Presentazione della squadriglia
+![Scritta Salvato, con la spunta](screenshots/csq_salvataggio_fatto.png)
 
-Scrivi **Cosa sappiamo fare** e compila i **Membri della squadriglia**: per ognuno *Nome e
-cognome*, *Ruolo in squadriglia* (Capo Squadriglia, Vice Capo Squadriglia, Squadrigliere, Tutti
-gli altri) e *Tappa sentiero* (Scoperta, Competenza, Responsabilità). Con **Aggiungi membro**
-aggiungi una riga, con l'icona del cestino la togli.
+- **Salvato**: tutto a posto.
+- **Non ancora salvato: riproviamo tra poco**: aspetta, non chiudere la pagina. Puoi anche
+  premere **Riprova ora**.
+- **Non salvato: correggi le risposte segnate in rosso**: leggi il messaggio sotto la domanda.
 
-![Modulo Presentazione](screenshots/csq_presentazione.png)
+Può succedere di leggere **Queste risposte sono cambiate da un altro dispositivo**: qualcuno (o
+tu da un altro telefono) ha scritto nello stesso passo. Scegli **Tieni quella dell'altro
+dispositivo** o **Tieni quella che vedo qui**.
 
-### Moduli 3 e 4 — 1ª e 2ª impresa
+### 1. La squadriglia
 
-- **Titolo**, **Data inizio**, **Data fine**.
-- **Perché**: perché avete scelto questa impresa, cosa vi ha spinto a farla.
-- **Come**: come avete progettato il lavoro, quali competenze avete acquisito, come vi siete
-  divisi i posti d'azione.
-- **Cosa**: cosa avete fatto, dove, tutto ciò che serve a capire il vostro lavoro.
-- **Link esterno (video/materiale)**: un link a YouTube, OneDrive, Google Drive… se avete un video
-  o altro materiale.
-- **Posti d'azione**: per ognuno **Chi** l'ha svolto e **Cosa** ha fatto (**Aggiungi posto
-  d'azione**).
-- **Specialità individuali** e **Brevetti di competenza**: *Chi*, la specialità o il brevetto
-  dall'elenco ufficiale e lo *Stato* (In cammino, Conquistata, Non conquistata).
-- **Foto** dell'impresa (vedi sotto).
+Controlla il nome della squadriglia, scegli la **specialità** che volete conquistare e se è
+**Nuovo** (è la prima volta) o **Rinnovo** (l'avete già). Segna se parteciperete all'evento
+Guidoncini Verdi. Poi controlla i nomi del Capo Reparto e del Capo Squadriglia. Le email le può
+cambiare solo chi segue i Guidoncini Verdi in Regione.
 
-![Modulo 1ª impresa](screenshots/csq_impresa.png)
+![Passo La squadriglia: nome, specialità, nuovo o rinnovo e nomi del Capo Reparto](screenshots/csq_anagrafica.png)
 
-La 2ª impresa ha la stessa struttura; per il Rinnovo è segnata *(facoltativo)*.
+### 2. Chi siamo
 
-### Modulo 5 — Missione
+Rispondi a **Che cosa sapete fare bene?**. Poi aggiungi chi fa parte della squadriglia, una
+persona alla volta, con **Aggiungi una persona**: *Nome e cognome*, *Ruolo in squadriglia* e
+*Tappa del sentiero*. Il cestino toglie una riga.
 
-**Titolo**, **Data** e **Descrizione e svolgimento**: gli obiettivi che vi sono stati dati, le
-tecniche usate, le competenze richieste, gli eventuali problemi. La missione non ha posti
-d'azione: sono solo delle imprese. In fondo le **Foto** della missione.
+![Passo Chi siamo: che cosa sa fare la squadriglia e l'elenco dei membri](screenshots/csq_presentazione.png)
 
-![Modulo Missione](screenshots/csq_missione.png)
+### 3 e 4. Le imprese
+
+Per ogni impresa raccontate:
+
+- **Che nome date all'impresa?**
+- **Quando avete iniziato?** e **Quando avete finito?**
+- **Perché avete scelto questa impresa?**
+- **Come vi siete preparati?**
+- **Che cosa avete fatto?**
+
+Se volete, aggiungete il link a un video, **Chi ha fatto che cosa?**, le **Specialità
+individuali**, i **Brevetti di competenza** e le **foto**.
+
+![Passo Prima impresa: nome, date e racconto dell'impresa](screenshots/csq_impresa.png)
+
+Se la vostra è un **Rinnovo**, la seconda impresa non è obbligatoria.
+
+### 5. Missione
+
+È quella che vi hanno affidato: **Come si chiama la missione?**, **Quando l'avete svolta?** e
+**Com'è andata?**. In fondo mettete le foto. Per un **Rinnovo** la missione non è obbligatoria.
+
+![Passo Missione: nome, data, racconto e foto della missione](screenshots/csq_missione.png)
 
 ---
 
 ## Le foto
 
-Le foto si aggiungono in fondo ai moduli 3, 4 e 5, oppure dalla voce **Foto** della barra dei
-moduli, che le raccoglie tutte.
+Le foto si aggiungono in fondo ai passi delle imprese e della missione. Le vedi tutte insieme
+toccando **Foto** nel menu.
 
-- **Scatta una foto** apre la fotocamera del telefono; **Scegli dalla galleria** permette di
-  sceglierne più di una. Formati JPEG, PNG, WebP o HEIC; le immagini grandi vengono ridotte
-  automaticamente.
-- Durante l'invio ogni foto mostra una barra di avanzamento; in caso di errore **Riprova** o
-  **Rimuovi**.
-- Tocca una miniatura per vederla grande: da lì puoi **Scaricarla** o **Eliminarla**. Le foto si
-  possono eliminare finché il Capo Reparto non invia il diario.
+- **Scatta una foto** apre la fotocamera. **Scegli dalla galleria** ti fa prendere foto già fatte,
+  anche più di una.
+- Sotto ogni foto puoi scrivere **Che cosa si vede?**. Non è obbligatorio, ma aiuta chi non vede
+  bene le immagini.
+- Tocca una foto per vederla grande. Lì puoi premere **Scarica** o **Elimina**.
+- Puoi eliminare le foto finché non hai inviato il diario.
 
-![Foto della 1ª impresa](screenshots/csq_impresa_foto.png)
+![Foto della prima impresa con i campi Che cosa si vede e i pulsanti per aggiungerne altre](screenshots/csq_impresa_foto.png)
 
-![Foto del diario sul telefono](screenshots/csq_foto_iphone.png){ width="300" }
-
----
-
-## Senza connessione
-
-Al campo puoi continuare a compilare anche senza rete, purché tu abbia aperto il diario e i
-moduli almeno una volta con la connessione:
-
-1. nell'intestazione compare **Offline**;
-2. le modifiche e le foto restano sul telefono: il segnale giallo **N da inviare** ne indica il
-   numero e le foto in attesa mostrano *"Sul dispositivo: verrà inviata online"*;
-3. quando torna la connessione vengono inviate da sole (anche solo riaprendo l'app); puoi toccare
-   **N da inviare** per inviarle subito.
-
-![Modifiche in attesa sul telefono](screenshots/csq_offline_iphone.png){ width="300" }
-
-> **Consiglio**: prima di uscire da Plancia (o di disinstallarla) aspetta che il segnale **da
-> inviare** sparisca, altrimenti le modifiche rimaste sul telefono vanno perse.
+![Le foto del diario sul telefono](screenshots/csq_foto_iphone.png){ width="300" }
 
 ---
 
-## Inviare la propria parte al Capo Reparto
+## Senza internet
 
-Quando tutti i moduli obbligatori sono compilati, nella pagina del diario compare **Invia al
-Capo Reparto**. Dopo la conferma il diario passa in *Relazione finale*: il Capo Reparto compila
-il suo modulo e invia il diario allo staff. Da quel momento i tuoi moduli non sono più
-modificabili, salvo riapertura da parte dello staff.
+Al campo puoi scrivere anche senza rete. Prima però apri il diario e i passi almeno una volta
+**con** la rete.
 
-La valutazione e la Relazione finale del Capo Reparto non sono visibili al Capo Squadriglia.
+1. In alto compare **Offline**.
+2. Quello che scrivi e le foto restano sul telefono. Leggi **Salvato sul dispositivo** e il
+   segnale giallo **da inviare**, con il numero delle cose in attesa.
+3. Quando torna la rete partono da sole. Puoi anche toccare il segnale giallo.
+
+![Telefono senza rete: segnale Offline, 1 da inviare e scritta Salvato sul dispositivo](screenshots/csq_offline_iphone.png){ width="300" }
+
+> **Attenzione**: prima di uscire o di togliere l'app, aspetta che il segnale **da inviare**
+> sparisca. Altrimenti perdi quello che non è partito.
+
+Le descrizioni delle foto si scrivono solo con la rete.
+
+---
+
+## Inviare il diario
+
+Nella pagina **Diario** premi **Invia a** (c'è il nome del tuo Capo Reparto).
+
+Se manca qualcosa leggi **Manca ancora qualcosa**, con l'elenco delle domande senza risposta.
+Tocca una domanda per andarci. Finché ne manca una obbligatoria non si può inviare.
+
+![Pagina Manca ancora qualcosa: due domande della Missione ancora senza risposta](screenshots/csq_invia.png)
+
+Quando c'è tutto leggi **Tutto pronto!**. Rileggete il diario insieme, poi premi **Sì, invia a**
+(il nome del Capo Reparto). Per inviare serve la rete.
+
+**Dopo l'invio non potete più modificare il diario.** Hai inviato per sbaglio? Avvisa subito il
+tuo Capo Reparto.
+
+## Dopo l'invio
+
+Nella pagina **Diario** trovi **A che punto è**:
+
+1. hai inviato il diario;
+2. il Capo Reparto completa la sua parte (tu non la vedi);
+3. gli Incaricati regionali leggono il diario;
+4. quando l'esito è pronto lo trovi qui.
+
+Quando la Home dice **L'esito è arrivato**, tocca **Rileggi il diario**. A volte vi chiedono altre
+informazioni: se il diario viene riaperto potete di nuovo scrivere e inviare.
 
 ---
 
 ## Serve aiuto?
 
-Dalla voce **Helpdesk** del menu apri una richiesta alla Segreteria e agli Incaricati EG con
-**Nuovo ticket**: scrivi *Oggetto*, scegli la *Categoria* (Problema tecnico, Difficoltà di
-compilazione, Problema di accesso, Richiesta dilazione, Altro), la *Descrizione* e, se serve, il
-*Diario collegato*, poi **Apri ticket**. Le risposte arrivano nella pagina del ticket, dove puoi
-rispondere a tua volta.
+Chiedi al tuo Capo Reparto, oppure tocca **Aiuto**. Lì trovi:
 
-![Nuovo ticket](screenshots/helpdesk_nuovo.png)
+- **Testo più grande e spaziato**, per leggere con meno fatica;
+- le **Domande frequenti**;
+- **Scrivi un messaggio** a chi segue i Guidoncini Verdi in Regione, e **I miei messaggi** per
+  leggere le risposte;
+- **Profilo e password** ed **Esci**.
+
+![Pagina Aiuto sul telefono: testo più grande, domande frequenti](screenshots/csq_aiuto_iphone.png){ width="300" }
+
+Per scrivere un messaggio compila **Di che cosa si tratta?**, scegli l'**Argomento**, racconta
+**Che cosa succede?** e premi **Invia il messaggio**.
+
+![Pagina Scrivi un messaggio con oggetto, argomento e testo](screenshots/helpdesk_nuovo.png)
