@@ -157,7 +157,7 @@ due passaggi. Poi completa le **Impostazioni** (email, Drive).
 ```bash
 sudo -iu agesci
 cd /opt/plancia && scripts/aggiorna.sh            # ultima release
-cd /opt/plancia && scripts/aggiorna.sh v3.1.0     # una release precisa
+cd /opt/plancia && scripts/aggiorna.sh v3.2.0     # una release precisa
 ```
 
 Lo script:
@@ -207,6 +207,16 @@ docker compose exec -T web uv run python manage.py manutenzione disattiva
 
 Il backup è stato fatto con la manutenzione già attiva: l'ultimo comando serve sempre. Poi
 segnala il problema, con il log dell'aggiornamento.
+
+### Dalla 3.1.x alla 3.2.0
+
+!!! warning "La 3.2.0 modifica il database"
+    Per tornare alla 3.1.x non basta `scripts/aggiorna.sh v3.1.1`: bisogna ripristinare il dump
+    `backups/plancia-db-…-pre-3.2.0.sql.gz` (vedi
+    [Aggiornamento non riuscito con il database cambiato](#aggiornamento-non-riuscito-con-il-database-cambiato)).
+    Le modifiche fatte dopo l'aggiornamento si perdono.
+
+Non ci sono variabili nuove. `CORS_ALLOWED_ORIGINS`, se c'è in `.env`, si può togliere.
 
 ### Dalla 3.0.x alla 3.1.0
 

@@ -33,7 +33,6 @@ Una deroga nuova la approva solo l'utente.
 | 15 | manuale in `docs/manuale/` invece di `manuale/` | un solo sito MkDocs con le guide tecniche | 31/12/2026 | Andrea |
 | 2 | codici D-xx/V-xx solo nel § 18 della specifica | specifica precedente alle linee guida; le decisioni nuove hanno sempre un codice | 31/12/2026 | Andrea |
 | 9, DOMINIO § 1 | un solo Capo Reparto referente per diario | è il referente del diario, non la diarchia; il posto può essere vacante | 31/12/2026 | Andrea |
-| 6.3, 8 | nessuno storico delle transizioni dei diari; `Valutazione.modifica` scrive `diario.stato` fuori dalla FSM | richiede modelli nuovi: release separata (`TODO.md`) | 31/12/2026, a termine: fino alla 3.2.0 | Andrea |
 
 ## Cos'è Plancia
 Piattaforma per la gestione dei **Guidoncini Verdi** di AGESCI Campania (Branca E/G): le

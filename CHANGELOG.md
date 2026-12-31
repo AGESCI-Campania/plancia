@@ -6,7 +6,7 @@ Una sezione per release, dalla più recente. Dalle prossime versioni il formato 
 nuova; le note della GitHub Release si copiano da qui. Le variabili nuove di `.env.template` vanno
 indicate qui.
 
-## Non rilasciato
+## v3.2.0 — 2026-12-31
 
 - **Storico dei diari**: ogni passaggio di stato e ogni decisione sull'esito restano registrati con
   data, autore e, in caso di impersonazione, chi operava davvero. Lo vedono solo Admin, Segreteria e
@@ -59,6 +59,8 @@ indicate qui.
 - **Pannello admin**: tolto l'avvio degli import, che non funzionava. Si importa da Gestione → Importa dati.
 - **App mobile**: tolto l'accesso per l'app, che non si farà. Se `.env` contiene
   `CORS_ALLOWED_ORIGINS`, si può togliere.
+- **Per chi amministra**: la 3.2.0 modifica il database. Per tornare alla 3.1.x serve il backup
+  fatto da `scripts/aggiorna.sh` (vedi `docs/installazione.md`). Nessuna variabile nuova in `.env`.
 
 ## v3.1.1 — 2026-12-31
 
