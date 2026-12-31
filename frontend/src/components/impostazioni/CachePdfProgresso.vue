@@ -69,15 +69,15 @@ async function interrompi(): Promise<void> {
 <template>
   <div class="mb-4">
     <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
-      <span class="small fw-semibold">{{ edizione.nome }}</span>
-      <span class="small fg-2 ms-auto" aria-live="polite">{{ testo }}</span>
+      <span class="fw-semibold">{{ edizione.nome }}</span>
+      <span class="ms-auto" aria-live="polite">{{ testo }}</span>
       <button
         type="button"
-        class="btn btn-outline btn-sm theme-danger"
+        class="btn btn-outline theme-danger"
         :disabled="!!esito || interruzione.inCorso.value"
         @click="interrompi"
       >
-        <IconaBs nome="stop-fill" class="me-1" />Interrompi
+        <IconaBs nome="stop-fill" class="me-1" />Interrompi<span class="visually-hidden">: {{ edizione.nome }}</span>
       </button>
     </div>
     <div

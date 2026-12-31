@@ -19,7 +19,7 @@ import { useAvvisiStore } from '@/stores/avvisi'
 type Modo = 'visuale' | 'sorgente' | 'anteprima'
 
 const valore = defineModel<string>({ default: '' })
-withDefaults(
+const props = withDefaults(
   defineProps<{
     etichetta: string
     /** Nomi delle variabili del template (diventano pulsanti `{{ nome }}`). */
@@ -28,8 +28,10 @@ withDefaults(
     immagini?: boolean
     errori?: string[]
     altezza?: string
+    /** Che effetto ha il testo: collegato al campo. */
+    aiuto?: string
   }>(),
-  { segnaposti: () => [], immagini: false, errori: () => [], altezza: '18rem' },
+  { segnaposti: () => [], immagini: false, errori: () => [], altezza: '18rem', aiuto: '' },
 )
 
 const id = useId()
@@ -66,7 +68,7 @@ const editor = useEditor({
     Immagine,
   ],
   editorProps: {
-    attributes: { class: 'form-control impostazioni-editor-area', 'aria-labelledby': `${id}-etichetta`, role: 'textbox', 'aria-multiline': 'true' },
+    attributes: { class: 'form-control impostazioni-editor-area', 'aria-labelledby': `${id}-etichetta`, ...(props.aiuto ? { 'aria-describedby': `${id}-aiuto` } : {}), role: 'textbox', 'aria-multiline': 'true' },
   },
   onUpdate: ({ editor: e }) => {
     if (modo.value === 'visuale') valore.value = e.isEmpty ? '' : e.getHTML()
@@ -225,7 +227,9 @@ async function caricaImmagine(evento: Event): Promise<void> {
       </div>
     </div>
 
-    <div v-if="avanzato && modo === 'sorgente'" class="alert theme-info small py-2" role="note">
+    <p v-if="aiuto" :id="`${id}-aiuto`" class="form-text">{{ aiuto }}</p>
+
+    <div v-if="avanzato && modo === 'sorgente'" class="alert theme-info py-2" role="note">
       <IconaBs nome="info-circle" class="me-2" />Il contenuto usa HTML avanzato (tabelle, stili o
       istruzioni di template): si modifica qui, nel sorgente, per non perderne parti.
     </div>
@@ -237,7 +241,7 @@ async function caricaImmagine(evento: Event): Promise<void> {
             v-for="p in gruppo"
             :key="p.etichetta"
             type="button"
-            class="btn btn-outline btn-sm theme-secondary"
+            class="btn btn-outline theme-secondary"
             :class="{ active: p.attivo?.() }"
             :aria-pressed="p.attivo ? p.attivo() : undefined"
             :title="p.etichetta"
@@ -251,7 +255,7 @@ async function caricaImmagine(evento: Event): Promise<void> {
       </template>
       <template v-if="immagini">
         <input ref="fileImmagine" type="file" accept="image/jpeg,image/png,image/gif,image/webp" class="d-none" @change="caricaImmagine" />
-        <button type="button" class="btn btn-outline btn-sm theme-secondary" :disabled="caricamento" @click="fileImmagine?.click()">
+        <button type="button" class="btn btn-outline theme-secondary" :disabled="caricamento" @click="fileImmagine?.click()">
           <span v-if="caricamento" class="spinner-border spinner-border-sm me-1" aria-hidden="true" />
           <IconaBs v-else nome="image" class="me-1" />Immagine
         </button>
@@ -259,12 +263,12 @@ async function caricaImmagine(evento: Event): Promise<void> {
     </div>
 
     <div v-if="segnaposti.length && modo !== 'anteprima'" class="mb-2">
-      <span class="small fg-2 me-2">Inserisci:</span>
+      <span class="me-2">Inserisci un campo che si riempie all’invio:</span>
       <button
         v-for="s in segnaposti"
         :key="s"
         type="button"
-        class="btn btn-subtle btn-sm theme-secondary font-monospace me-2 mb-1"
+        class="btn btn-subtle theme-secondary font-monospace me-2 mb-1"
         :title="`Inserisci ${segnaposto(s)}`"
         @mousedown.prevent
         @click="inserisci(segnaposto(s))"
@@ -279,11 +283,12 @@ async function caricaImmagine(evento: Event): Promise<void> {
       :id="`${id}-sorgente`"
       ref="sorgente"
       v-model="valore"
-      class="form-control font-monospace small"
+      class="form-control font-monospace"
       :class="{ 'is-invalid': errori.length }"
       :style="{ minHeight: altezza }"
       spellcheck="false"
       :aria-labelledby="`${id}-etichetta`"
+      :aria-describedby="aiuto ? `${id}-aiuto` : undefined"
     />
     <iframe
       v-if="modo === 'anteprima'"
@@ -298,9 +303,9 @@ async function caricaImmagine(evento: Event): Promise<void> {
     <FinestraDialogo v-model:aperta="finestraLink" titolo="Link">
       <form id="form-link-editor" novalidate @submit.prevent="applicaLink">
         <label :for="`${id}-url`" class="form-label">Indirizzo</label>
-        <input :id="`${id}-url`" v-model="urlLink" type="url" class="form-control" :class="{ 'is-invalid': erroreLink }" placeholder="https://…" />
+        <input :id="`${id}-url`" v-model="urlLink" type="url" class="form-control" :class="{ 'is-invalid': erroreLink }" placeholder="https://…" :aria-describedby="`${id}-url-aiuto`" />
         <div v-if="erroreLink" class="invalid-feedback d-block">{{ erroreLink }}</div>
-        <div class="form-text">Lascia vuoto per togliere il link.</div>
+        <div :id="`${id}-url-aiuto`" class="form-text">La pagina che si apre toccando il link. Lascia vuoto per toglierlo.</div>
       </form>
       <template #piede>
         <button type="button" class="btn btn-text theme-secondary" @click="finestraLink = false">Annulla</button>

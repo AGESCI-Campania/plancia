@@ -91,21 +91,21 @@ async function copia(): Promise<void> {
     <template v-if="t">
       <div class="d-flex flex-wrap align-items-start gap-3 mb-5">
         <div class="flex-grow-1">
-          <h1 class="h3 mb-1">Template email <code>{{ chiave }}</code></h1>
-          <small v-if="t.esiste" class="fg-2">Aggiornato il {{ dataOra(t.aggiornato_at) }}</small>
-          <small v-else class="text-warning"><IconaBs nome="plus-circle" class="me-1" />Nuovo template, non ancora salvato: finché non lo salvi si usa il file predefinito.</small>
+          <h1 class="mb-1">Template email <code>{{ chiave }}</code></h1>
+          <p v-if="t.esiste" class="fg-2 mb-0">Aggiornato il {{ dataOra(t.aggiornato_at) }}</p>
+          <p v-else class="mb-0"><IconaBs nome="plus-circle" class="me-1" />Nuovo template, non ancora salvato: finché non lo salvi si usa il file predefinito.</p>
         </div>
         <div class="d-flex flex-wrap gap-2">
-          <button v-if="!t.esiste" type="button" class="btn btn-outline btn-sm theme-secondary" :disabled="azione.inCorso.value" @click="importa">
+          <button v-if="!t.esiste" type="button" class="btn btn-outline theme-secondary" :disabled="azione.inCorso.value" @click="importa">
             <IconaBs nome="download" class="me-1" />Importa da file
           </button>
-          <button v-if="t.esiste && t.chiavi_senza_record.length" type="button" class="btn btn-outline btn-sm theme-primary" @click="finestraCopia = true">
+          <button v-if="t.esiste && t.chiavi_senza_record.length" type="button" class="btn btn-outline theme-primary" @click="finestraCopia = true">
             <IconaBs nome="copy" class="me-1" />Crea nuovo da attuale
           </button>
-          <button v-if="t.esiste" type="button" class="btn btn-outline btn-sm theme-danger" :disabled="azione.inCorso.value" @click="elimina">
+          <button v-if="t.esiste" type="button" class="btn btn-outline theme-danger" :disabled="azione.inCorso.value" @click="elimina">
             <IconaBs nome="trash" class="me-1" />Elimina (ripristina predefinito)
           </button>
-          <RouterLink to="/impostazioni/template-email" class="btn btn-text btn-sm theme-secondary">
+          <RouterLink to="/impostazioni/template-email" class="btn btn-text theme-secondary">
             <IconaBs nome="arrow-left" class="me-1" />Template email
           </RouterLink>
         </div>
@@ -116,15 +116,16 @@ async function copia(): Promise<void> {
           <div class="card-body">
             <div class="row align-items-start">
               <div class="md:col-9">
-                <CampoForm v-model="oggetto" etichetta="Oggetto email" obbligatorio :errori="salvataggio.errori.value.oggetto" />
+                <CampoForm v-model="oggetto" etichetta="Oggetto email" aiuto="La riga che si legge nella posta in arrivo." obbligatorio :errori="salvataggio.errori.value.oggetto" />
               </div>
               <div class="md:col-3 md:pt-6">
-                <ImpostazioniInterruttore v-model="attivo" etichetta="Attivo" descrizione="Se disattivato si usa il file predefinito." />
+                <ImpostazioniInterruttore v-model="attivo" etichetta="Attivo" descrizione="Se è spento, parte il testo predefinito." />
               </div>
             </div>
             <ImpostazioniEditorHtml
               v-model="corpo"
               etichetta="Corpo HTML"
+              aiuto="Il testo dell’email."
               :segnaposti="t.tag_disponibili"
               immagini
               :errori="salvataggio.errori.value.corpo_html"
@@ -145,12 +146,12 @@ async function copia(): Promise<void> {
 
       <FinestraDialogo v-model:aperta="finestraCopia" titolo="Crea nuovo da attuale">
         <form id="form-copia-template" novalidate @submit.prevent="copia">
-          <p class="small fg-2">
+          <p id="copia-aiuto">
             Scegli la chiave di destinazione: il template <code>{{ chiave }}</code> verrà duplicato
             (oggetto e corpo HTML) come punto di partenza.
           </p>
           <label for="destinazione-copia" class="form-label">Chiave di destinazione</label>
-          <select id="destinazione-copia" v-model="destinazione" class="form-control" required>
+          <select id="destinazione-copia" v-model="destinazione" class="form-control" aria-describedby="copia-aiuto" required>
             <option value="" disabled>— Seleziona —</option>
             <option v-for="k in t.chiavi_senza_record" :key="k" :value="k">{{ k }}</option>
           </select>

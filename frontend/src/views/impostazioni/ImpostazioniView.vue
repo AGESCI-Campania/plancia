@@ -69,7 +69,7 @@ watch(
 
 <template>
   <div class="d-flex flex-wrap align-items-end gap-3 mb-5">
-    <h1 class="h3 mb-0">Impostazioni della piattaforma</h1>
+    <h1 class="mb-0">Impostazioni della piattaforma</h1>
   </div>
 
   <nav ref="schede" class="impostazioni-schede mb-6" aria-label="Sezioni delle impostazioni">

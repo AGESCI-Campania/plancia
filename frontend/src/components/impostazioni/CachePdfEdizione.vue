@@ -24,13 +24,13 @@ watch([offset, () => props.edizione.pdf_in_cache], file.esegui, { immediate: tru
 
 const azione = useSalvataggio()
 async function elimina(f: FilePdf): Promise<void> {
-  if (await azione.esegui(() => api.delete(`/impostazioni/cache-pdf/file/${f.id}`).then(() => true), 'PDF eliminato dalla cache.')) {
+  if (await azione.esegui(() => api.delete(`/impostazioni/cache-pdf/file/${f.id}`).then(() => true), 'PDF eliminato.')) {
     emit('cambiata')
   }
 }
 async function invalida(): Promise<void> {
   const n = props.edizione.pdf_in_cache
-  if (!(await conferma(`Eliminare tutti i ${n} PDF dalla cache per ${props.edizione.nome}?`, { testoConferma: 'Invalida', pericolosa: true }))) return
+  if (!(await conferma(`Eliminare tutti i ${n} PDF pronti di ${props.edizione.nome}?`, { testoConferma: 'Elimina', pericolosa: true }))) return
   const r = await azione.esegui(() => api.post<{ detail: string }>('/impostazioni/cache-pdf/invalida', { edizione_id: props.edizione.id }))
   if (r) {
     azione.errori.value = {}
@@ -43,13 +43,13 @@ async function invalida(): Promise<void> {
   <section class="card mb-6" :aria-labelledby="`cache-${edizione.id}`">
     <div class="card-body">
       <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
-        <h2 :id="`cache-${edizione.id}`" class="h6 mb-0"><IconaBs nome="archive" class="me-2" />{{ edizione.nome }}</h2>
+        <h2 :id="`cache-${edizione.id}`" class="h5 mb-0"><IconaBs nome="archive" class="me-2" />{{ edizione.nome }}</h2>
         <span class="badge theme-secondary">{{ edizione.pdf_in_cache }} PDF</span>
         <span v-if="edizione.generazione_in_corso" class="badge theme-warning">
           <IconaBs nome="hourglass-split" class="me-1" />generazione in corso
         </span>
-        <button type="button" class="btn btn-outline btn-sm theme-danger ms-auto" :disabled="azione.inCorso.value" @click="invalida">
-          <IconaBs nome="trash" class="me-1" />Invalida tutti
+        <button type="button" class="btn btn-outline theme-danger ms-auto" :disabled="azione.inCorso.value" @click="invalida">
+          <IconaBs nome="trash" class="me-1" />Elimina tutti<span class="visually-hidden"> i PDF di {{ edizione.nome }}</span>
         </button>
       </div>
       <StatoCaricamento :in-corso="file.inCorso.value && !file.dati.value" :errore="file.errore.value" @riprova="file.esegui">

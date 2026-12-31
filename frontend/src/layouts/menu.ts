@@ -67,8 +67,8 @@ export function vociMenu(me: Me, diarioId: number | null = null): SezioneMenu[] 
   if (flag('puo_vedere_impostazioni')) {
     sistema.push(
       { etichetta: 'Impostazioni', icona: 'sliders', to: '/impostazioni' },
-      { etichetta: 'Cache PDF', icona: 'file-earmark-pdf', to: '/impostazioni/cache-pdf' },
-      { etichetta: 'Log export', icona: 'journal-text', to: '/impostazioni/log-export' },
+      { etichetta: 'PDF dei diari', icona: 'file-earmark-pdf', to: '/impostazioni/cache-pdf' },
+      { etichetta: 'Registro PDF ed Excel', icona: 'journal-text', to: '/impostazioni/log-export' },
       { etichetta: 'Aggiornamenti', icona: 'cloud-arrow-down', to: '/impostazioni/aggiornamenti' },
     )
   }

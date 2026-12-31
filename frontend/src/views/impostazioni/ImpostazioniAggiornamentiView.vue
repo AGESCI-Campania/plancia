@@ -153,7 +153,7 @@ async function annulla(): Promise<void> {
 </script>
 
 <template>
-  <h1 class="h3 mb-5">Aggiornamenti del server</h1>
+  <h1 class="mb-5">Aggiornamenti del server</h1>
 
   <StatoCaricamento :in-corso="riepilogo.inCorso.value && !r" :errore="riepilogo.errore.value" @riprova="riepilogo.esegui">
     <template v-if="r">
@@ -162,34 +162,38 @@ async function annulla(): Promise<void> {
           <h2 id="titolo-versioni" class="visually-hidden">Versioni</h2>
           <div class="row">
             <div class="md:col-4 mb-4">
-              <div class="small fg-2">Versione installata</div>
+              <div class="fg-2">Versione installata</div>
               <div class="h4 mb-0">v{{ r.installata }}</div>
             </div>
             <div class="md:col-4 mb-4">
-              <div class="small fg-2">Ultima release</div>
+              <div class="fg-2">Ultima versione uscita</div>
               <div class="h4 mb-0">
                 {{ r.ultima?.versione || '—' }}
                 <span v-if="r.aggiornamento_disponibile" class="badge theme-info align-middle ms-2">disponibile</span>
                 <span v-else-if="r.ultima?.versione" class="badge theme-success align-middle ms-2">aggiornato</span>
               </div>
-              <div v-if="r.ultima?.pubblicata_at" class="small fg-2">pubblicata il {{ dataOra(r.ultima.pubblicata_at) }}</div>
+              <div v-if="r.ultima?.pubblicata_at" class="fg-2">pubblicata il {{ dataOra(r.ultima.pubblicata_at) }}</div>
             </div>
             <div class="md:col-4 mb-4">
-              <div class="small fg-2">Ultimo controllo</div>
+              <div class="fg-2">Ultimo controllo</div>
               <div>{{ dataOra(r.ultima?.controllata_at) }}</div>
             </div>
           </div>
-          <div v-if="r.ultima?.errore" class="alert theme-warning small" role="alert">
+          <div v-if="r.ultima?.errore" class="alert theme-warning" role="alert">
             <IconaBs nome="exclamation-triangle" class="me-2" />Ultimo controllo non riuscito: {{ r.ultima.errore }}
           </div>
+          <p id="aggiorna-aiuto">
+            «Controlla ora» cerca una versione nuova. «Aggiorna» la installa: Plancia resta in manutenzione per qualche minuto.
+          </p>
           <div class="d-flex flex-wrap gap-3">
-            <button type="button" class="btn btn-outline theme-secondary" :disabled="azione.inCorso.value" @click="controlla">
+            <button type="button" class="btn btn-outline theme-secondary" aria-describedby="aggiorna-aiuto" :disabled="azione.inCorso.value" @click="controlla">
               <IconaBs nome="arrow-repeat" class="me-1" />Controlla ora
             </button>
             <button
               v-if="r.aggiornamento_disponibile && r.ultima"
               type="button"
               class="btn btn-solid theme-primary"
+              aria-describedby="aggiorna-aiuto"
               :disabled="azione.inCorso.value || !!r.richiesta_in_corso || monitorAttivo"
               @click="aggiorna"
             >
@@ -217,7 +221,7 @@ async function annulla(): Promise<void> {
               <span v-if="monitor.fase.value === 'in_corso' || monitor.fase.value === 'riavvio'" class="spinner-border spinner-border-sm me-1" aria-hidden="true" />
               {{ ETICHETTE_FASE[monitor.fase.value] || richiesta?.stato_display }}
             </span>
-            <button v-if="annullabile" type="button" class="btn btn-outline btn-sm theme-danger ms-auto" @click="annulla">
+            <button v-if="annullabile" type="button" class="btn btn-outline theme-danger ms-auto" @click="annulla">
               <IconaBs nome="x-circle" class="me-1" />Annulla la richiesta
             </button>
           </div>
@@ -232,7 +236,7 @@ async function annulla(): Promise<void> {
             <template v-else-if="monitor.fase.value === 'errore'">{{ monitor.errore.value }}</template>
             <template v-else>{{ messaggio || (richiesta?.stato === 'in_attesa' ? 'In attesa che il server prenda in carico la richiesta…' : '') }}</template>
           </p>
-          <div v-if="statoGrezzo?.fase" class="small fg-2 mb-3">Fase: {{ statoGrezzo.fase }}</div>
+          <div v-if="statoGrezzo?.fase" class="mb-3">Fase: {{ statoGrezzo.fase }}</div>
 
           <div
             v-if="percentuale !== null"
@@ -248,11 +252,11 @@ async function annulla(): Promise<void> {
             </div>
           </div>
 
-          <div v-if="log.length" ref="riquadroLog" class="impostazioni-log-aggiornamento small rounded p-3" tabindex="0" aria-label="Log dell'aggiornamento">
+          <div v-if="log.length" ref="riquadroLog" class="impostazioni-log-aggiornamento rounded p-3" tabindex="0" aria-label="Registro tecnico dell'aggiornamento">
             <div v-for="(riga, i) in log" :key="i">{{ riga }}</div>
           </div>
-          <p v-if="monitor.fase.value === 'fallito'" class="small mt-3 mb-0">
-            Il log completo è sul server in <code>aggiornamenti/log/</code>; l'Admin riceve anche un'email con l'esito.
+          <p v-if="monitor.fase.value === 'fallito'" class="mt-3 mb-0">
+            Il registro completo è sul server in <code>aggiornamenti/log/</code>; l'Admin riceve anche un'email con l'esito.
           </p>
         </div>
       </section>
@@ -261,7 +265,7 @@ async function annulla(): Promise<void> {
         <div class="card-body">
           <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
             <h2 id="titolo-note" class="h5 mb-0">Novità di {{ r.ultima.versione }}<template v-if="r.ultima.nome && r.ultima.nome !== r.ultima.versione"> — {{ r.ultima.nome }}</template></h2>
-            <a v-if="r.ultima.url" :href="r.ultima.url" target="_blank" rel="noopener noreferrer" class="btn btn-text btn-sm theme-secondary ms-auto">
+            <a v-if="r.ultima.url" :href="r.ultima.url" target="_blank" rel="noopener noreferrer" class="btn btn-text theme-secondary ms-auto">
               <IconaBs nome="box-arrow-up-right" class="me-1" />Apri su GitHub
             </a>
           </div>
@@ -281,7 +285,7 @@ async function annulla(): Promise<void> {
         :in-corso="storico.inCorso.value && !storico.dati.value"
         :errore="storico.errore.value"
         :vuoto="!storico.dati.value?.items.length"
-        messaggio-vuoto="Nessun aggiornamento richiesto dal web."
+        messaggio-vuoto="Nessun aggiornamento chiesto da questa pagina."
         @riprova="storico.esegui"
       >
         <ul class="list-group">
@@ -289,13 +293,13 @@ async function annulla(): Promise<void> {
             <div class="d-flex flex-wrap align-items-center gap-3">
               <strong>{{ s.versione_partenza ? `v${s.versione_partenza} → ` : '' }}{{ s.versione }}</strong>
               <span class="badge" :class="`theme-${COLORI_STATO[s.stato] ?? 'warning'}`">{{ s.stato_display }}</span>
-              <span class="small fg-2 ms-auto">{{ dataOra(s.richiesta_at) }} · {{ s.richiesta_da ? mostraEmail(s.richiesta_da) : '' }}</span>
+              <span class="fg-2 ms-auto">{{ dataOra(s.richiesta_at) }} · {{ s.richiesta_da ? mostraEmail(s.richiesta_da) : '' }}</span>
             </div>
-            <div v-if="s.messaggio" class="small mt-1">{{ s.messaggio }}</div>
-            <div v-if="s.completato_at" class="small fg-2">Concluso il {{ dataOra(s.completato_at) }}</div>
+            <div v-if="s.messaggio" class="mt-1">{{ s.messaggio }}</div>
+            <div v-if="s.completato_at" class="fg-2">Concluso il {{ dataOra(s.completato_at) }}</div>
             <details v-if="s.log" class="mt-2">
-              <summary class="small">Log</summary>
-              <pre class="impostazioni-log-aggiornamento small rounded p-3 mt-2 mb-0">{{ s.log }}</pre>
+              <summary>Registro tecnico</summary>
+              <pre class="impostazioni-log-aggiornamento rounded p-3 mt-2 mb-0">{{ s.log }}</pre>
             </details>
           </li>
         </ul>

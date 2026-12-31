@@ -29,10 +29,10 @@ const breve = (testo: string) => (testo.length > 80 ? `${testo.slice(0, 79)}…`
 <template>
   <div class="d-flex flex-wrap align-items-end gap-3 mb-5">
     <div>
-      <h1 class="h3 mb-1">Log generazione PDF / Excel</h1>
-      <small class="fg-2">{{ elenco.dati.value?.count ?? 0 }} eventi</small>
+      <h1 class="mb-1">Registro dei PDF ed Excel</h1>
+      <p class="fg-2 mb-0">{{ elenco.dati.value?.count ?? 0 }} eventi</p>
     </div>
-    <button type="button" class="btn btn-outline btn-sm theme-secondary ms-auto" :disabled="elenco.inCorso.value" @click="elenco.esegui">
+    <button type="button" class="btn btn-outline theme-secondary ms-auto" :disabled="elenco.inCorso.value" @click="elenco.esegui">
       <IconaBs nome="arrow-repeat" class="me-1" />Aggiorna
     </button>
   </div>
@@ -76,7 +76,7 @@ const breve = (testo: string) => (testo.length > 80 ? `${testo.slice(0, 79)}…`
                   class="btn btn-outline theme-secondary"
                   @click="mostra(log)"
                 >
-                  Dettagli dell'errore<span class="visually-hidden"> del {{ dataOra(log.creato_at) }}</span>
+                  Dettagli dell’errore<span class="visually-hidden"> del {{ dataOra(log.creato_at) }}</span>
                 </button>
               </td>
             </tr>
@@ -88,8 +88,9 @@ const breve = (testo: string) => (testo.length > 80 ? `${testo.slice(0, 79)}…`
   </StatoCaricamento>
 
   <FinestraDialogo v-model:aperta="aperta" :titolo="dettaglio ? `Dettagli dell’errore — ${dettaglio.diario || dettaglio.edizione} — ${dataOra(dettaglio.creato_at)}` : 'Dettagli dell’errore'" class="dialog-xl">
-    <p v-if="dettaglio?.messaggio" class="small">{{ dettaglio.messaggio }}</p>
-    <pre class="impostazioni-log small p-4 rounded mb-0">{{ dettaglio?.traceback_testo }}</pre>
+    <p>Testo tecnico: se l’errore si ripete, mandalo a chi gestisce il server.</p>
+    <p v-if="dettaglio?.messaggio">{{ dettaglio.messaggio }}</p>
+    <pre class="impostazioni-log p-4 rounded mb-0">{{ dettaglio?.traceback_testo }}</pre>
   </FinestraDialogo>
 </template>
 

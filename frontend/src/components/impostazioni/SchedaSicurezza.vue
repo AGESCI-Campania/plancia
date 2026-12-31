@@ -69,7 +69,7 @@ async function sbloccaTutti(): Promise<void> {
             etichetta="Tentativi prima del blocco"
             tipo="number"
             inputmode="numeric"
-            aiuto="Tentativi di accesso errati prima che l'IP venga bloccato."
+            aiuto="Dopo questi errori di accesso, quell’indirizzo IP non può più provare."
             :errori="salvataggio.errori.value.axes_failure_limit"
           />
         </div>
@@ -79,7 +79,7 @@ async function sbloccaTutti(): Promise<void> {
             etichetta="Minuti di blocco automatico"
             tipo="number"
             inputmode="numeric"
-            aiuto="Dopo quanti minuti l'IP si sblocca da solo. 0 = blocco permanente."
+            aiuto="Per quanto resta bloccato. Con 0 resta bloccato finché non lo sblocchi tu."
             :errori="salvataggio.errori.value.axes_cooloff_minutes"
           />
         </div>
@@ -87,7 +87,7 @@ async function sbloccaTutti(): Promise<void> {
       <ImpostazioniInterruttore
         v-model="modulo.axes_use_attempt_expiration"
         etichetta="Scadenza dei tentativi"
-        descrizione="Se attivo, i tentativi falliti scadono dopo il periodo di blocco e non vengono più conteggiati. Consigliato con il blocco automatico."
+        descrizione="Gli errori vecchi, passato il tempo del blocco, non si contano più. Consigliato con il blocco automatico."
       />
       <div class="d-flex justify-content-end">
         <button type="submit" class="btn btn-solid theme-primary" :disabled="salvataggio.inCorso.value">
@@ -100,14 +100,14 @@ async function sbloccaTutti(): Promise<void> {
   <section class="card mb-6" aria-labelledby="titolo-axes">
     <div class="card-body">
       <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
-        <h2 id="titolo-axes" class="h5 mb-0"><IconaBs nome="shield-exclamation" class="me-2" />IP bloccati</h2>
+        <h2 id="titolo-axes" class="h5 mb-0"><IconaBs nome="shield-exclamation" class="me-2" />Indirizzi IP bloccati</h2>
         <span class="badge" :class="accessi.dati.value?.length ? 'theme-danger' : 'theme-secondary'">
           {{ accessi.dati.value?.length ?? 0 }}
         </span>
         <button
           v-if="accessi.dati.value?.length"
           type="button"
-          class="btn btn-outline btn-sm theme-danger ms-auto"
+          class="btn btn-outline theme-danger ms-auto"
           :disabled="sblocco.inCorso.value"
           @click="sbloccaTutti"
         >

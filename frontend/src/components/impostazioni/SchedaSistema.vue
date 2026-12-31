@@ -62,12 +62,11 @@ const menu = useSessioneStore().me?.menu
       <h2 id="titolo-allegati" class="h5 mb-4"><IconaBs nome="image" class="me-2" />Allegati</h2>
       <div class="row">
         <div class="md:col-4">
-          <CampoForm v-model="maxPx" etichetta="Lato maggiore delle immagini (px)" tipo="number" inputmode="numeric" :errori="allegati.errori.value.allegati_max_px" />
+          <CampoForm v-model="maxPx" etichetta="Lato maggiore delle immagini (px)" tipo="number" inputmode="numeric" :errori="allegati.errori.value.allegati_max_px" aiuto="Le foto più grandi vengono rimpicciolite quando si caricano. Un numero più alto: foto più nitide, ma più pesanti." />
         </div>
         <div class="md:col-8">
-          <p class="small fg-2 md:pt-6">
-            Le immagini caricate come allegati vengono ridimensionate a questo numero di pixel sul lato
-            maggiore (JPEG, qualità 85). Il PDF include le immagini a 480&nbsp;px per ridurre la dimensione del file.
+          <p class="md:pt-6">
+            La misura è in pixel, sul lato più lungo. Nel PDF le foto sono comunque ridotte a 480&nbsp;px.
           </p>
         </div>
       </div>
@@ -88,7 +87,7 @@ const menu = useSessioneStore().me?.menu
       <ImpostazioniInterruttore
         v-model="diagnostica.manutenzione"
         etichetta="Modalità manutenzione"
-        descrizione="Mostra una pagina di cortesia a tutti gli utenti non Admin."
+        descrizione="Chi non è Admin vede una pagina di cortesia e non può usare Plancia."
       />
       <div class="mb-5">
         <label for="messaggio-manutenzione" class="form-label">Messaggio di manutenzione</label>
@@ -108,14 +107,14 @@ const menu = useSessioneStore().me?.menu
           <ImpostazioniInterruttore
             v-model="diagnostica.debug_toolbar"
             etichetta="Debug toolbar"
-            descrizione="Mostra la debug toolbar di Django ai soli Admin (non attiva DEBUG)."
+            descrizione="Gli Admin vedono un pannello tecnico di Django. Gli altri non vedono niente di diverso."
           />
         </div>
         <div class="md:col-6">
           <ImpostazioniInterruttore
             v-model="diagnostica.debug_diagnostico"
             etichetta="Log diagnostico"
-            descrizione="Alza il livello dei log a DEBUG per facilitare la diagnosi."
+            descrizione="Il server annota molti più dettagli. Accendilo solo per cercare un problema, poi spegnilo."
           />
         </div>
       </div>
@@ -125,11 +124,11 @@ const menu = useSessioneStore().me?.menu
         </button>
       </div>
       <div v-if="menu?.puo_usare_flower || menu?.puo_usare_mailpit" class="border-top pt-5 mt-5 d-flex flex-wrap gap-3">
-        <a v-if="menu?.puo_usare_flower" href="/celery/" target="_blank" rel="noopener" class="btn btn-outline btn-sm theme-secondary">
+        <a v-if="menu?.puo_usare_flower" href="/celery/" target="_blank" rel="noopener" class="btn btn-outline theme-secondary">
           <IconaBs nome="activity" class="me-1" />Attività in background
         </a>
-        <a v-if="menu?.puo_usare_mailpit" href="/mailadmin/" target="_blank" rel="noopener" class="btn btn-outline btn-sm theme-secondary">
-          <IconaBs nome="envelope-open" class="me-1" />Mailpit — email di debug
+        <a v-if="menu?.puo_usare_mailpit" href="/mailadmin/" target="_blank" rel="noopener" class="btn btn-outline theme-secondary">
+          <IconaBs nome="envelope-open" class="me-1" />Mailpit: email di prova
         </a>
       </div>
     </div>
@@ -141,24 +140,24 @@ const menu = useSessioneStore().me?.menu
     </div>
     <div class="list-group list-group-flush">
       <RouterLink to="/impostazioni/cache-pdf" class="list-group-item list-group-item-action py-4">
-        <strong><IconaBs nome="file-earmark-pdf" class="me-2" />Cache e generazione PDF</strong>
-        <div class="small fg-2">PDF in cache, invalidazione, generazione massiva per edizione.</div>
+        <strong><IconaBs nome="file-earmark-pdf" class="me-2" />PDF dei diari</strong>
+        <div>Prepara o elimina i PDF già pronti.</div>
       </RouterLink>
       <RouterLink to="/impostazioni/log-export" class="list-group-item list-group-item-action py-4">
-        <strong><IconaBs nome="journal-text" class="me-2" />Log generazione PDF / Excel</strong>
-        <div class="small fg-2">Storico dei task, errori con traceback, generazioni massive.</div>
+        <strong><IconaBs nome="journal-text" class="me-2" />Registro dei PDF ed Excel</strong>
+        <div>Che cosa è stato generato e quali errori ci sono stati.</div>
       </RouterLink>
       <RouterLink to="/impostazioni/drive" class="list-group-item list-group-item-action py-4">
         <strong><IconaBs nome="cloud-check" class="me-2" />Google Drive</strong>
-        <div class="small fg-2">Stato del collegamento e account Drive autorizzati.</div>
+        <div>Stato del collegamento e account Drive autorizzati.</div>
       </RouterLink>
       <RouterLink to="/impostazioni/aggiornamenti" class="list-group-item list-group-item-action py-4">
         <strong><IconaBs nome="cloud-arrow-down" class="me-2" />Aggiornamenti del server</strong>
-        <div class="small fg-2">Versione installata, nuove release, aggiornamento dal web.</div>
+        <div>Versione installata, nuove versioni, aggiornamento dal web.</div>
       </RouterLink>
       <RouterLink to="/import" class="list-group-item list-group-item-action py-4">
-        <strong><IconaBs nome="upload" class="me-2" />Import tracciati</strong>
-        <div class="small fg-2">Carica i tracciati CSV (Co.Ca., Squadriglie iscritte, Ragazzi) e consulta lo storico.</div>
+        <strong><IconaBs nome="upload" class="me-2" />Importa dati</strong>
+        <div>Carica capi, squadriglie iscritte e ragazzi, e guarda lo storico.</div>
       </RouterLink>
     </div>
   </section>
