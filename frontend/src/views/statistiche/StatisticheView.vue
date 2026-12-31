@@ -96,10 +96,10 @@ async function pubblicaTutti(): Promise<void> {
 
 <template>
   <div class="d-flex flex-wrap align-items-end gap-3 mb-6">
-    <h1 class="h3 mb-0 me-auto">Statistiche</h1>
+    <h1 class="mb-0 me-auto">Statistiche</h1>
     <div v-if="stat.dati.value?.edizioni.length">
-      <label for="stat-edizione" class="form-label small mb-1">Edizione</label>
-      <select id="stat-edizione" v-model="edizioneMostrata" class="form-control form-control-sm" :disabled="stat.inCorso.value">
+      <label for="stat-edizione" class="form-label mb-1">Edizione</label>
+      <select id="stat-edizione" v-model="edizioneMostrata" class="form-control" :disabled="stat.inCorso.value">
         <option v-for="ed in stat.dati.value.edizioni" :key="ed.id" :value="String(ed.id)">
           Edizione {{ ed.anno }} ({{ STATI_EDIZIONE[ed.stato] ?? ed.stato }})
         </option>
@@ -119,7 +119,7 @@ async function pubblicaTutti(): Promise<void> {
               <div class="card h-100 text-center">
                 <div class="card-body py-3">
                   <div class="h3 mb-0 plancia-numero" :class="k.classe">{{ k.valore }}</div>
-                  <div class="small fg-2">{{ k.etichetta }}</div>
+                  <div>{{ k.etichetta }}</div>
                 </div>
               </div>
             </li>

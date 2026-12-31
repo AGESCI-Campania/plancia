@@ -18,7 +18,7 @@ defineEmits<{ riprova: [] }>()
   </div>
   <div v-else-if="errore" class="alert theme-danger d-flex align-items-center gap-3" role="alert">
     <span>{{ errore }}</span>
-    <button type="button" class="btn btn-outline btn-sm theme-danger ms-auto" @click="$emit('riprova')">
+    <button type="button" class="btn btn-outline theme-danger ms-auto" @click="$emit('riprova')">
       Riprova
     </button>
   </div>

@@ -44,7 +44,7 @@ const piuSerie = computed(() => props.serie.length > 1)
   <figure class="plancia-grafico mb-0" :aria-labelledby="`${id}-titolo`">
     <figcaption :id="`${id}-titolo`" class="h6 mb-3">{{ titolo }}</figcaption>
 
-    <ul v-if="legenda && piuSerie" class="plancia-grafico__legenda list-unstyled d-flex flex-wrap gap-3 small mb-3" aria-hidden="true">
+    <ul v-if="legenda && piuSerie" class="plancia-grafico__legenda list-unstyled d-flex flex-wrap gap-3 mb-3" aria-hidden="true">
       <li v-for="s in serie" :key="s.chiave" class="d-flex align-items-center gap-1">
         <span class="plancia-grafico__campione" :style="{ background: s.colore }" />{{ s.etichetta }}
       </li>
@@ -52,7 +52,7 @@ const piuSerie = computed(() => props.serie.length > 1)
 
     <div class="plancia-grafico__righe" aria-hidden="true">
       <div v-for="r in righe" :key="r.etichetta" class="plancia-grafico__riga" :title="r.descrizione">
-        <span class="plancia-grafico__etichetta small">{{ r.etichetta }}</span>
+        <span class="plancia-grafico__etichetta">{{ r.etichetta }}</span>
         <span class="plancia-grafico__traccia">
           <span
             v-for="s in r.segmenti"
@@ -61,13 +61,13 @@ const piuSerie = computed(() => props.serie.length > 1)
             :style="{ width: `${s.larghezza}%`, background: s.colore }"
             :title="`${s.etichetta}: ${s.valore}`"
           />
-          <span class="plancia-grafico__totale small">{{ r.totale }}</span>
+          <span class="plancia-grafico__totale">{{ r.totale }}</span>
         </span>
       </div>
-      <p v-if="!righe.length" class="small fg-2 mb-0">Nessun dato.</p>
+      <p v-if="!righe.length" class="mb-0">Nessun dato.</p>
     </div>
 
-    <details class="mt-3 small">
+    <details class="mt-3 plancia-dettagli">
       <summary>Dati del grafico in tabella</summary>
       <div class="table-responsive mt-2">
         <table class="table md:table-stacked mb-0">

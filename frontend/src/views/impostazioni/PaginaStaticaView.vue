@@ -32,7 +32,7 @@ watch(
           <!-- HTML scritto dagli Admin (stessa fiducia del |safe della vecchia pagina Django) -->
           <!-- eslint-disable-next-line vue/no-v-html -->
           <div class="prose" v-html="pagina.dati.value.contenuto" />
-          <p v-if="pagina.dati.value.aggiornato_at" class="small fg-2 mt-6">
+          <p v-if="pagina.dati.value.aggiornato_at" class="fg-2 mt-6">
             Ultimo aggiornamento: {{ dataOra(pagina.dati.value.aggiornato_at) }}
           </p>
         </article>

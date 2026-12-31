@@ -297,7 +297,7 @@ async function annulla(): Promise<void> {
             </div>
             <div v-if="s.messaggio" class="mt-1">{{ s.messaggio }}</div>
             <div v-if="s.completato_at" class="fg-2">Concluso il {{ dataOra(s.completato_at) }}</div>
-            <details v-if="s.log" class="mt-2">
+            <details v-if="s.log" class="mt-2 plancia-dettagli">
               <summary>Registro tecnico</summary>
               <pre class="impostazioni-log-aggiornamento rounded p-3 mt-2 mb-0">{{ s.log }}</pre>
             </details>

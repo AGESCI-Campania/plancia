@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { attendiHome } from './attendi-home'
 
 /**
- * Import tracciati (utente di staff). Richiedono lo stack di sviluppo e:
+ * Importa dati (utente di staff). Richiedono lo stack di sviluppo e:
  * - PLANCIA_E2E_STAFF_EMAIL / PLANCIA_E2E_STAFF_PASSWORD: Admin, Segreteria o Incaricato EG;
  * - PLANCIA_E2E_IMPORT_LOG: id di un log squadriglie con almeno una riga da riconciliare
  *   e una scartata (facoltativo: senza, si salta il test del dettaglio);
