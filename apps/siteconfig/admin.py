@@ -41,18 +41,6 @@ class ImpostazioniAdmin(admin.ModelAdmin):
                 "classes": ["collapse"],
             },
         ),
-        (
-            "App version control",
-            {
-                "fields": [
-                    "app_versione_minima",
-                    "app_versione_deprecata",
-                    "app_messaggio_aggiornamento",
-                    "app_funzioni_limitate",
-                ],
-                "classes": ["collapse"],
-            },
-        ),
         ("Stato piattaforma", {"fields": ["manutenzione", "debug_toolbar", "debug_diagnostico"]}),
     ]
     readonly_fields = ["aggiornato_at"]

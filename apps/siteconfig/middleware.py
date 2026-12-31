@@ -12,20 +12,6 @@ _API_V1 = "/api/v1/"
 _BYPASS_MANUTENZIONE_API = ("/api/v1/sito", "/api/v1/aggiornamenti")
 
 
-def _versione_tuple(v: str) -> tuple[int, ...]:
-    try:
-        from packaging.version import Version
-
-        parsed = Version(v)
-        return (parsed.major, parsed.minor, parsed.micro)
-    except Exception:
-        pass
-    try:
-        return tuple(int(x) for x in v.split("."))
-    except Exception:
-        return (0,)
-
-
 def _rate_limit_check(key: str, max_count: int, window_seconds: int) -> tuple[bool, int]:
     """Controlla il rate limit con fixed-window Redis. Restituisce (consentito, retry_after)."""
     if max_count == 0:
@@ -44,7 +30,7 @@ def _rate_limit_check(key: str, max_count: int, window_seconds: int) -> tuple[bo
 
 
 def _chiave_client(request) -> str:
-    """Chi conta per il rate limit: la sessione (app o SPA) se esiste davvero, altrimenti l'IP.
+    """Chi conta per il rate limit: la sessione se esiste davvero, altrimenti l'IP.
 
     Per sessione e non per IP: più utenti dietro lo stesso NAT (una sede, un campo) non si
     bloccano a vicenda. Un cookie inventato non vale (la sessione deve esistere), quindi non
@@ -56,9 +42,6 @@ def _chiave_client(request) -> str:
 
     from apps.siteconfig.axes_helpers import ip_client_dietro_proxy
 
-    token = request.META.get("HTTP_X_SESSION_TOKEN", "")
-    if token:
-        return "tok:" + hashlib.sha256(token.encode()).hexdigest()[:32]
     chiave_sessione = request.COOKIES.get(django_settings.SESSION_COOKIE_NAME, "")
     if chiave_sessione:
         store = import_module(django_settings.SESSION_ENGINE).SessionStore
@@ -70,11 +53,11 @@ def _chiave_client(request) -> str:
 class ApiRateLimitMiddleware:
     """Rate limiting per /api/v1/ basato su Redis (fixed window).
 
-    Identifica il client per sessione (X-Session-Token o cookie, se la sessione esiste) o per
+    Identifica il client per sessione (cookie, se la sessione esiste) o per
     IP (vedi `_chiave_client`).
     Limiti configurabili in Impostazioni (per minuto e per ora).
     Restituisce 429 JSON con header Retry-After se il limite è superato.
-    Deve stare dopo CorsMiddleware e prima di SessionMiddleware.
+    Deve stare prima di SessionMiddleware.
     """
 
     def __init__(self, get_response):
@@ -103,50 +86,6 @@ class ApiRateLimitMiddleware:
         return self.get_response(request)
 
 
-class AppVersionMiddleware:
-    """Controlla X-App-Version per le chiamate /api/v1/.
-
-    - Versione < app_versione_minima → 426 Upgrade Required (blocco hard).
-    - Versione < app_versione_deprecata → prosegue con header X-App-Upgrade-Warning: true.
-    - Header assente → nessuna azione (browser web).
-
-    Inietta request.app_version (str) e request.app_update_available (bool)
-    per uso nei router.
-    """
-
-    def __init__(self, get_response):
-        self.get_response = get_response
-
-    def __call__(self, request):
-        request.app_version = ""
-        request.app_update_available = False
-
-        if request.path_info.startswith(_API_V1):
-            app_version_str = request.META.get("HTTP_X_APP_VERSION", "")
-            if app_version_str:
-                request.app_version = app_version_str
-                from apps.siteconfig.models import Impostazioni
-
-                imp = Impostazioni.get()
-
-                if imp.app_versione_minima and _versione_tuple(app_version_str) < _versione_tuple(
-                    imp.app_versione_minima
-                ):
-                    return _upgrade_required(imp)
-
-                if imp.app_versione_deprecata and _versione_tuple(
-                    app_version_str
-                ) < _versione_tuple(imp.app_versione_deprecata):
-                    request.app_update_available = True
-
-        response = self.get_response(request)
-
-        if getattr(request, "app_update_available", False):
-            response["X-App-Upgrade-Warning"] = "true"
-
-        return response
-
-
 def _too_many_requests(retry_after: int) -> HttpResponse:
     return HttpResponse(
         json.dumps(
@@ -158,21 +97,6 @@ def _too_many_requests(retry_after: int) -> HttpResponse:
         content_type="application/json",
         status=429,
         headers={"Retry-After": str(retry_after)},
-    )
-
-
-def _upgrade_required(imp) -> HttpResponse:
-    return HttpResponse(
-        json.dumps(
-            {
-                "detail": imp.app_messaggio_aggiornamento
-                or "Versione app non supportata. Aggiorna l'app per continuare.",
-                "upgrade_required": True,
-                "versione_minima": imp.app_versione_minima,
-            }
-        ),
-        content_type="application/json",
-        status=426,
     )
 
 

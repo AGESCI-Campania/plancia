@@ -13,7 +13,7 @@ class EdizioneSchema(Schema):
     data_evento_inizio: date | None
     data_evento_fine: date | None
     evento_comune: str
-    # Campi aggiunti in Fase 2 (opzionali: l'app mobile non li usa)
+    # Campi aggiunti in Fase 2 (opzionali)
     evento_localita: str = ""
     scadenza_corrente: str | None = None
     seconda_scadenza_passata: bool | None = None

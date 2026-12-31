@@ -475,7 +475,7 @@ def test_relazione_crp_solo_in_relazione_finale(client_di, diario):
     assert r.status_code == 200 and r.json()["version"] == 1
     r = c.put(_url(diario, "/relazione-finale"), **json_body({"version": 0, "data": RELAZIONE}))
     assert r.status_code == 409 and r.json()["server_version"] == 1
-    # Compatibilità app mobile: senza version nessun controllo
+    # `version` è facoltativa: senza nessun controllo
     r = c.put(
         _url(diario, "/relazione-finale"),
         **json_body({"data": {**RELAZIONE, "specialita_conquistata": None}}),

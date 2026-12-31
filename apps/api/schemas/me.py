@@ -19,7 +19,7 @@ class MeSchema(Schema):
     is_superuser: bool
 
 
-# --- Estensioni Fase 2 (campi opzionali: l'app mobile esistente li ignora) ---
+# --- Estensioni Fase 2 (campi opzionali) ---
 
 
 class SocioBreveSchema(Schema):
