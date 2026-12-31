@@ -6,6 +6,8 @@ uv = "latest"
 # node = "lts"   # decommenta se servira' una toolchain JS per gli asset
 
 [env]
+# Compose disponibile sulla macchina (Docker, altrimenti Podman), rilevato a runtime.
+COMPOSE = "{{ exec(command='command -v docker >/dev/null 2>&1 && echo docker compose || echo podman compose') }}"
 # Decommenta dopo aver creato .env.dev (cp .env.dev.example .env.dev)
 # _.file = ".env.dev"
 
@@ -15,11 +17,11 @@ run = "uv sync"
 
 [tasks.up]
 description = "Avvia db + redis dockerizzati (sviluppo)"
-run = "docker compose -f docker-compose.dev.yml up -d db redis"
+run = "$COMPOSE -f docker-compose.dev.yml up -d db redis"
 
 [tasks.down]
 description = "Ferma i servizi di sviluppo"
-run = "docker compose -f docker-compose.dev.yml down"
+run = "$COMPOSE -f docker-compose.dev.yml down"
 
 [tasks.migrate]
 description = "Applica le migrazioni"
@@ -37,7 +39,12 @@ description = "Avvia un worker Celery"
 run = "uv run celery -A config worker -l info"
 
 [tasks.lint]
-run = "uv run ruff check ."
+description = "Lint, controllo della formattazione e dei tipi"
+run = [
+  "uv run ruff check .",
+  "uv run ruff format --check .",
+  "uv run mypy .",
+]
 
 [tasks.format]
 run = "uv run ruff format ."
@@ -47,4 +54,29 @@ run = "uv run pytest"
 
 [tasks.openapi-validate]
 description = "Esporta lo schema OpenAPI dell'API REST e verifica che sia JSON valido"
-run = "uv run python manage.py export_openapi_schema --output /tmp/plancia-openapi.json && python -m json.tool /tmp/plancia-openapi.json > /dev/null && echo 'OpenAPI schema valido'"
+run = "uv run python manage.py esporta_openapi --output ${TMPDIR:-/tmp}/plancia-openapi.json && uv run python -m json.tool ${TMPDIR:-/tmp}/plancia-openapi.json > /dev/null && echo 'OpenAPI schema valido'"
+
+[tasks.shellcheck]
+description = "Controlla gli script di shell"
+run = "shellcheck -x scripts/*.sh deploy/entrypoint.sh"
+
+[tasks.spa]
+description = "Controlli della SPA: typecheck, lint, test, build"
+dir = "frontend"
+run = [
+  "npm run typecheck",
+  "npm run lint",
+  "npm test",
+  "npm run build",
+]
+
+[tasks.manuale]
+description = "Costruisce il manuale con MkDocs in modalità strict"
+run = "uv run --no-project --with-requirements docs/requirements.txt mkdocs build --strict --site-dir ${TMPDIR:-/tmp}/plancia-manuale"
+
+[tasks.build-prod]
+description = "Costruisce le immagini di produzione (web, poi nginx)"
+run = [
+  "$COMPOSE build web",
+  "$COMPOSE build nginx",
+]
