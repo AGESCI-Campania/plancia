@@ -85,6 +85,11 @@ rinnova da solo.
 
 ![Sicurezza](screenshots/impostazioni_sicurezza.png)
 
+**Telefono perso.** Chi perde il telefono e i codici di recupero non riesce più a entrare con la
+password. Verifica prima l'identità della persona, poi apri **Pannello admin** → *Authenticators* ed
+elimina le voci di quell'utente: al prossimo accesso configurerà di nuovo la verifica. Chi entra con
+SSO AGESCI Campania la recupera dall'SSO.
+
 ### Sistema
 
 - **Allegati**: *Lato maggiore delle immagini (px)*; le foto caricate vengono ridotte a questa

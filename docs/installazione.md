@@ -200,7 +200,7 @@ ripristinato il backup indicato nel messaggio:
 sudo -iu agesci
 cd /opt/plancia
 docker compose exec -T db sh -c 'dropdb -U "$POSTGRES_USER" "$POSTGRES_DB" && createdb -U "$POSTGRES_USER" "$POSTGRES_DB"'
-gunzip -c backups/<file indicato> | docker compose exec -T db sh -c 'psql -q -U "$POSTGRES_USER" "$POSTGRES_DB"'
+gunzip -c backups/<file indicato> | docker compose exec -T db sh -c 'psql -q -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" "$POSTGRES_DB"'
 docker compose up -d --wait
 docker compose exec -T web uv run python manage.py manutenzione disattiva
 ```
@@ -215,12 +215,19 @@ segnala il problema, con il log dell'aggiornamento.
     bisogna ripristinare il database (vedi
     [Aggiornamento non riuscito con il database cambiato](#aggiornamento-non-riuscito-con-il-database-cambiato)).
 
+    Vale anche se la 3.1.0 era partita: `scripts/aggiorna.sh v3.0.8` da solo non basta, perché la
+    3.0.x non funziona con il database nuovo. Serve il dump `backups/plancia-db-…-pre-3.1.0.sql.gz`,
+    e le modifiche fatte dopo l'aggiornamento si perdono.
+
 Il primo aggiornamento lo esegue l'`aggiorna.sh` vecchio, che non installa il timer nuovo del
 backup. Dopo l'aggiornamento un amministratore lancia **una volta**:
 
 ```bash
 sudo bash -c 'cd /opt/plancia && source scripts/_comune.sh && installa_timer_systemd plancia-backup backup\ di\ Plancia \*-\*-\*\ 02:30 scripts/backup.sh plancia.service'
 ```
+
+Lo script vecchio non controlla `beat`: verifica con `docker compose ps` che sia `healthy` (serve
+circa un minuto).
 
 Se il vecchio `aggiorna.sh` stampa un comando con `installa_backup_systemd`, ignoralo: quella
 funzione non esiste più. Finché non lanci il comando qui sopra, il backup notturno continua a
@@ -255,14 +262,14 @@ Su un **server nuovo**, scarica il codice come in [Installazione](#installazione
 lanciare `scripts/installa.sh`, copia il file `env` dell'archivio in `.env` (`chmod 600`): così il
 database nasce con la stessa `POSTGRES_PASSWORD`.
 
-Come `agesci`, da `/opt/plancia`:
+Come `agesci`, da `/opt/plancia`. Se `psql` segnala un errore, fermati: il database è incompleto.
 
 ```bash
 mkdir -m 700 /tmp/ripristino && tar -xzf <archivio> -C /tmp/ripristino
 cat /tmp/ripristino/versione    # serve la stessa versione di Plancia o una successiva; negli archivi fino alla 3.0.x la versione è nel nome del file
 docker compose stop web worker beat
 docker compose exec -T db sh -c 'dropdb -U "$POSTGRES_USER" "$POSTGRES_DB" && createdb -U "$POSTGRES_USER" "$POSTGRES_DB"'
-docker compose exec -T db sh -c 'psql -q -U "$POSTGRES_USER" "$POSTGRES_DB"' < /tmp/ripristino/database.sql
+docker compose exec -T db sh -c 'psql -q -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" "$POSTGRES_DB"' < /tmp/ripristino/database.sql
 docker compose up -d --wait web
 docker compose exec -T web tar -C /app -xf - < /tmp/ripristino/media.tar
 docker compose up -d && rm -rf /tmp/ripristino

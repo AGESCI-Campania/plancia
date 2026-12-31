@@ -5,6 +5,9 @@
 - [ ] **Import dal pannello admin** (`apps/siteconfig/admin.py`, `lancia_import_view`): accoda
   `task_lancia_import` senza il file, quindi il task risponde sempre "File non trovato" mentre
   l'admin mostra "Import accodato". L'import dalla SPA funziona. Togliere la vista o passarle il file.
+- [ ] **Impersonazione e password**: chi impersona un utente senza password può impostargliene una
+  (`/_allauth/…/account/password/change` non chiede riconferma). Proposta: vietare durante
+  l'impersonazione le modifiche su `/_allauth/…/account/`. Da decidere.
 - [ ] **`scripts/aggiorna.sh`**: se fallisce il `git checkout` del tag (o la lettura delle migrazioni
   subito dopo il backup) lo script si chiude con la manutenzione ancora attiva.
 
