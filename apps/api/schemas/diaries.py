@@ -261,6 +261,39 @@ class PermessiDiarioSchema(Schema):
     puo_pdf: bool
 
 
+class PassoSchema(Schema):
+    """Un passo del diario (`apps.diaries.completezza`); `stato`: vuoto, iniziato, completo."""
+
+    chiave: str
+    nome: str
+    obbligatorio: bool
+    stato: str
+    mancanti: list[str]  # campi obbligatori ancora senza risposta
+
+
+class DiarioDaFareSchema(Schema):
+    id: int
+    squadriglia: str
+    reparto: str
+    capo_squadriglia: str | None
+    giorni_fermo: int | None
+    passi_completi: int | None
+
+
+class DaFareSchema(Schema):
+    """Una riga di «Da fare» nella Home. `tipo`: relazione, csq_da_attivare, diario_fermo (Capo
+    Reparto), da_proporre (Pattuglia GV), proposte, da_valutare, da_pubblicare, inviti,
+    anomalie_import (staff)."""
+
+    tipo: str
+    conteggio: int
+    diari: list[DiarioDaFareSchema]
+
+
+class DidascaliaBodySchema(Schema):
+    didascalia: str = ""
+
+
 class StatoModuliSchema(Schema):
     """Presenza dei moduli e loro versione (0 = non ancora salvato)."""
 
@@ -274,6 +307,8 @@ class StatoModuliSchema(Schema):
     impresa_2_obbligatoria: bool
     missione_obbligatoria: bool
     versioni: dict[str, int]
+    # I cinque passi della squadriglia e, per chi può vederla, la relazione finale
+    passi: list[PassoSchema]
 
 
 class ScadenzeSchema(Schema):
@@ -290,6 +325,7 @@ class AllegatoSchema(Schema):
     id: int
     modulo: str
     nome: str
+    didascalia: str
     mime: str
     dimensione: int
     stato_sync: str

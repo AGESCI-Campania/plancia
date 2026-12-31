@@ -30,10 +30,13 @@ from apps.api.schemas.diaries import (
     CambioReferenteBodySchema,
     CambioReferenteRispostaSchema,
     ConflictResponseSchema,
+    DaFareSchema,
+    DiarioDaFareSchema,
     DiarioDettaglioSchema,
     DiarioListaSchema,
     DiarioRepartoSchema,
     DiarioStatoLeggeroSchema,
+    DidascaliaBodySchema,
     EsitoSpecialitaSchema,
     FiltriDiariSchema,
     ImpresaModuloSchema,
@@ -45,6 +48,7 @@ from apps.api.schemas.diaries import (
     MissioneSchema,
     OpzioneSchema,
     OpzioniModuliDiarioSchema,
+    PassoSchema,
     PdfStatoSchema,
     PermessiDiarioSchema,
     PostoAzioneSchema,
@@ -64,7 +68,7 @@ from apps.api.schemas.diaries import (
     ValutazioneSchema,
     VersionedPutSchema,
 )
-from apps.diaries import permessi
+from apps.diaries import completezza, permessi
 
 router = Router(tags=["diari"])
 
@@ -152,6 +156,7 @@ def _allegato_schema(a) -> AllegatoSchema:
         id=a.pk,
         modulo=a.modulo,
         nome=a.nome,
+        didascalia=a.didascalia,
         mime=a.mime,
         dimensione=a.dimensione,
         stato_sync=a.stato_sync,
@@ -209,6 +214,9 @@ def _stato_moduli(user, d) -> StatoModuliSchema:
 
     numeri = set(d.imprese.values_list("numero", flat=True))
     vede_relazione = permessi.puo_vedere_relazione(user)
+    passi = completezza.passi_squadriglia(d)
+    if vede_relazione:
+        passi.append(completezza.passo_relazione(d, passi))
     return StatoModuliSchema(
         anagrafica=hasattr(d, "anagrafica"),
         presentazione=hasattr(d, "presentazione"),
@@ -220,6 +228,16 @@ def _stato_moduli(user, d) -> StatoModuliSchema:
         impresa_2_obbligatoria=d.tipo == TipoDiario.NUOVO,
         missione_obbligatoria=d.tipo == TipoDiario.NUOVO,
         versioni=_versioni(d, vede_relazione),
+        passi=[
+            PassoSchema(
+                chiave=p.chiave,
+                nome=p.nome,
+                obbligatorio=p.obbligatorio,
+                stato=p.stato,
+                mancanti=p.mancanti,
+            )
+            for p in passi
+        ],
     )
 
 
@@ -418,6 +436,32 @@ def list_diari(
         q=q,
     )
     return _ordina(qs, ordina).prefetch_related("dilazioni")
+
+
+@router.get("/da-fare", response=list[DaFareSchema], summary="Cose da fare per la Home")
+def da_fare_home(request):
+    """Edizione attiva, secondo il ruolo attivo. Vuoto per il Capo Squadriglia."""
+    from apps.diaries.da_fare import da_fare
+    from apps.editions.services import edizione_attiva
+
+    return [
+        DaFareSchema(
+            tipo=v.tipo,
+            conteggio=v.conteggio,
+            diari=[
+                DiarioDaFareSchema(
+                    id=x.diario.pk,
+                    squadriglia=x.diario.squadriglia.nome,
+                    reparto=x.diario.squadriglia.reparto.nome,
+                    capo_squadriglia=str(x.diario.csq) if x.diario.csq else None,
+                    giorni_fermo=x.giorni_fermo,
+                    passi_completi=x.passi_completi,
+                )
+                for x in v.diari
+            ],
+        )
+        for v in da_fare(request.auth, edizione_attiva())
+    ]
 
 
 @router.get("/filtri", response=FiltriDiariSchema, summary="Valori dei filtri della lista diari")
@@ -1223,6 +1267,26 @@ def delete_allegato(request, diario_id: int, allegato_id: int):
         raise HttpError(403, "Non puoi eliminare foto di questo diario.")
     elimina_allegato(d, _allegato_del_diario(d, allegato_id), request.auth)
     return Status(204, None)
+
+
+@router.patch(
+    "/{diario_id}/allegati/{allegato_id}",
+    response={200: AllegatoSchema, **_ERR},
+    summary="Didascalia di una foto",
+)
+def modifica_didascalia(request, diario_id: int, allegato_id: int, payload: DidascaliaBodySchema):
+    from django.core.exceptions import PermissionDenied, ValidationError
+
+    d = _diario_visibile(request, diario_id)
+    if not permessi.puo_caricare_allegati(request.auth, d):
+        raise PermissionDenied("Non puoi modificare le foto di questo diario.")
+    a = _allegato_del_diario(d, allegato_id)
+    testo = " ".join(payload.didascalia.split())
+    if len(testo) > 200:
+        raise ValidationError({"didascalia": ["Al massimo 200 caratteri."]})
+    a.didascalia = testo
+    a.save(update_fields=["didascalia"])
+    return Status(200, _allegato_schema(a))
 
 
 def _risposta_file(contenuto: bytes, mime: str, nome: str, *, allegato: bool) -> HttpResponse:

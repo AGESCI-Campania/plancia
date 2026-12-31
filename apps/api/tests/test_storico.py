@@ -5,6 +5,7 @@ import pytest
 from apps.accounts.models import Ruolo
 from apps.api.tests.conftest import json_body
 from apps.diaries.models import AzioneDiario, Diario, StatoDiario, StoricoDiario
+from apps.diaries.tests.compila import compila_relazione
 from apps.evaluations import actions
 from apps.evaluations.models import Valutazione
 
@@ -109,6 +110,7 @@ def test_salvataggi_dei_moduli_non_registrati(diario, client_di, utenti):
 
 def test_operatore_in_impersonazione(diario, client_di, utenti):
     _in_stato(diario, StatoDiario.RELAZIONE_FINALE)
+    compila_relazione(diario)
     c = client_di("segreteria")
     assert c.post(f"/api/v1/utenti/{utenti['crp'].pk}/impersona").status_code == 200
     r = c.post(f"/api/v1/diari/{diario.pk}/azioni/invia")

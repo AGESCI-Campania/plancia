@@ -27,7 +27,7 @@ Trovati lavorando alla 3.2.0 e riprodotti con un test; correzione da confermare:
   cinque passi; domande al posto delle etichette, istruzioni sempre visibili e spunti; Avanti e
   Indietro; menu in basso (Home, Diario, Foto, Aiuto); didascalia facoltativa delle foto; «Testo più
   grande e spaziato».
-- [ ] **Regola di «Completo»** (decisa): un passo è completo quando tutte le domande non facoltative
+- [ ] **Regola di «Completo»** (backend fatto, anche per la relazione finale; mancano le pagine): un passo è completo quando tutte le domande non facoltative
   hanno una risposta. Facoltativi: foto, video, posti d'azione, specialità e brevetti; per i rinnovi
   anche 2ª impresa e missione. L'invio al Capo Reparto richiede tutti i passi obbligatori completi,
   controllato **anche dal backend**; se manca qualcosa si mostra l'elenco che porta alla domanda.
@@ -41,7 +41,5 @@ Trovati lavorando alla 3.2.0 e riprodotti con un test; correzione da confermare:
   - Segreteria e Admin: stessa Home dell'Incaricato, più inviti da mandare e anomalie degli import;
   - utenti: «Nessuna email» al posto di `@noemail.internal`, `AnonymousUser` nascosto;
   - import a passi guidati; impostazioni: accessibilità e testi più chiari.
-- [ ] Relazione finale: nella bozza l'invio richiede tutte le risposte (per i rinnovi 2ª impresa e
-  missione solo se svolte). Regola da confermare.
 - [ ] Prima della release: prova con 3-5 Capi Squadriglia, un Capo Reparto, un membro della Pattuglia
   GV e un Incaricato, e con un lettore di schermo.

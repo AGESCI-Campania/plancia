@@ -138,6 +138,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/diari/da-fare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cose da fare per la Home
+         * @description Edizione attiva, secondo il ruolo attivo. Vuoto per il Capo Squadriglia.
+         */
+        get: operations["apps_api_routers_diaries_da_fare_home"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/diari/filtri": {
         parameters: {
             query?: never;
@@ -266,7 +286,8 @@ export interface paths {
         delete: operations["apps_api_routers_diaries_delete_allegato"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Didascalia di una foto */
+        patch: operations["apps_api_routers_diaries_modifica_didascalia"];
         trace?: never;
     };
     "/api/v1/diari/{diario_id}/allegati/{allegato_id}/anteprima": {
@@ -2466,6 +2487,8 @@ export interface components {
              * Format: date-time
              */
             creato_at: string;
+            /** Didascalia */
+            didascalia: string;
             /** Dimensione */
             dimensione: number;
             /** Download Url */
@@ -2704,6 +2727,20 @@ export interface components {
             /** Target Chiave */
             target_chiave: string;
         };
+        /**
+         * DaFareSchema
+         * @description Una riga di «Da fare» nella Home. `tipo`: relazione, csq_da_attivare, diario_fermo (Capo
+         *     Reparto), da_proporre (Pattuglia GV), proposte, da_valutare, da_pubblicare, inviti,
+         *     anomalie_import (staff).
+         */
+        DaFareSchema: {
+            /** Conteggio */
+            conteggio: number;
+            /** Diari */
+            diari: components["schemas"]["DiarioDaFareSchema"][];
+            /** Tipo */
+            tipo: string;
+        };
         /** DiagnosticaIn */
         DiagnosticaIn: {
             /** Debug Diagnostico */
@@ -2732,6 +2769,21 @@ export interface components {
             edizione_anno: number;
             /** Id */
             id: number;
+            /** Squadriglia */
+            squadriglia: string;
+        };
+        /** DiarioDaFareSchema */
+        DiarioDaFareSchema: {
+            /** Capo Squadriglia */
+            capo_squadriglia: string | null;
+            /** Giorni Fermo */
+            giorni_fermo: number | null;
+            /** Id */
+            id: number;
+            /** Passi Completi */
+            passi_completi: number | null;
+            /** Reparto */
+            reparto: string;
             /** Squadriglia */
             squadriglia: string;
         };
@@ -2896,6 +2948,14 @@ export interface components {
             stato: string;
             /** Stato Display */
             stato_display: string;
+        };
+        /** DidascaliaBodySchema */
+        DidascaliaBodySchema: {
+            /**
+             * Didascalia
+             * @default
+             */
+            didascalia: string;
         };
         /** DilazioneInSchema */
         DilazioneInSchema: {
@@ -4049,6 +4109,22 @@ export interface components {
             titolo: string;
         };
         /**
+         * PassoSchema
+         * @description Un passo del diario (`apps.diaries.completezza`); `stato`: vuoto, iniziato, completo.
+         */
+        PassoSchema: {
+            /** Chiave */
+            chiave: string;
+            /** Mancanti */
+            mancanti: string[];
+            /** Nome */
+            nome: string;
+            /** Obbligatorio */
+            obbligatorio: boolean;
+            /** Stato */
+            stato: string;
+        };
+        /**
          * PdfStatoSchema
          * @description Stato del PDF del diario: `pronto` | `da_generare` | `in_generazione` | `bloccato`.
          */
@@ -4770,6 +4846,8 @@ export interface components {
             missione_obbligatoria: boolean;
             /** Moduli Csq Completi */
             moduli_csq_completi: boolean;
+            /** Passi */
+            passi: components["schemas"]["PassoSchema"][];
             /** Presentazione */
             presentazione: boolean;
             /** Relazione Finale */
@@ -5543,6 +5621,26 @@ export interface operations {
             };
         };
     };
+    apps_api_routers_diaries_da_fare_home: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DaFareSchema"][];
+                };
+            };
+        };
+    };
     apps_api_routers_diaries_filtri_diari: {
         parameters: {
             query?: {
@@ -5848,6 +5946,60 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroreSchema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroreSchema"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroreValidazioneSchema"];
+                };
+            };
+        };
+    };
+    apps_api_routers_diaries_modifica_didascalia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                diario_id: number;
+                allegato_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DidascaliaBodySchema"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllegatoSchema"];
+                };
             };
             /** @description Forbidden */
             403: {

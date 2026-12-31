@@ -284,6 +284,12 @@ finale del CRP resta vincolata al completamento della parte CSQ.
 compilabili, ma **non obbligatori**. È il CSQ a decidere se valorizzarli. La validazione di
 "completezza" del diario li considera obbligatori solo se `tipo == nuovo`.
 
+**Quando un modulo è completo** (D-08, `apps/diaries/completezza.py`): quando tutte le domande non
+facoltative hanno una risposta. Facoltativi: foto, video, posti d'azione, specialità, brevetti, data di
+fine e contatti. L'invio al Capo Reparto richiede completi i moduli obbligatori; l'invio allo staff
+richiede completa la relazione finale (2ª impresa e missione: se dovute o svolte). Lo controlla il
+backend.
+
 **Visibilità ancora protetta a tre livelli** (UI + view + serializer) per ciò che resta riservato:
 la **Relazione finale CRP** e la **Valutazione** non sono mai visibili al CSQ; la valutazione non è
 visibile a CSQ/CRP fino alla pubblicazione.
@@ -666,6 +672,9 @@ archivio con dump del database, `.env` e media, retention configurabile (`BACKUP
 - **D-04** — **Storage template PDF**: **DB** versionabile + caricabile da UI, con fallback al file di default.
 - **D-05** — **Impersonazione**: Admin/Segreteria, solo verso rango ≤ al proprio, via django-hijack (§2).
 - **D-06** — **DEBUG**: reale via env `DJANGO_DEBUG` + redeploy (§15).
+- **D-07** — **Storico dei diari** (3.2.0): una riga per transizione o decisione, mai i testi dei moduli;
+  visibile a Admin, Segreteria e Incaricati EG; si conserva quanto il diario (§6).
+- **D-08** — **Completezza dei moduli** (3.2.0): tutte le domande non facoltative con una risposta (§5).
 
 **Ancora aperte**
 - **V-01** — **Drive OAuth**: quale account Workspace regionale ospita il consenso e se usare **Shared Drive**

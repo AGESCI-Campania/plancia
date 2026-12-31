@@ -14,6 +14,7 @@ from contextlib import contextmanager
 from django.db import transaction
 
 from apps.accounts.models import Ruolo
+from apps.diaries import completezza
 from apps.diaries.models import AzioneDiario, Diario, StatoDiario
 from apps.diaries.storico import registra
 from apps.evaluations.models import AssegnazionePGV, EsitoValutazione, StatoValutazione, Valutazione
@@ -58,6 +59,9 @@ def csq_invia(diario: Diario, user) -> None:
         raise PermessoNegato("Solo il Capo Squadriglia del diario può inviare la propria parte.")
     if diario.stato != StatoDiario.IN_COMPILAZIONE:
         raise StatoNonValido("Il diario deve essere in compilazione.")
+    incompleti = [p.nome for p in completezza.passi_squadriglia(diario) if p.blocca_invio]
+    if incompleti:
+        raise StatoNonValido(f"Mancano ancora delle risposte: {', '.join(incompleti)}.")
     with _transizione(diario, AzioneDiario.INVIO_CSQ, user):
         diario.csq_invia()
 
@@ -71,6 +75,8 @@ def invia(diario: Diario, user) -> None:
         raise PermessoNegato("Solo il Capo Reparto del diario può inviare il diario.")
     if diario.stato != StatoDiario.RELAZIONE_FINALE:
         raise StatoNonValido("Il diario deve essere in stato relazione finale.")
+    if completezza.passo_relazione(diario).blocca_invio:
+        raise StatoNonValido("Mancano ancora delle risposte nella relazione finale.")
     with _transizione(diario, AzioneDiario.INVIO, user):
         diario.invia()
 

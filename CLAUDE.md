@@ -214,8 +214,11 @@ PLANCIA_DEMO_PASSWORD=… npm run manuale:schermate [-- gruppo…]   # screensho
   squadriglia a cui è associata la specialità o il brevetto.
 - **`MembroSq`**: `cognome` è blank=True/default="" — l'UI usa solo `nome` (campo unico "Nome e
   cognome"). L'ordinamento è su `["nome"]`. Non usare `cognome` in nuove funzionalità.
-- **`Diario.moduli_csq_completi`**: per NUOVO richiede impresa1 + impresa2 + missione; per
-  RINNOVO richiede solo impresa1 (impresa2 e missione sono facoltative).
+- **Completezza dei passi** (`apps/diaries/completezza.py`, unica fonte): completo = tutte le domande
+  non facoltative con una risposta; per RINNOVO impresa 2 e missione sono facoltative.
+  `Diario.moduli_csq_completi` e `actions.csq_invia`/`invia` la usano; la SPA legge
+  `stato_moduli.passi` (stato e campi mancanti). Nei test: `apps/diaries/tests/compila.py`.
+- **«Da fare» della Home** (adulti): `apps/diaries/da_fare.py`, `GET /api/v1/diari/da-fare`.
 - **`Socio.provvisorio`**: CRP creati automaticamente da `import_squadriglie` quando l'email non
   corrisponde; codice socio `tmpNNNNN`. Vengono sostituiti dalla riconciliazione import.
 
@@ -248,7 +251,7 @@ PLANCIA_DEMO_PASSWORD=… npm run manuale:schermate [-- gruppo…]   # screensho
   di un modulo CSQ (`service.inizia_se_necessario`, chiamato da moduli e upload allegati).
 - Moduli 1–5: editabili in `NON_INIZIATO` e `IN_COMPILAZIONE` (Capo Squadriglia).
 - Modulo 6: solo in `RELAZIONE_FINALE` (Capo Reparto).
-- **Non** usare `moduli_csq_completi` come guardia — usare `stato == RELAZIONE_FINALE`.
+- **Non** usare `moduli_csq_completi` come guardia per l'accesso al modulo 6 — usare `stato == RELAZIONE_FINALE`.
 - Cambio referenti: `permessi.STATI_PRIMA_INVIO = (NON_INIZIATO, IN_COMPILAZIONE, RELAZIONE_FINALE)`.
 - **Flusso valutazione**: `actions.valuta_direttamente` accetta anche `INVIATO` e chiama
   `diario.avvia_valutazione()` automaticamente — non serve più che l'edizione transiti prima.

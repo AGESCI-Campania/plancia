@@ -89,7 +89,13 @@ def _fetch_foto_drive(allegati, max_count: int = 6, budget_sec: float = 60.0) ->
                 raw = buf.getvalue()
                 compressed, out_mime = _compress_image_for_pdf(raw, a.mime)
                 b64 = base64.b64encode(compressed).decode()
-                foto.append({"nome": a.nome, "src": f"data:{out_mime};base64,{b64}"})
+                foto.append(
+                    {
+                        "nome": a.nome,
+                        "didascalia": a.didascalia,
+                        "src": f"data:{out_mime};base64,{b64}",
+                    }
+                )
         except Exception:
             pass  # immagine non disponibile: la saltiamo nel PDF
     return foto

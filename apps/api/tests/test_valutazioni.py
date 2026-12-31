@@ -8,6 +8,7 @@ import pytest
 
 from apps.api.tests.conftest import json_body
 from apps.diaries.models import StatoDiario
+from apps.diaries.tests.compila import compila_parte_squadriglia, compila_relazione
 from apps.evaluations.actions import assegna_pgv, proponi_pgv, valuta_direttamente
 from apps.evaluations.models import StatoValutazione, Valutazione
 
@@ -274,8 +275,13 @@ def test_azioni_fsm(client_di, diario):
     url = f"/api/v1/diari/{diario.pk}/azioni"
     assert client_di("estraneo").post(f"{url}/csq-invia").status_code == 403
     r = client_di("csq").post(f"{url}/csq-invia")
+    assert r.status_code == 422 and "Prima impresa" in r.json()["detail"]
+    compila_parte_squadriglia(diario)
+    r = client_di("csq").post(f"{url}/csq-invia")
     assert r.status_code == 200 and r.json()["stato"] == StatoDiario.RELAZIONE_FINALE
     assert client_di("csq").post(f"{url}/csq-invia").status_code == 422
+    assert client_di("crp").post(f"{url}/invia").status_code == 422
+    compila_relazione(diario)
     assert client_di("crp").post(f"{url}/invia").json()["stato"] == StatoDiario.INVIATO
     assert client_di("crp").post(f"{url}/boh").status_code == 404
 

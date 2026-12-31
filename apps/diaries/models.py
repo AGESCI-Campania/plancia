@@ -236,29 +236,10 @@ class Diario(models.Model):
 
     @property
     def moduli_csq_completi(self) -> bool:
-        """True quando tutti i moduli obbligatori CSQ sono compilati.
+        """La parte del Capo Squadriglia è completa e si può inviare (`apps.diaries.completezza`)."""
+        from apps.diaries.completezza import parte_squadriglia_completa
 
-        NUOVO: 1ª impresa + 2ª impresa + missione obbligatori.
-        RINNOVO: 1ª impresa obbligatoria; 2ª impresa e missione facoltativi.
-        """
-        try:
-            ana = self.anagrafica
-        except Anagrafica.DoesNotExist:
-            return False
-        try:
-            pres = self.presentazione
-        except Presentazione.DoesNotExist:
-            return False
-        if not (ana and pres):
-            return False
-        has_impresa1 = self.imprese.filter(numero=1).exists()
-        if not has_impresa1:
-            return False
-        if self.tipo == TipoDiario.NUOVO:
-            has_impresa2 = self.imprese.filter(numero=2).exists()
-            has_missione = hasattr(self, "missione")
-            return has_impresa2 and has_missione
-        return True
+        return parte_squadriglia_completa(self)
 
     @property
     def pubblicato(self) -> bool:
@@ -682,6 +663,11 @@ class Allegato(models.Model):
     nome = models.CharField(max_length=255)
     mime = models.CharField(max_length=100, blank=True)
     dimensione = models.PositiveIntegerField(default=0, help_text="bytes")
+    didascalia = models.CharField(
+        max_length=200,
+        blank=True,
+        help_text="Che cosa si vede: anche testo alternativo della foto.",
+    )
     caricato_da = models.ForeignKey(
         "accounts.User", on_delete=models.SET_NULL, null=True, related_name="allegati_caricati"
     )

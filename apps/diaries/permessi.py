@@ -11,6 +11,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from apps.accounts.models import Ruolo
+from apps.diaries.completezza import passo_relazione
 from apps.diaries.models import StatoDiario
 
 if TYPE_CHECKING:
@@ -80,8 +81,10 @@ def puo_inviare_csq(user: User, diario: Diario) -> bool:
 
 def puo_inviare(user: User, diario: Diario) -> bool:
     """Pulsante «Invia allo staff» del Capo Reparto (→ INVIATO): la regola è in `actions.invia`."""
-    return diario.stato == StatoDiario.RELAZIONE_FINALE and (
-        _is_staff(user) or is_crp_del_diario(user, diario)
+    return (
+        diario.stato == StatoDiario.RELAZIONE_FINALE
+        and (_is_staff(user) or is_crp_del_diario(user, diario))
+        and not passo_relazione(diario).blocca_invio
     )
 
 

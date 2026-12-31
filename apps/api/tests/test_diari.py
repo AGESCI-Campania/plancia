@@ -19,12 +19,12 @@ from apps.diaries.models import (
     Allegato,
     Anagrafica,
     Diario,
-    Impresa,
     Missione,
     RelazioneFinale,
     StatoDiario,
     TipoDiario,
 )
+from apps.diaries.tests.compila import compila_parte_squadriglia, compila_relazione
 
 pytestmark = pytest.mark.django_db
 
@@ -277,7 +277,10 @@ def test_dettaglio_permessi_crp(client_di, diario):
     assert p["puo_cambiare_crp"] is False
     _stato(diario, StatoDiario.RELAZIONE_FINALE)
     p = client_di("crp").get(_url(diario)).json()["permessi"]
-    assert p["puo_modificare_relazione"] is True and p["puo_inviare"] is True
+    assert p["puo_modificare_relazione"] is True
+    assert p["puo_inviare"] is False  # la relazione è ancora vuota
+    compila_relazione(diario)
+    assert client_di("crp").get(_url(diario)).json()["permessi"]["puo_inviare"] is True
     assert p["puo_cambiare_csq"] is False and p["puo_eliminare_allegati"] is True
 
 
@@ -298,11 +301,7 @@ def test_dettaglio_permessi_inviare_csq_richiede_moduli_completi(client_di, diar
     assert client_di("csq").get(_url(diario)).json()["permessi"]["puo_inviare_csq"] is False
     diario.tipo = TipoDiario.RINNOVO
     diario.save()
-    from apps.diaries.models import Presentazione
-
-    Anagrafica.objects.create(diario=diario)
-    Presentazione.objects.create(diario=diario)
-    Impresa.objects.create(diario=diario, numero=1)
+    compila_parte_squadriglia(diario, seconda_impresa=False, missione=False)
     body = client_di("csq").get(_url(diario)).json()
     assert body["permessi"]["puo_inviare_csq"] is True
     assert body["stato_moduli"]["moduli_csq_completi"] is True

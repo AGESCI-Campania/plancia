@@ -143,9 +143,12 @@
     <h3>Foto</h3>
     <div style="display:flex;flex-wrap:wrap;gap:6pt;margin-top:4pt">
       {% for foto in impresa.pdf_foto %}
-        <img src="{{ foto.src }}"
-             style="width:120pt;height:90pt;object-fit:cover;border:0.5pt solid #cfe3c2"
-             alt="{{ foto.nome }}">
+        <div style="width:120pt">
+          <img src="{{ foto.src }}"
+               style="width:120pt;height:90pt;object-fit:cover;border:0.5pt solid #cfe3c2"
+               alt="{{ foto.didascalia|default:"Foto senza descrizione" }}">
+          {% if foto.didascalia %}<div style="font-size:8pt">{{ foto.didascalia }}</div>{% endif %}
+        </div>
       {% endfor %}
     </div>
   {% endif %}
@@ -170,9 +173,12 @@
     <h3>Foto</h3>
     <div style="display:flex;flex-wrap:wrap;gap:6pt;margin-top:4pt">
       {% for foto in missione_foto %}
-        <img src="{{ foto.src }}"
-             style="width:120pt;height:90pt;object-fit:cover;border:0.5pt solid #cfe3c2"
-             alt="{{ foto.nome }}">
+        <div style="width:120pt">
+          <img src="{{ foto.src }}"
+               style="width:120pt;height:90pt;object-fit:cover;border:0.5pt solid #cfe3c2"
+               alt="{{ foto.didascalia|default:"Foto senza descrizione" }}">
+          {% if foto.didascalia %}<div style="font-size:8pt">{{ foto.didascalia }}</div>{% endif %}
+        </div>
       {% endfor %}
     </div>
   {% endif %}
