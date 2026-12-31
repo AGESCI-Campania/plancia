@@ -6,6 +6,35 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Questo file orienta Claude Code nello sviluppo di **Plancia**. Leggilo prima di scrivere codice.
 
+## Linee guida comuni
+
+Questo progetto segue le linee guida delle piattaforme AGESCI Campania. Leggerle **per intero**
+prima di avviare il lavoro e ogni volta che si toccano struttura, stack, autenticazione, deploy o
+rilascio (versione sempre aggiornata):
+<https://raw.githubusercontent.com/AGESCI-Campania/agesci-campania-linee-guida/main/docs/LINEE-GUIDA.md>
+
+- **Linee guida: v1.1** — se la versione pubblicata è più recente, leggere le «Azioni per i
+  progetti» nel suo `CHANGELOG.md` e segnalarle all'utente; non applicarle senza conferma.
+- **Archetipo**: **B** (Django solo API + SPA Vue, § 5.3).
+- Contratti vincolanti, senza deroghe (leggerli prima di toccare compose, nginx, impostazioni
+  HTTP, script, login):
+  - frontend (adottato: v1.2.0): <https://raw.githubusercontent.com/AGESCI-Campania/agesci-campania-web-frontend/main/docs/INTEGRAZIONE.md>
+  - SSO: <https://raw.githubusercontent.com/AGESCI-Campania/sestante/main/docs/INTEGRAZIONE-SSO.md>
+  - interfaccia: <https://django-agesci-campania-theme.readthedocs.io/it/latest/llms.txt>
+
+### Deroghe alle linee guida
+
+Una deroga nuova la approva solo l'utente.
+
+| § | Cosa si fa invece | Perché | Decisione | Approvata da |
+|---|---|---|---|---|
+| 6.1 | CSP larga (`CSP_STRUMENTI`) sui proxy `/mailadmin/` e `/celery/` | interfacce di terzi (Mailpit, Flower), solo Admin | 31/12/2026 | Andrea |
+| 6.1 | `blob:` nella CSP della SPA per immagini (`img-src`) e riquadri (`frame-src`), mai per gli script | anteprime delle foto da caricare e del PDF del diario | 31/12/2026 | Andrea |
+| 15 | manuale in `docs/manuale/` invece di `manuale/` | un solo sito MkDocs con le guide tecniche | 31/12/2026 | Andrea |
+| 2 | codici D-xx/V-xx solo nel § 18 della specifica | specifica precedente alle linee guida; le decisioni nuove hanno sempre un codice | 31/12/2026 | Andrea |
+| 9, DOMINIO § 1 | un solo Capo Reparto referente per diario | è il referente del diario, non la diarchia; il posto può essere vacante | 31/12/2026 | Andrea |
+| 6.3, 8 | nessuno storico delle transizioni dei diari; `Valutazione.modifica` scrive `diario.stato` fuori dalla FSM | richiede modelli nuovi: release separata (`TODO.md`) | 31/12/2026, a termine: fino alla prossima release | Andrea |
+
 ## Cos'è Plancia
 Piattaforma per la gestione dei **Guidoncini Verdi** di AGESCI Campania (Branca E/G): le
 squadriglie compilano un *Diario di Bordo*, i capi lo integrano, gli Incaricati EG lo valutano e
@@ -34,7 +63,7 @@ documento prevale su questo file.
 
 ## Layout
 ```
-config/         # settings/base|dev|prod, urls, celery
+config/         # settings/base|dev|test|prod, urls, celery
 apps/           # accounts org editions diaries evaluations notifications
                 # storage_drive exports helpdesk stats siteconfig imports
                 # api (REST: auth, permissions, schemas/, routers/)
@@ -43,7 +72,7 @@ templates/      # solo email (mail/, account/email/), PDF (exports/), pagine pre
                 # (siteconfig/default_pages/), pagine d'errore e manutenzione statiche
 scripts/        # installa.sh, aggiorna.sh, backup.sh, esegui-aggiornamento.sh, _comune.sh
                 # (copia dal frontend), _plancia.sh
-deploy/         # entrypoint.sh, nginx/default.conf.template (nginx interno, solo HTTP)
+deploy/         # entrypoint.sh, nginx/ (nginx interno, solo HTTP; sicurezza-spa.inc = CSP della SPA)
 fixtures/       # CSV sintetici (NIENTE dati reali)
 docs/           # specifica di progetto; docs/api/ (REST API)
 ```
@@ -54,12 +83,12 @@ docs/           # specifica di progetto; docs/api/ (REST API)
 uv sync && cp .env.dev.example .env.dev
 docker compose -f docker-compose.dev.yml up -d db redis
 uv run python manage.py migrate && uv run python manage.py runserver 0.0.0.0:8000
-uv run pytest                         # tutti i test
+uv run pytest                         # tutti i test (config.settings.test, non dev)
 uv run ruff check . && ruff format .  # lint + format
 uv run mypy .
 uv run python manage.py popola_demo --password '<pwd>' [--ricrea] [--disattiva-rate-limit]
 # dati demo sintetici e idempotenti (utenti <ruolo>@example.org, Capo Squadriglia con codice
-# 990101, staff con TOTP e bypass 000000); solo con DEBUG
+# 990101, gli altri ruoli con TOTP e bypass 000000); solo con DEBUG
 cd frontend && npm install && npm run dev   # SPA su :5173 (vedi "Frontend")
 ```
 
@@ -347,7 +376,14 @@ Ordine in `MIDDLEWARE`: entrambi **dopo** `CorsMiddleware` e **prima** di `Sessi
 - **Dev**: Mailpit su `localhost:8025`. `ACCOUNT_EMAIL_VERIFICATION = "none"` in `dev.py`.
 - **Dev MFA**: obbligo disattivato quando `DEBUG=True` (`mfa_da_configurare`). Bypass TOTP: `000000`.
 - **Passkey (WebAuthn)**: `allauth.mfa.webauthn` in `INSTALLED_APPS`, `MFA_SUPPORTED_TYPES=["totp","recovery_codes","webauthn"]` (obbligatorio — senza questa impostazione `webauthn` non compare in `SUPPORTED_TYPES`), `MFA_PASSKEY_LOGIN_ENABLED=True`, `MFA_PASSKEY_SIGNUP_ENABLED=False`. Usa `fido2` già incluso nell'extra `mfa` di allauth — nessuna dipendenza aggiuntiva. Nessuna migrazione necessaria (stessa tabella `allauth_mfa_authenticator`).
-- **MFA selettiva**: `Impostazioni.mfa_obbligatoria_ruoli_estesi` (default True). Se False, MFA obbligatoria solo per Admin; Segreteria e Incaricati EG possono accedere senza. `ruolo_richiede_mfa()` in `adapters.py` legge questa impostazione.
+- **MFA obbligatoria per ruolo**: `RUOLI_CON_MFA` in `adapters.py` = tutti tranne il Capo Squadriglia
+  (chi vede dati di altri minorenni, linee guida § 8). Non si disattiva da Impostazioni:
+  `mfa_obbligatoria_ruoli_estesi` è stato tolto nella 3.1. Restano il flag per utente
+  `User.mfa_obbligatoria` e l'esenzione della sessione Sestante. Il link dell'invito apre la
+  sessione solo a chi non ha password né MFA (`login_da_invito_consentito`).
+- **Invii e transazioni**: `ATOMIC_REQUESTS` è spento e nessuna email o task parte dentro un
+  `atomic` (verificato per la 3.1). Se serve inviare o accodare dentro una transazione, usare
+  `transaction.on_commit`.
 
 ## Regole di dominio
 - **Visibilità**: Relazione finale e Valutazione mai visibili al Capo Squadriglia; Valutazione non
@@ -361,7 +397,7 @@ Ordine in `MIDDLEWARE`: entrambi **dopo** `CorsMiddleware` e **prima** di `Sessi
 - **Pattuglia GV**: valuta solo i diari assegnati; non può ri-delegare.
 
 ## Sicurezza
-Dati e foto di minori: MFA obbligatoria per Admin/Segreteria/Incaricati; permessi object-level;
+Dati e foto di minori: MFA obbligatoria per tutti i ruoli tranne il Capo Squadriglia; permessi object-level;
 audit trail su transizioni stato e valutazioni; mai esporre esiti non pubblicati. Vedi §12 del doc.
 
 ## Ruoli e nomina
@@ -380,7 +416,10 @@ In `apps.accounts.roles`: `ROLE_REQUIRES_CATEGORY`, `ROLE_CREATABLE_BY`, `ROLE_R
   Nessuna data migration: Impostazioni si crea al primo `Impostazioni.get()`, template email e
   pagine predefinite si leggono da file finché non sono salvati in DB. Da qui in poi: una
   migrazione per ogni cambio di modello; non editare migrazioni già applicate.
-- Test con **pytest + pytest-django**; copri FSM, permessi e regole di visibilità.
+- Test con **pytest + pytest-django**; copri FSM, permessi e regole di visibilità. Girano con
+  `config/settings/test.py` (niente scorciatoie di `dev.py`); `RemovedInDjango2028Warning` è un errore.
+- **CI** (`.github/workflows/ci.yml`): Python, SPA, script e immagini, manuale in modalità strict,
+  confronto di `_comune.sh` con quello del frontend. Un controllo che fallisce si corregge, non si toglie.
 - Niente segreti nel repo: tutto via `.env*`.
 
 ## Deploy e backup
@@ -402,7 +441,8 @@ In sintesi:
   non modificarlo da qui, proporlo all'utente.
 - Solo il servizio `nginx` è su `agesci-proxy`; **nessuna porta pubblicata**; niente TLS/certbot
   nel progetto; l'nginx interno inoltra `X-Forwarded-Proto $http_x_forwarded_proto` (non `$scheme`).
-- Ogni servizio ha `restart: unless-stopped`; tutti tranne `beat` hanno un `healthcheck`
+- Ogni servizio ha `restart: unless-stopped` e un `healthcheck` (beat: `inspect ping`, richiede
+  `--enable-remote-control`)
   (il web su `/healthz/`, con `Host` di `ALLOWED_HOSTS` e `X-Forwarded-Proto: https`).
 - Variabili in **`.env`** (creato da `.env.template`; letto da compose per interpolazione ed
   `env_file`). Nuova variabile → aggiungerla a `.env.template` (vuota + commento): `aggiorna.sh`
@@ -424,7 +464,11 @@ In sintesi:
   stato migrato: immagini precedenti, `web/worker/beat/flower` fermi, `nginx` acceso con
   `--no-deps` (dipende da `web` healthy: senza, Caddy dà 502), manutenzione attiva; ripristino
   nel README («Aggiornamento non riuscito con il database cambiato»).
-- `backup.sh` — DB + `.env` + media in un archivio; timer `plancia-backup.timer` alle 02:30.
+- `backup.sh` — `plancia-AAAAMMGG-HHMMSS.tar.gz` con DB, `.env`, media e file `versione`; timer
+  `plancia-backup.timer` alle 02:30 (`installa_timer_systemd` di `_comune.sh`). Ripristino:
+  `docs/installazione.md`.
+- Dopo ogni checkout `aggiorna.sh` ricarica `_comune.sh` e `_plancia.sh` (`ricarica_funzioni`),
+  anche tornando alla versione precedente.
 - `_comune.sh` è una **copia identica** di quello di `agesci-campania-web-frontend` (e di
   Sestante): non modificarlo qui, riallinearlo copiandolo. Funzioni Plancia in `_plancia.sh`.
 - Bash `set -euo pipefail`, `shellcheck -x scripts/*.sh` senza errori, bit eseguibile committato.
@@ -436,7 +480,8 @@ niente dipendenza da Sestante). Senza sudo gli script stampano il comando che un
 amministratore deve eseguire. Per fermare in manutenzione: `docker compose stop`.
 
 ### Deploy di una nuova versione
-Dal Mac: versione in `pyproject.toml`, sezione `## X.Y.Z — AAAA-MM-GG` in `CHANGELOG.md`
+Dal Mac: versione in `pyproject.toml`, sezione `## vX.Y.Z — AAAA-MM-GG` in `CHANGELOG.md`
+(rinominando `## Non rilasciato`)
 (manuale e screenshot aggiornati), commit su `main`, poi tag e GitHub Release **insieme**:
 ```bash
 git tag vX.Y.Z && git push origin vX.Y.Z
@@ -500,8 +545,11 @@ niente `{% extends %}`, niente DB: `templates/403.html`, `404.html`, `500.html`,
   `config.log.non_manutenzione`); il logger `django` è ridefinito senza gestori, altrimenti il
   `mail_admins` della configurazione di default di Django manda email doppie e anche i 503
   (test in `apps/siteconfig/tests/test_log.py`). **CSRF**: `CSRF_FAILURE_VIEW`.
-- **CSP** (`config/settings/prod.py`, `SECURE_CSP` + `ContentSecurityPolicyMiddleware`): vale per
-  le risposte di Django (admin, errori, callback, API); la CSP della SPA la imposta nginx.
+- **CSP** (`SECURE_CSP` in `config/settings/base.py`, uguale in dev, test e prod): vale per le
+  risposte di Django (admin, errori, callback, API). Quella della SPA sta in
+  `deploy/nginx/sicurezza-spa.inc`: va inclusa in ogni `location` che serve file statici, perché
+  in nginx un `add_header` nella location annulla quelli ereditati. Un nuovo servizio esterno
+  chiamato dalla SPA (`connect-src`) o un nuovo provider di login (`form-action`) va aggiunto lì.
 - **Configurazione admin**: variabile d'ambiente `ADMIN_EMAILS` (lista separata da virgola).
   `SERVER_EMAIL` per il mittente delle notifiche. Se `ADMIN_EMAILS` è vuota, le notifiche sono disabilitate.
 

@@ -2,7 +2,17 @@
 
 ## Errori preesistenti / Bug noti
 
-_Nessuno al momento._
+- [ ] **Import dal pannello admin** (`apps/siteconfig/admin.py`, `lancia_import_view`): accoda
+  `task_lancia_import` senza il file, quindi il task risponde sempre "File non trovato" mentre
+  l'admin mostra "Import accodato". L'import dalla SPA funziona. Togliere la vista o passarle il file.
+- [ ] **`scripts/aggiorna.sh`**: se fallisce il `git checkout` del tag (o la lettura delle migrazioni
+  subito dopo il backup) lo script si chiude con la manutenzione ancora attiva.
+
+## Prossima release (deroga a termine alle linee guida, § 6.3 e § 8)
+
+- [ ] **Storico delle transizioni** dei diari: chi, quando, da quale stato a quale (oggi non si registra).
+- [ ] **`Valutazione.modifica`** (`apps/evaluations/models.py`): riporta il diario in valutazione
+  scrivendo `diario.stato` direttamente; deve passare da una transizione della FSM.
 
 ---
 
