@@ -6,10 +6,6 @@ Trovati lavorando alla 3.2.0 e riprodotti con un test; correzione da confermare:
 
 - [ ] **Ricerca in Utenti**: chi non ha un Socio (utenti di staff) non si trova per nome, solo per
   email (`accounts.services.utenti_filtrati`). Proposta: cercare anche in `first_name`/`last_name`.
-- [ ] **Proposta della Pattuglia GV su un diario riaperto dopo «Maggiori informazioni»**: il vecchio
-  esito resta sulla valutazione e il diario torna a «Maggiori informazioni» invece di «In revisione»
-  (`Valutazione._sync_diario_stato`). Proposta: azzerare esito e proposta alla riapertura (lo
-  storico li conserva).
 
 ## Entro la 3.2.0 (deroga a termine alle linee guida, § 6.3 e § 8)
 

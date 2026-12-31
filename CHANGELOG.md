@@ -17,6 +17,11 @@ indicate qui.
   del diario l'esito appena deciso. Ora vedono «In valutazione» finché non viene pubblicato.
 - **Riapertura di un diario pubblicato**: la pubblicazione viene annullata. Il nuovo esito resta
   riservato e modificabile finché non lo si pubblica di nuovo.
+  Vale anche per i diari già pubblicati e riaperti con le versioni precedenti: si sistemano da soli
+  al nuovo invio.
+- **Due persone sullo stesso diario**: se qualcuno cambia una proposta mentre un altro la conferma,
+  Plancia lo dice e fa rileggere. Su una proposta l'Incaricato può scegliere anche «Maggiori
+  informazioni».
 - **Nuovo percorso per le squadriglie**: la Home dice a che punto è il diario e qual è la prossima
   cosa da fare; il diario sono cinque passi con domande semplici, suggerimenti e «Avanti». Prima
   dell'invio Plancia elenca le risposte che mancano e porta a ciascuna. Sul telefono il menu è in
@@ -35,6 +40,10 @@ indicate qui.
 - **Aiuto e lettura facilitata**: nuova pagina Aiuto con le domande frequenti e l'opzione «Testo più
   grande e spaziato», disponibile per tutti anche nel profilo. L'helpdesk ora si chiama «Messaggi».
 - **Foto**: ogni foto può avere una breve descrizione, riportata anche nel PDF.
+- **Testi più al sicuro**: ciò che si scrive mentre la rete torna non va perso; la descrizione di
+  una foto resta nel campo se il salvataggio non riesce; chi valuta è avvisato se esce con delle note
+  non inviate. Prima dell'invio si vede che cosa è rimasto solo sul dispositivo.
+- **Link esterni** delle imprese: si accettano solo indirizzi `http://` e `https://`.
 - **Pannello admin**: le valutazioni sono in sola lettura; esito e stato si cambiano da Plancia.
 - **Tema AGESCI 3.0.0a9** con testi più leggibili; caratteri serviti da Plancia e non più da Google.
 - **Impersonazione**: chi impersona un utente non può più vedere o modificare le sue credenziali

@@ -11,18 +11,20 @@ piattaforma, l'accesso, Google Drive e la posta, segue i PDF e aggiorna il serve
 
 ## Il menu Sistema
 
-Oltre a *Gestione* (Edizioni, Utenti, Inviti, Import, Statistiche), l'Admin trova nel menu la
-sezione **Sistema**:
+Oltre a *Gestione* (Edizioni, Utenti, Inviti, Importa dati, Statistiche), l'Admin trova nel menu
+la sezione **Sistema** (le sezioni si aprono toccando il titolo):
 
 | Voce | Cosa contiene |
 |---|---|
 | **Impostazioni** | Le impostazioni della piattaforma, divise in schede |
-| **Cache PDF** | PDF già generati, invalidazione e generazione massiva |
-| **Log export** | Storico della generazione di PDF ed Excel, con gli errori |
+| **PDF dei diari** | I PDF già pronti: prepararli tutti insieme o eliminarli |
+| **Registro PDF ed Excel** | Che cosa è stato generato, con gli errori |
 | **Aggiornamenti** | Versione del server e aggiornamento dal web |
 | **Pannello admin** | L'amministrazione Django (`/admin/`), per interventi di basso livello |
 | **Attività in background** | I lavori che Plancia fa dietro le quinte (PDF, email in blocco, export, controllo aggiornamenti): in corso, riusciti, falliti. È il pannello Flower di Celery, in inglese. Compare solo se il servizio è attivo (sotto) |
 | **Mailpit** | Le email intercettate in modalità di prova. Compare solo se il servizio è attivo |
+
+La Home è come quella dell'[Incaricato EG](incaricato.md#la-home), con tutte le cose da fare.
 
 ![Home dell'Admin](screenshots/admin_home.png)
 
@@ -39,31 +41,36 @@ gestibili dall'app.
 ## Impostazioni
 
 La pagina **Impostazioni della piattaforma** ha sei schede; ogni riquadro ha il proprio pulsante
-di salvataggio.
+di salvataggio. Sotto ogni campo una riga spiega che effetto ha.
 
 ### Identità e footer
 
-**Titolo** e **Sottotitolo** della piattaforma; **Testo del footer**, con l'editor (*Visuale*,
-*HTML*, *Anteprima*) e le variabili `{{ titolo }}`, `{{ sottotitolo }}`, `{{ versione }}`,
-`{{ commit }}`; **Link del footer** (fino a 4, con tipo, etichetta e indirizzo, riordinabili). Il
-link al manuale e quelli alle pagine legali compaiono da soli.
+- **Identità**: **Titolo** e **Sottotitolo** della piattaforma, poi **Salva identità**.
+- **Footer**: **Testo del footer**, con l'editor (*Visuale*, *HTML*, *Anteprima*) e i campi
+  `{{ titolo }}`, `{{ sottotitolo }}`, `{{ versione }}`, `{{ commit }}`, poi **Salva testo del
+  footer**.
+- **Link del footer** (fino a 4): **Aggiungi link**, poi **Tipo**, **Testo del link** e
+  **Indirizzo**; **Sposta su**, **Sposta giù**, **Elimina**.
+
+Il link al manuale e quelli alle pagine legali compaiono da soli.
 
 ![Identità e footer](screenshots/impostazioni_generale.png)
 
 ### Posta elettronica
 
-- **Modalità invio mail**: *Invio reale*, *Simulato (solo log su file)*, *Simulato + invio reale*,
-  *Mailpit*.
-- **Nome mittente** e **Mittente (from)**.
-- **Backend email standard** (email di sistema: reset password, verifica, notifiche singole) e
-  **Backend invii massivi** (inviti in blocco): SMTP o provider transazionale.
-- **Backend SMTP**: host, porta, TLS, utente e password; in alternativa **Gmail OAuth2**
-  (**Collega Gmail** / **Scollega**, vedi sotto). Se il relay SMTP rifiuta il nome con cui
+- **Modalità di invio**: *Invio reale*, *Simulato (solo log su file)*, *Simulato + invio reale*,
+  *Mailpit*. Con *Simulato* non parte niente.
+- **Nome mittente** e **Indirizzo mittente**.
+- **Email normali: come spedirle** (password, verifica, avvisi singoli) e **Inviti in blocco: come
+  spedirli**: SMTP o provider.
+- **Server SMTP**: host, porta, **Usa TLS**, utente e password; in alternativa **Gmail OAuth2**
+  (**Collega Gmail** / **Scollega**, vedi sotto). Se il server di posta rifiuta il nome con cui
   Plancia si presenta (EHLO), il nome del server va nella variabile `EMAIL_EHLO` del `.env`.
-- **Backend provider transazionale** (Brevo, Mailgun…): provider, API key, webhook secret e
-  l'URL del webhook da configurare nel provider (serve a tracciare consegne e rimbalzi).
-- **Salva posta elettronica**, poi **Test SMTP** / **Test provider transazionale** inviano una mail
-  di prova al tuo indirizzo (ignorando la modalità simulata).
+- **Provider di posta** (Brevo, Mailgun…): provider, API key, webhook secret e l'indirizzo
+  (webhook) da scrivere nel provider per sapere se le email arrivano.
+
+Premi **Salva posta elettronica**. Poi, in **Prova l'invio**, **Prova SMTP** e **Prova il
+provider** mandano un'email al tuo indirizzo, che parte davvero anche in modalità simulata.
 
 ![Posta elettronica](screenshots/impostazioni_email.png)
 
@@ -80,8 +87,9 @@ rinnova da solo.
 - **Verifica in due passaggi (MFA)**: obbligatoria per tutti i ruoli tranne il Capo Squadriglia. Non
   si può disattivare.
 - **Protezione dai tentativi di accesso**: *Tentativi prima del blocco*, *Minuti di blocco
-  automatico* (0 = blocco permanente fino allo sblocco), *Scadenza dei tentativi*.
-- **IP bloccati**: elenco con **Sblocca** e **Sblocca tutti**.
+  automatico* (0 = blocco fino allo sblocco a mano), *Scadenza dei tentativi*, poi **Salva
+  sicurezza**.
+- **Indirizzi IP bloccati**: elenco con **Sblocca** e **Sblocca tutti**.
 
 ![Sicurezza](screenshots/impostazioni_sicurezza.png)
 
@@ -92,34 +100,35 @@ SSO AGESCI Campania la recupera dall'SSO.
 
 ### Sistema
 
-- **Allegati**: *Lato maggiore delle immagini (px)*; le foto caricate vengono ridotte a questa
-  misura (JPEG qualità 85); nel PDF entrano a 480 px.
+- **Allegati**: *Lato maggiore delle immagini (px)*; le foto più grandi vengono rimpicciolite
+  quando si caricano; nel PDF sono comunque ridotte a 480 px. Poi **Salva allegati**.
 - **Stato e diagnostica**: **Modalità manutenzione** con il messaggio da mostrare (solo gli Admin
   possono usare Plancia: chi ha il ruolo Admin attivo, anche da SSO, e i superuser; l'accesso
-  resta aperto a tutti, ma gli altri vedono il messaggio in cima alla pagina e non possono
-  lavorare), **Debug toolbar**,
-  **Log diagnostico**; collegamenti ad Attività in background e Mailpit.
-- **Strumenti**: collegamenti a Cache PDF, Log export, Google Drive, Aggiornamenti del server e
-  Import tracciati.
+  resta aperto a tutti, ma gli altri non possono lavorare), **Debug toolbar**, **Log
+  diagnostico**, poi **Salva stato e diagnostica**. Qui sotto compaiono i collegamenti ad Attività
+  in background e Mailpit, se attivi.
+- **Strumenti**: collegamenti a PDF dei diari, Registro dei PDF ed Excel, Google Drive,
+  Aggiornamenti del server e Importa dati.
 
 ![Sistema](screenshots/impostazioni_sistema.png)
 
 ### Template email
 
-L'elenco delle email automatiche (inviti, reset password, notifiche…) con i **tag** disponibili
-(tra doppie graffe, sostituiti all'invio). Senza personalizzazione si usa il file predefinito.
-**Modifica** apre l'editor (*Oggetto email*, *Attivo*, *Corpo HTML*, **Salva template**);
-**Importa da file** parte dal predefinito; **Crea nuovo** / **Crea nuovo da attuale** duplica un
-template su un'altra chiave; **Elimina (ripristina predefinito)** torna al file.
+L'elenco delle email automatiche (inviti, password, avvisi…) con i **Campi** tra doppie graffe,
+che si riempiono quando l'email parte. Finché non cambi un testo parte quello predefinito. Per un
+testo predefinito: **Importa da file** parte da quello di partenza, **Crea nuovo** apre l'editor
+vuoto. Per un testo già salvato: **Modifica** (*Oggetto email*, *Attivo*, *Corpo HTML*, **Salva
+template**). Nell'editor trovi anche **Crea nuovo da attuale**, che lo copia su un'altra email, ed
+**Elimina (ripristina predefinito)**.
 
 ![Template email](screenshots/impostazioni_template_email.png)
 
 ### Pagine legali
 
-**Privacy Policy** e **Condizioni del Servizio**, pubblicate su `/pagine/<nome>` e linkate nel
-piè di pagina: **Visualizza**, **Predefinito** (carica il testo di partenza fornito dalla
-piattaforma: **personalizzalo prima di pubblicarlo**) e **Modifica** (*Titolo*, *Contenuto*,
-**Salva**).
+**Privacy Policy** e **Condizioni del Servizio**, pubblicate su `/pagine/<nome>` e linkate in
+fondo a ogni pagina; le può leggere chiunque. **Visualizza**, **Carica predefinito** (sostituisce
+il testo attuale con quello di partenza: **personalizzalo**) e **Modifica** (*Titolo*,
+*Contenuto*, **Salva**).
 
 ![Pagine legali](screenshots/impostazioni_pagine.png)
 
@@ -221,33 +230,34 @@ Nella pagina dell'edizione, riquadro **Google Drive**:
 
 ## PDF dei diari
 
-### Cache PDF
+### I PDF pronti
 
-**Cache PDF** elenca per ogni edizione i PDF già generati (squadriglia, nome del file, dimensione,
-data, link a Drive), con l'eliminazione del singolo PDF, **Invalida tutti** per l'edizione e
-**Invalida tutta la cache PDF**.
+**PDF dei diari** elenca, per ogni edizione, i PDF già pronti (squadriglia, nome del file,
+dimensione, data): **Elimina** il singolo PDF, **Apri su Drive**, **Elimina tutti** per
+un'edizione o **Elimina tutti i PDF pronti**.
 
-**Genera tutti i PDF di un'edizione**: scegli l'**Edizione** e premi **Avvia generazione
-massiva**. Il server genera i PDF di tutti i diari inviati, li carica su Drive e manda un
-aggiornamento per email ogni 10 diari; una barra mostra l'avanzamento e **Interrompi** la ferma
-dopo il diario in corso. Durante la generazione i PDF singoli di quell'edizione sono sospesi.
+In **Genera tutti i PDF di un'edizione** scegli l'**Edizione** e premi **Prepara tutti i PDF**.
+Plancia prepara il PDF di tutti i diari inviati, lo salva su Drive e ti manda un'email ogni 10
+diari. Una barra mostra l'avanzamento e **Interrompi** ferma il lavoro dopo il diario in corso.
+Finché non finisce, per quell'edizione non si possono creare PDF uno alla volta.
 
-![Cache PDF](screenshots/cache_pdf.png)
+![PDF dei diari](screenshots/cache_pdf.png)
 
-### Log export
+### Registro dei PDF ed Excel
 
-**Log export** è lo storico delle generazioni di PDF ed Excel: data, tipo, stato, diario o
-edizione, utente e messaggio; per gli errori il **Traceback** completo. Gli errori arrivano anche
-per email al richiedente e agli Admin.
+**Registro PDF ed Excel** mostra che cosa è stato generato: data, tipo, stato, diario o edizione,
+utente e messaggio. **Aggiorna** ricarica l'elenco. Per gli errori, **Dettagli dell'errore** mostra
+il testo tecnico, da mandare a chi gestisce il server se l'errore si ripete. Gli errori arrivano
+anche per email a chi ha chiesto il file e agli Admin.
 
-![Log export](screenshots/log_export.png)
+![Registro dei PDF ed Excel](screenshots/log_export.png)
 
 ---
 
 ## Aggiornare il server dal web
 
-**Aggiornamenti** mostra la **Versione installata**, l'**Ultima release** pubblicata su GitHub
-(con le novità) e l'**Ultimo controllo**; **Controlla ora** ripete il controllo.
+**Aggiornamenti** mostra la **Versione installata**, l'**Ultima versione uscita** su GitHub (con
+le novità) e l'**Ultimo controllo**; **Controlla ora** ripete il controllo.
 
 ![Aggiornamenti del server](screenshots/aggiornamenti.png)
 
@@ -255,7 +265,7 @@ Quando c'è una versione nuova:
 
 1. premi **Aggiorna a vX.Y.Z** e conferma: Plancia andrà in manutenzione per qualche minuto
    (backup, costruzione e riavvio); ti viene chiesto di confermare la tua identità;
-2. la pagina segue l'avanzamento (fasi, percentuale e **Log dell'aggiornamento**), anche durante
+2. la pagina segue l'avanzamento (fasi, percentuale e registro tecnico), anche durante
    il riavvio del server, quando Plancia per qualche istante non risponde;
 3. a fine aggiornamento l'app si ricarica da sola, appena il server serve di nuovo le pagine. Se qualcosa va storto il server torna alla
    versione precedente; l'Admin riceve comunque un'email con l'esito e il log completo resta sul
@@ -312,7 +322,9 @@ PLANCIA_DEMO_PASSWORD='Demo-Plancia-2027' npm run manuale:schermate -- csq crp
 ```
 
 Lo script è `frontend/scripts/schermate-manuale.ts` (eseguito direttamente da Node); usa
-`PLANCIA_MANUALE_URL` se la SPA non è su `http://localhost:5173`. Su macOS la generazione dei PDF
+`PLANCIA_MANUALE_URL` se la SPA non è su `http://localhost:5173`. Se Playwright non trova il suo
+Chromium, la variabile facoltativa `PLANCIA_CHROMIUM` indica il percorso di un Chromium già
+installato. Su macOS la generazione dei PDF
 richiede le librerie di WeasyPrint (es. `DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib` per
 Django). Il PDF del manuale si genera con `make manual`; alla pubblicazione di una release il
 workflow `release-manual.yml` allega i PDF alla release.

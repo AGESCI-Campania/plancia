@@ -32,7 +32,7 @@ Prefisso `/api/v1`. Autenticazione come nel resto dell'API (cookie di sessione);
 | POST | `/diari/{id}/valutazione/assegna-pgv` | Incaricato EG, Admin, Segreteria | Assegna un membro della Pattuglia GV (`pgv_pk`); un diario `inviato` passa `in_valutazione`, così la Pattuglia può proporre |
 | POST | `/diari/{id}/valutazione/valuta` | Incaricato EG, Admin, Segreteria | Valutazione diretta (anche da `inviato`, sovrascrive una proposta in revisione) |
 | POST | `/diari/{id}/valutazione/proposta` | Pattuglia GV assegnata | Proposta Approvata/Non approvata (→ in revisione); solo con il diario `in_valutazione` o `in_revisione` |
-| POST | `/diari/{id}/valutazione/conferma` | Incaricato EG, Admin | Conferma la proposta |
+| POST | `/diari/{id}/valutazione/conferma` | Incaricato EG, Admin | Conferma la proposta. Con `esito` (la proposta letta, facoltativo) risponde 422 se nel frattempo è cambiata |
 | POST | `/diari/{id}/valutazione/rigetta` | Incaricato EG, Admin | Rigetta la proposta (diario torna in valutazione) |
 | POST | `/diari/{id}/valutazione/modifica` | Incaricato EG, Admin | Modifica l'esito fino alla pubblicazione |
 | POST | `/diari/{id}/valutazione/pubblica` | Incaricato EG, Admin | Pubblica l'esito del diario |

@@ -1,28 +1,42 @@
 # Guida — Segreteria
 
 La Segreteria gestisce le edizioni, gli utenti e le nomine, gli inviti, gli import delle
-anagrafiche, i cambi di referente e l'helpdesk, e consulta le **Statistiche**. Le stesse funzioni
-di gestione sono disponibili agli Incaricati EG (tranne **Impersona utente**) e agli Admin; la
-pubblicazione degli esiti spetta a Incaricati EG e Admin, le **Impostazioni** della piattaforma
-solo agli Admin.
+anagrafiche, i cambi di referente e i messaggi di assistenza, e consulta le **Statistiche**. Le
+stesse funzioni di gestione sono disponibili agli Incaricati EG (tranne **Impersona utente**) e
+agli Admin; la pubblicazione degli esiti spetta a Incaricati EG e Admin, le **Impostazioni** della
+piattaforma solo agli Admin.
 
 > La Segreteria deve usare la **verifica in due passaggi**: al primo accesso Plancia porta alla
 > pagina *Password e sicurezza* per configurarla (salvo accesso con SSO AGESCI Campania).
 
-Le voci di gestione sono nella sezione **Gestione** del menu laterale: **Edizioni**, **Utenti**,
-**Inviti**, **Import**, **Statistiche** (descritte nella
-[guida dell'Incaricato EG](incaricato.md#statistiche); il pulsante per pubblicare tutti gli esiti
-compare solo a Incaricati EG e Admin).
+Nel menu laterale trovi **Home**, **Diari** e **Messaggi**; aprendo la sezione **Gestione**,
+**Edizioni**, **Utenti**, **Inviti**, **Importa dati** e **Statistiche** (descritte nella
+[guida dell'Incaricato EG](incaricato.md#statistiche); il pulsante **Controlla e pubblica gli
+esiti**, in fondo alla pagina, compare solo a Incaricati EG e Admin).
 
 ---
 
 ## Home
 
-La home mostra l'edizione attiva: contatori per stato (cliccabili come filtro), tabella di tutti
-i diari e il pulsante **Gestisci edizione**. Se non c'è un'edizione aperta o in valutazione la
-home propone **Elenco edizioni** e **Nuova edizione**.
+In alto leggi quanti giorni mancano alla prossima scadenza, con il collegamento **Gestisci
+edizione**. **Da fare** ha un pulsante per ogni cosa in attesa:
 
-![Home Segreteria](screenshots/segreteria_home.png)
+| Riga | Pulsante |
+|---|---|
+| Diari da valutare | **Inizia a valutare** |
+| Inviti da mandare | **Vai agli inviti** |
+| Righe importate da sistemare | **Vai agli import** |
+
+La Segreteria può decidere l'esito di un diario inviato e assegnarlo alla Pattuglia GV, come
+spiegato nella [guida dell'Incaricato EG](incaricato.md#la-pagina-di-valutazione). Confermare le
+proposte, cambiare un esito già deciso e pubblicare spettano a Incaricati EG e Admin.
+
+In **Tutti i diari** i pulsanti **In mano ai reparti**, **In valutazione** e **Valutati** filtrano
+per fase; puoi cercare in **Cerca squadriglia o capo**, aprire **Altri filtri** e tornare a vedere
+tutto con **Togli i filtri**. Se non c'è un'edizione aperta o in valutazione la Home propone
+**Elenco edizioni** e **Nuova edizione**.
+
+![Home della Segreteria con le cose da fare, le tre fasi e l'elenco dei diari](screenshots/segreteria_home.png)
 
 ---
 
@@ -52,8 +66,9 @@ La barra in alto contiene:
 - il pulsante del prossimo stato: **Apri edizione** (da bozza: Capi Squadriglia e Capi Reparto
   possono compilare), **Avvia valutazione**, **Chiudi edizione** (non si può annullare).
 
-Sotto: l'**Avanzamento diari** per stato (cliccando un riquadro si filtra la tabella), la tabella
-**Diari di bordo** con ricerca e filtri, le **Dilazioni** e il collegamento a **Google Drive**.
+Sotto ci sono i dati dell'edizione (numero di diari, scadenze, evento), i pulsanti **In mano ai
+reparti**, **In valutazione** e **Valutati** per filtrare, l'elenco dei **Diari** con ricerca e
+**Altri filtri**, le **Dilazioni** e il riquadro **Google Drive**.
 
 ### Dilazioni
 
@@ -78,106 +93,126 @@ diario** (con anteprima). Al salvataggio di tutti e tre i valori la configurazio
 
 ## Utenti e nomine
 
-**Utenti** elenca tutti gli account con ricerca (email, nome o cognome) e filtro per ruolo.
+**Utenti** elenca gli account. Cerca per nome, cognome o email, scegli un **Ruolo** e, per tornare
+a vedere tutti, **Togli i filtri**. Premi il nome o **Apri scheda**. Chi non può più entrare ha la
+scritta *Disattivato*; chi non ha un indirizzo ha *Nessuna email*.
 
-![Utenti](screenshots/utenti.png)
+![Elenco utenti con ricerca, filtro per ruolo e pulsante Apri scheda](screenshots/utenti.png)
 
 ### Nuovo utente
 
 **Nuovo utente** offre due tipi:
 
 - **Utente di staff** (Admin, Segreteria, Incaricato EG): non serve un codice socio. Inserisci
-  *Nome*, *Cognome*, *Email* e *Ruolo*, poi **Crea utente e invia l'email**: l'utente riceve il
-  link per impostare la password. Se l'email non arriva può usare *Password dimenticata?*.
+  *Nome*, *Cognome*, *Email* e *Ruolo*, poi **Crea utente e invia l'email**: la persona riceve il
+  link per impostare la password. Se l'email non arriva può usare *Password dimenticata*.
 - **Da Socio importato**: scegli un capo tra i soci importati e il ruolo, poi **Crea account**;
-  l'invito si invia poi dalla pagina **Inviti**.
+  l'invito si manda poi dalla pagina **Inviti**.
 
-![Nuovo utente](screenshots/utente_nuovo.png)
+![Nuovo utente di staff](screenshots/utente_nuovo.png)
 
 La Segreteria può nominare Incaricati EG, Pattuglia GV, Capi Reparto e Capi Squadriglia; Admin e
 Segreteria li nomina solo un Admin.
 
-### Dettaglio utente
+### La scheda di un utente
 
-Il dettaglio mostra i dati (email, codice socio, categoria, gruppo, zona, ruoli attivi), lo
+La scheda mostra i **Dati** (email, codice socio, categoria, gruppo, zona, ruoli attivi), lo
 **Storico nomine** (con **Revoca**: la nomina resta nello storico) e gli **Ultimi accessi**.
-Da **Assegna ruolo** scegli *Ruolo*, eventualmente *Edizione* (solo per Capo Reparto e Capo
-Squadriglia) e *Scadenza*, poi **Conferma nomina**.
+In **Assegna ruolo** scegli *Ruolo*, se serve *Edizione* (solo per Capo Reparto e Capo
+Squadriglia) e *Scadenza*, poi **Conferma nomina**. **Torna agli utenti** riporta all'elenco.
 
-Per gli utenti non collegati a un socio AGESCI (lo staff creato a mano o entrato con l'SSO)
-Admin e Segreteria trovano **Modifica nome**, con Nome e Cognome. La Segreteria non può
-modificare il nome di chi ha il ruolo Admin.
+Per chi non è collegato a un socio AGESCI (lo staff creato a mano o entrato con l'SSO) Admin e
+Segreteria trovano **Modifica nome**, con Nome e Cognome. La Segreteria non può modificare il nome
+di chi ha il ruolo Admin.
 
-![Dettaglio utente](screenshots/utente_dettaglio.png)
+![Scheda di un utente con dati, assegnazione del ruolo e storico nomine](screenshots/utente_dettaglio.png)
 
 ### Impersonare un utente
 
-**Impersona utente** (in alto nel dettaglio) fa vedere Plancia esattamente come la vede
-quell'utente, utile per l'assistenza. In cima a ogni pagina compare la fascia *"Stai operando come
-…"* con **Torna al tuo account**. La Segreteria non può impersonare chi ha il ruolo Admin; ogni
-impersonazione viene registrata.
+**Impersona utente** (in alto nella scheda) fa vedere Plancia come la vede quella persona, utile
+per l'assistenza. In cima a ogni pagina compare la fascia *"Stai operando come …"* con **Torna al
+tuo account**. La Segreteria non può impersonare chi ha il ruolo Admin; ogni impersonazione viene
+registrata.
 
 ---
 
 ## Inviti
 
-**Inviti** (sezione Gestione) mostra l'edizione attiva con due riquadri, **Capi Reparto** e
-**Capi Squadriglia**: *Totale*, *Da invitare*, *Invitati*, *Attivati*, il **Canale di invio**
-(predefinito o email di sistema) e il pulsante di invio.
+**Inviti** (sezione Gestione) apre **Gestione inviti** per l'edizione attiva, con due riquadri,
+**Capi Reparto** e **Capi Squadriglia**: *Totale*, *Da invitare*, *Invitati*, *Attivati*, la scelta
+**Come inviare le email** (di solito va bene *Predefinito*) e il pulsante di invio.
 
 ![Gestione inviti](screenshots/inviti_gestione.png)
 
 ### Sequenza consigliata
 
-1. Esegui gli import (Capi → Squadriglie iscritte) e risolvi le anomalie.
+1. Importa i capi e le squadriglie iscritte e sistema le righe da abbinare.
 2. **Invia inviti ai Capi Reparto**: ogni Capo Reparto riceve il proprio link di attivazione.
 3. **Invia inviti ai Capi Squadriglia**: ogni Capo Reparto riceve un'**email riepilogativa** con i
-   link dei propri Capi Squadriglia, da consegnare ai ragazzi; se nel tracciato c'è l'email del
-   Capo Squadriglia parte anche un'email diretta, come canale secondario.
+   link dei propri Capi Squadriglia, da consegnare ai ragazzi; chi ha un'email nel file degli
+   iscritti ne riceve una anche direttamente.
 4. Il Capo Squadriglia attiva l'account confermando **codice socio AGESCI** ed **email**.
 
 ### Dettaglio per squadriglia
 
-La tabella in basso (con ricerca e filtri per zona e gruppo) mostra per ogni squadriglia Capo
-Squadriglia e Capo Reparto, lo stato dei due inviti (*Non inviato*, *Inviato*, *Attivato*, e
-l'esito della consegna se il provider lo comunica) e i pulsanti per **reinviare** un invito (il
-link precedente viene invalidato) o **inviare gli inviti mancanti** della squadriglia. I Capi
-Reparto creati dall'import come provvisori hanno il badge **Da riconciliare**.
+Più in basso, per ogni squadriglia vedi Capo Squadriglia, Capo Reparto e i due inviti. Puoi cercare
+per nome, filtrare per **Zona** e **Gruppo** e usare **Togli i filtri**.
+
+Ogni invito è *Non inviato*, *Inviato*, *Attivato* o scaduto, con una frase che dice che cosa è
+successo (per esempio se l'email è arrivata o è tornata indietro).
+
+- **Reinvia al Capo Squadriglia** / **Reinvia al Capo Reparto**: manda un link nuovo; quello
+  vecchio non funziona più.
+- **Invia gli inviti mancanti**: scegli i destinatari e premi **Invia**.
+
+Se il Capo Reparto è da abbinare a un socio, la riga lo dice: controlla il risultato dell'import.
 
 ---
 
-## Import
+## Importa dati
 
-**Import** carica i tracciati e mostra lo storico. L'ordine consigliato è:
+**Importa dati** ti guida in quattro passi, uno alla volta. Sotto c'è lo **Storico import**.
 
-| Scheda | File | Cosa fa |
-|---|---|---|
-| 1. Capi (Co.Ca.) | CSV (export BuonaStrada) | Crea/aggiorna i soci capi; va fatto prima delle squadriglie |
-| 2. Squadriglie iscritte | CSV dell'evento (BuonaCaccia), con l'edizione | Crea i diari, i Capi Squadriglia e abbina il Capo Reparto per email |
-| 3. Ragazzi *(opzionale)* | CSV (export BuonaStrada) | Aggiorna i dati dei ragazzi tramite codice socio |
-| 4. Risposte EG (Jotform) | xlsx | Importa i diari compilati con il Jotform; elaborazione in background, resoconto per email |
+![Importa dati: il primo passo e lo storico](screenshots/import.png)
 
-Scegli il file (e l'edizione dove richiesto) e premi **Importa …**.
+1. **Scegli che cosa importare**, poi **Avanti**:
 
-![Import tracciati](screenshots/import.png)
+    | Scelta | File | Che cosa fa |
+    |---|---|---|
+    | Capi (Co.Ca.) | `.csv` da BuonaStrada | Aggiunge o aggiorna i capi. Va fatto prima delle squadriglie |
+    | Squadriglie iscritte | `.csv` da BuonaCaccia | Crea squadriglie, Capi Squadriglia e diari, e abbina il Capo Reparto |
+    | Ragazzi *(facoltativo)* | `.csv` da BuonaStrada | Completa i dati dei Capi Squadriglia tramite il codice socio |
+    | Risposte EG (Jotform) | `.xlsx` da Jotform | Crea i diari dalle risposte del modulo |
 
-> I file reali contengono dati di minori: non vanno condivisi né conservati fuori dalla
+2. **Controlla il file**: Plancia elenca le colonne (o i fogli) che il file deve avere. Non c'è un
+   modello da scaricare: usa il file così come esce dal programma. Poi **Il file è pronto,
+   avanti**.
+
+    ![Secondo passo: le colonne da controllare nel file delle squadriglie iscritte](screenshots/import_controlla.png)
+
+3. **Carica il file**: scegli l'**Edizione** se richiesta (obbligatoria per le squadriglie
+   iscritte) e il file, poi **Importa il file**.
+4. **Controlla il risultato**: dopo qualche istante l'import compare nello storico. Se non lo vedi
+   premi **Aggiorna**, poi **Apri**. Per le **Risposte EG** il risultato arriva invece per email
+   agli amministratori. **Importa un altro file** ricomincia.
+
+> I file veri contengono dati di minorenni: non vanno condivisi né conservati fuori dalla
 > piattaforma.
 
-### Anomalie e riconciliazione
+### Il risultato di un import
 
-Lo **Storico import** riporta per ogni caricamento righe totali, OK, scartate e anomalie;
-**Dettaglio** apre il resoconto:
+**Apri** mostra quante righe c'erano nel file, quante sono state importate, quante no e quante
+sono da abbinare.
 
-- **Anomalie da riconciliare**: di solito un Capo Reparto non trovato per email. In quel caso
-  l'import crea un **Capo Reparto provvisorio** (codice socio temporaneo `tmpNNNNN`) così il
-  diario ha comunque un referente e può ricevere l'invito. Dopo un nuovo import dei capi premi
-  **Riprova anomalie** per abbinarli in automatico; per le righe residue cerca il socio capo
-  (nome, cognome, gruppo, zona o codice socio) e premi **Associa**. Se il provvisorio aveva già
-  attivato l'account, l'account passa al socio reale senza perdere dati.
-- **Righe scartate**: le righe escluse con il motivo dell'errore; **Scarica CSV** per correggerle.
+- **Righe da abbinare al Capo Reparto**: Plancia non ha capito chi è il Capo Reparto. Intanto crea
+  un **Capo Reparto provvisorio** (codice socio temporaneo `tmpNNNNN`), così il diario ha un
+  referente. Se hai importato i capi dopo, premi **Riprova ad abbinare**. Per le righe che restano
+  cerca il capo in **Scegli il Capo Reparto** e premi **Abbina**. Se il provvisorio aveva già
+  attivato l'account, l'account passa al socio vero senza perdere dati.
+- **Righe non importate**: il motivo è nella colonna **Errore**. **Scarica queste righe (CSV)**,
+  correggile nel file e importalo di nuovo.
 
-![Dettaglio import](screenshots/import_dettaglio.png)
+![Risultato di un import con una riga da abbinare e una non importata](screenshots/import_dettaglio.png)
 
 ---
 
@@ -185,8 +220,8 @@ Lo **Storico import** riporta per ogni caricamento righe totali, OK, scartate e 
 
 ### Capo Squadriglia o Capo Reparto di un diario
 
-Dal diario, nel riquadro Azioni, **Cambia Capo Squadriglia** o **Cambia Capo Reparto**: cerca il
-nuovo referente (almeno 2 caratteri) e premi **Conferma cambio**. Lo staff può farlo finché il
+Dal diario, nel riquadro Azioni, **Cambia Capo Squadriglia** o **Cambia Capo Reparto**: cerca la
+nuova persona (almeno 2 caratteri) e premi **Conferma cambio**. Lo staff può farlo finché il
 diario non è stato inviato (stati *Non iniziato*, *In compilazione*, *Relazione finale*).
 
 ### Capo Reparto di tutto il reparto
@@ -201,14 +236,28 @@ I diari già inviati non vengono toccati: per quelli serve un intervento dell'Ad
 
 ---
 
-## Helpdesk
+## Riapertura e storico di un diario
 
-**Helpdesk** mostra tutte le richieste di assistenza, filtrabili per stato.
+Un diario *Non approvato* o con *Maggiori informazioni richieste* si può riaprire con **Riapri per
+integrazioni** (riquadro Azioni), se è stato valutato sulla 1ª scadenza e la 2ª non è ancora
+passata. Il diario torna *In compilazione* e la riapertura **annulla la pubblicazione**
+dell'esito. I dettagli sono nella
+[guida dell'Incaricato EG](incaricato.md#riapertura-per-integrazioni).
 
-![Helpdesk](screenshots/helpdesk.png)
+In fondo alla pagina di un diario, **Storico del diario** mostra ogni passaggio di stato e ogni
+decisione sull'esito, con data e autore. Lo vedono solo Admin, Segreteria e Incaricati EG.
 
-Nel ticket trovi la richiesta (chi l'ha aperta, categoria, diario collegato) e le risposte.
-Scrivi nella **La tua risposta** e premi **Rispondi**; **Prendi in carico** assegna il ticket a
-te, **Chiudi ticket** lo chiude.
+---
 
-![Ticket](screenshots/helpdesk_ticket.png)
+## Messaggi
+
+**Messaggi** raccoglie tutte le richieste di assistenza; puoi filtrarle per **Stato**. **Scrivi un
+messaggio** ne apre una nuova.
+
+![Messaggi di assistenza](screenshots/helpdesk.png)
+
+Aprendo un messaggio trovi chi l'ha scritto, l'argomento, il diario collegato e le risposte.
+Scrivi in **La tua risposta** e premi **Rispondi**. **Prendi in carico** lo assegna a te,
+**Chiudi la conversazione** lo chiude.
+
+![Un messaggio con la risposta](screenshots/helpdesk_ticket.png)

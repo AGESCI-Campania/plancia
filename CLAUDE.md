@@ -287,6 +287,11 @@ Funzioni esposte: `csq_invia`, `invia`, `riapri`, `assegna_pgv`, `valuta_diretta
 `proponi_pgv`, `conferma_proposta`, `rigetta_proposta`, `modifica_valutazione`, `pubblica_esito`,
 `pubblica_tutti`.
 
+Ogni azione su un diario è decorata con `_in_esclusiva`: transazione, blocco della riga del diario e
+rilettura prima dei controlli (una nuova azione deve usarlo). L'esito che vale adesso è
+`actions.esito_attuale(val)` (confermato e diario in `visibility.STATI_DECISI`): non leggere
+`val.esito` da solo, dopo una riapertura o con una proposta in corso è quello vecchio.
+
 **Storico** (`apps/diaries/storico.py`, modello `StoricoDiario`): `registra(diario, azione, autore)`
 scrive una riga per azione, nella stessa transazione. `Diario._transita` è l'unico punto che cambia lo
 stato e registra sempre: mai scrivere `diario.stato` a mano né con `.update()`. Mai testi dei moduli;
