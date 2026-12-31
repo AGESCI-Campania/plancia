@@ -4,6 +4,11 @@
 
 Nessuno al momento.
 
+## Dopo la 3.2.0
+
+- [ ] Unire gli schemi doppi dell'API dei diari: `DiarioListSchema`/`DiarioListaSchema` e
+  `DiarioDetailSchema`/`DiarioDettaglioSchema`.
+
 ## Entro la 3.2.0 (deroga a termine alle linee guida, § 6.3 e § 8)
 
 - [x] Storico di transizioni e valutazioni, stati cambiati solo dalla FSM, `ValutazioneAdmin` in sola
