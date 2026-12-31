@@ -57,9 +57,13 @@ select = ["E", "F", "I", "UP", "B", "DJ", "C4", "SIM"]
 ignore = ["E501"]
 
 [tool.pytest.ini_options]
-DJANGO_SETTINGS_MODULE = "config.settings.dev"
+DJANGO_SETTINGS_MODULE = "config.settings.test"
 python_files = ["tests.py", "test_*.py", "*_tests.py"]
-filterwarnings = ["ignore:No directory at:UserWarning"]
+filterwarnings = [
+    "ignore:No directory at:UserWarning",
+    # API di Django rimosse nel 2028 (es. impostazioni EMAIL_*): niente ricadute
+    "error::django.utils.deprecation.RemovedInDjango2028Warning",
+]
 markers = ["rate_limit: lascia attivo il rate limit dell'API (vedi conftest.py)"]
 
 [tool.mypy]

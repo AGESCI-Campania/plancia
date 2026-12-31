@@ -44,7 +44,7 @@ CORS_ALLOW_ALL_ORIGINS = True
 # NON abilitare in produzione.
 MFA_TOTP_INSECURE_BYPASS_CODE = "000000"
 
-# In dev (e nei test) non serve il manifest generato da collectstatic
+# In dev non serve il manifest generato da collectstatic
 STORAGES = {
     **STORAGES,
     "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},

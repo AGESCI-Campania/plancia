@@ -1,5 +1,5 @@
 # config/settings/base.py
-"""Impostazioni condivise. Override in dev.py / prod.py."""
+"""Impostazioni condivise. Override in dev.py / test.py / prod.py."""
 
 import subprocess
 import tomllib
@@ -7,6 +7,7 @@ from pathlib import Path
 
 import environ
 from celery.schedules import crontab
+from django.utils.csp import CSP
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
@@ -123,7 +124,7 @@ INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
-    # Invia SECURE_CSP (definita in prod.py; vuota in dev = nessuna intestazione)
+    # Invia SECURE_CSP
     "django.middleware.csp.ContentSecurityPolicyMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "corsheaders.middleware.CorsMiddleware",
@@ -307,6 +308,24 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
+
+# --- Content-Security-Policy ------------------------------------------------
+# Uguale in sviluppo, test e produzione (linee guida § 6.1). Vale per le risposte di Django:
+# admin, pagine d'errore e di manutenzione (CSS inline), callback OAuth (solo redirect), API
+# JSON. La SPA ha la sua CSP, impostata da nginx (deploy/nginx/sicurezza-spa.inc). I proxy Mailpit/Flower (solo Admin) hanno una CSP più larga
+# (`apps.siteconfig.views.CSP_STRUMENTI`), perché sono interfacce di terzi (deroga in CLAUDE.md).
+SECURE_CSP = {
+    "default-src": [CSP.SELF],
+    "script-src": [CSP.SELF],
+    "style-src": [CSP.SELF, CSP.UNSAFE_INLINE],
+    "img-src": [CSP.SELF, "data:", "https:"],
+    "font-src": [CSP.SELF, "data:"],
+    "connect-src": [CSP.SELF],
+    "object-src": [CSP.NONE],
+    "base-uri": [CSP.SELF],
+    "form-action": [CSP.SELF],
+    "frame-ancestors": [CSP.NONE],
+}
 
 # --- I18N / TZ --------------------------------------------------------------
 LANGUAGE_CODE = "it"

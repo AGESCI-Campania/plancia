@@ -1,8 +1,6 @@
 # config/settings/prod.py
-from django.utils.csp import CSP
-
 from .base import *  # noqa: F401,F403
-from .base import AUTHENTICATION_BACKENDS, env
+from .base import env
 
 # DEBUG REALE governato dall'ambiente: per attivarlo, imposta DJANGO_DEBUG=true in
 # .env e RICREA i container con docker compose up -d (si legge all'avvio). Attivarlo in
@@ -26,23 +24,6 @@ SECURE_HSTS_PRELOAD = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
 
-# Content-Security-Policy (Django 6 nativo) delle risposte di Django: admin, pagine d'errore
-# e di manutenzione (CSS inline), callback OAuth (solo redirect), API JSON. La SPA ha la sua
-# CSP, impostata da nginx. I proxy Mailpit/Flower (solo Admin) hanno una CSP più larga
-# (`apps.siteconfig.views.CSP_STRUMENTI`), perché sono interfacce di terzi.
-SECURE_CSP = {
-    "default-src": [CSP.SELF],
-    "script-src": [CSP.SELF],
-    "style-src": [CSP.SELF, CSP.UNSAFE_INLINE],
-    "img-src": [CSP.SELF, "data:", "https:"],
-    "font-src": [CSP.SELF, "data:"],
-    "connect-src": [CSP.SELF],
-    "object-src": [CSP.NONE],
-    "base-uri": [CSP.SELF],
-    "form-action": [CSP.SELF],
-    "frame-ancestors": [CSP.NONE],
-}
-
 # Cache Redis condivisa tra tutti i worker gunicorn (evita la LocMemCache per-processo)
 CACHES = {
     "default": {
@@ -55,8 +36,5 @@ CACHES = {
 
 # Dietro due proxy l'IP del client va letto da X-Forwarded-For, non da REMOTE_ADDR
 AXES_CLIENT_IP_CALLABLE = "apps.siteconfig.axes_helpers.ip_client_dietro_proxy"
-
-# axes per primo in produzione
-AUTHENTICATION_BACKENDS = ["axes.backends.AxesStandaloneBackend", *AUTHENTICATION_BACKENDS]
 
 # Email: MAILERS e SMTP_RISERVA in base.py; provider e credenziali da Impostazioni.
