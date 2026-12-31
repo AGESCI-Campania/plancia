@@ -6,6 +6,14 @@ Una sezione per release, dalla più recente. Dalle prossime versioni il formato 
 nuova; le note della GitHub Release si copiano da qui. Le variabili nuove di `.env.template` vanno
 indicate qui.
 
+## v3.1.1 — 2026-12-31
+
+- **Accesso dal dashboard SSO**: il nuovo indirizzo `/accesso/sso` avvia subito l'accesso con SSO
+  AGESCI Campania. Chi apre Plancia dal riquadro nel dashboard entra senza premere altro. La pagina
+  `/accesso` non cambia.
+- **Per chi amministra**: dopo l'aggiornamento, in Sestante la Launch URL di Plancia diventa
+  `https://plancia.agescicampania.net/accesso/sso`.
+
 ## v3.1.0 — 2026-12-31
 
 ### Per chi usa Plancia

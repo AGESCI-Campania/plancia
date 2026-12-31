@@ -23,13 +23,16 @@ abbiano fatto almeno un login SSO riuscito. Non disattivarlo autonomamente.
 | Issuer / discovery | `https://auth.agescicampania.net/application/o/plancia/` (`SOCIAL_SESTANTE_SERVER_URL` per sovrascriverlo) |
 | Credenziali | `SOCIAL_SESTANTE_CLIENT_ID`, `SOCIAL_SESTANTE_CLIENT_SECRET` in `.env` (mai nel repo) |
 | Callback (blueprint) | `https://plancia.agescicampania.net/accounts/oidc/sestante/login/callback/` |
-| Launch URL | `https://plancia.agescicampania.net/accesso` |
+| Launch URL | `https://plancia.agescicampania.net/accesso/sso` (dalla 3.1.1: avvia subito il login SSO) |
 | Blueprint | `blueprints/provider-plancia.yaml` nel repo `sestante` (lo gestisce l'utente) |
 
 - La callback è quella di allauth 65.x (prefisso `oidc`, `SOCIALACCOUNT_OPENID_CONNECT_URL_PREFIX`
   di default). Se si aggiorna allauth verificarla con
   `reverse("openid_connect_callback", kwargs={"provider_id": "sestante"})` prima di toccare il
   blueprint.
+- `/accesso/sso` (`AvvioSsoView.vue`) serve al riquadro nel dashboard di Sestante: chi ha già una
+  sessione di Plancia va alla home, gli altri entrano senza premere altro. `/accesso` **non** deve
+  avviare l'SSO da sola: ci arrivano chi usa password o passkey, chi esce e gli errori di login.
 - Senza `SOCIAL_SESTANTE_CLIENT_ID` il provider non viene configurato (`config/settings/base.py`)
   e il pulsante non compare: l'app parte comunque. Stessa regola per Google/Microsoft/Apple.
 - Client id e secret si trovano in

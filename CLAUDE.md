@@ -33,7 +33,7 @@ Una deroga nuova la approva solo l'utente.
 | 15 | manuale in `docs/manuale/` invece di `manuale/` | un solo sito MkDocs con le guide tecniche | 31/12/2026 | Andrea |
 | 2 | codici D-xx/V-xx solo nel § 18 della specifica | specifica precedente alle linee guida; le decisioni nuove hanno sempre un codice | 31/12/2026 | Andrea |
 | 9, DOMINIO § 1 | un solo Capo Reparto referente per diario | è il referente del diario, non la diarchia; il posto può essere vacante | 31/12/2026 | Andrea |
-| 6.3, 8 | nessuno storico delle transizioni dei diari; `Valutazione.modifica` scrive `diario.stato` fuori dalla FSM | richiede modelli nuovi: release separata (`TODO.md`) | 31/12/2026, a termine: fino alla prossima release | Andrea |
+| 6.3, 8 | nessuno storico delle transizioni dei diari; `Valutazione.modifica` scrive `diario.stato` fuori dalla FSM | richiede modelli nuovi: release separata (`TODO.md`) | 31/12/2026, a termine: fino alla 3.2.0 | Andrea |
 
 ## Cos'è Plancia
 Piattaforma per la gestione dei **Guidoncini Verdi** di AGESCI Campania (Branca E/G): le
@@ -336,6 +336,8 @@ Ordine in `MIDDLEWARE`: entrambi **dopo** `CorsMiddleware` e **prima** di `Sessi
   `da_sso=True`, create/revocate a ogni login SSO da `_sync_ruoli_globali`. Le Nomine locali non si toccano.
 - MFA: si salta solo se `sessione_da_sestante(request)` (metodo di login della sessione), **mai**
   in base all'esistenza di un `SocialAccount` collegato.
+- `/accesso/sso` della SPA avvia subito il login con Sestante (Launch URL nel suo dashboard). Non
+  avviare l'SSO da `/accesso`: dopo "Esci" o un errore si entrerebbe in un ciclo.
 - Il login locale resta attivo: non disattivarlo senza conferma esplicita dell'utente.
 - Nome dai claim: authentik manda il nome intero in `given_name` e nessun `family_name`;
   `PlanciaSocialAccountAdapter.populate_user` mette `name` tutto in `first_name` e lascia vuoto

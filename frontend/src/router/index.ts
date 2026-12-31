@@ -26,6 +26,8 @@ declare module 'vue-router' {
 const rottePubbliche: RouteRecordRaw[] = [
   { path: '', name: 'accesso', component: () => import('@/views/auth/AccessoView.vue'), meta: { soloAnonimi: true, titolo: 'Accedi' } },
   { path: 'mfa', name: 'accesso-mfa', component: () => import('@/views/auth/MfaView.vue'), meta: { soloAnonimi: true, titolo: 'Verifica' } },
+  // Launch URL di Plancia nel dashboard di Sestante: avvia subito il login SSO
+  { path: 'sso', name: 'accesso-sso', component: () => import('@/views/auth/AvvioSsoView.vue'), meta: { soloAnonimi: true, titolo: 'Accesso' } },
   { path: 'ritorno', name: 'accesso-ritorno', component: () => import('@/views/auth/RitornoProviderView.vue'), meta: { pubblica: true } },
   { path: 'password', name: 'password-dimenticata', component: () => import('@/views/auth/PasswordDimenticataView.vue'), meta: { pubblica: true, titolo: 'Password dimenticata' } },
   // Percorsi assoluti (link nelle email, HEADLESS_FRONTEND_URLS) con lo stesso layout pubblico
