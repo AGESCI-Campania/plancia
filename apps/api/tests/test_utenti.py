@@ -798,3 +798,14 @@ def test_elenco_senza_utente_anonimo(client_di):
     righe = client_di("admin").get("/api/v1/utenti?limit=100").json()["items"]
     assert righe
     assert anonimo.pk not in {u["id"] for u in righe}
+
+
+@pytest.mark.parametrize("q", ["Anna", "bianchi", "Anna Bianchi", "bianchi  anna"])
+@pytest.mark.parametrize("nome", [("Anna", "Bianchi"), ("Anna Bianchi", "")])
+def test_ricerca_per_nome_senza_socio(client_di, utenti, q, nome):
+    """Nome e cognome separati (staff creato a mano) o tutti nel nome (SSO)."""
+    User.objects.filter(pk=utenti["admin"].pk).update(first_name=nome[0], last_name=nome[1])
+    c = client_di("segreteria")
+    trovati = c.get("/api/v1/utenti", {"q": q}).json()["items"]
+    assert [u["id"] for u in trovati] == [utenti["admin"].pk]
+    assert c.get("/api/v1/utenti", {"q": "Anna Verdi"}).json()["count"] == 0

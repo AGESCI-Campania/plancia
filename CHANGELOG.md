@@ -44,6 +44,7 @@ indicate qui.
 - **Testi più al sicuro**: ciò che si scrive mentre la rete torna non va perso; la descrizione di
   una foto resta nel campo se il salvataggio non riesce; chi valuta è avvisato se esce con delle note
   non inviate. Prima dell'invio si vede che cosa è rimasto solo sul dispositivo.
+- **Ricerca in Utenti**: trova per nome e cognome anche chi non è collegato a un socio AGESCI.
 - **Link esterni** delle imprese: si accettano solo indirizzi `http://` e `https://`.
 - **Pannello admin**: le valutazioni sono in sola lettura; esito e stato si cambiano da Plancia.
 - **Tema AGESCI 3.0.0a9** con testi più leggibili; caratteri serviti da Plancia e non più da Google.

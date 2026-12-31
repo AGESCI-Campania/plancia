@@ -2,10 +2,7 @@
 
 ## Errori preesistenti / Bug noti
 
-Trovati lavorando alla 3.2.0 e riprodotti con un test; correzione da confermare:
-
-- [ ] **Ricerca in Utenti**: chi non ha un Socio (utenti di staff) non si trova per nome, solo per
-  email (`accounts.services.utenti_filtrati`). Proposta: cercare anche in `first_name`/`last_name`.
+Nessuno al momento.
 
 ## Entro la 3.2.0 (deroga a termine alle linee guida, § 6.3 e § 8)
 

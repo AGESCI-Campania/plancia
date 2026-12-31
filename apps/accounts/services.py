@@ -68,7 +68,11 @@ def ruoli_staff_creabili(attore: User) -> list[tuple[str, str]]:
 
 
 def utenti_filtrati(ruolo: str | None = None, q: str | None = None) -> QuerySet[User]:
-    """Utenti per la pagina Utenti: filtro per ruolo attivo e ricerca su email/nome/cognome."""
+    """Utenti per la pagina Utenti: filtro per ruolo attivo e ricerca su email/nome/cognome.
+
+    Ogni parola cercata deve comparire in uno dei campi: «Anna Rossi» trova chi ha nome e cognome
+    separati e chi, arrivato dall'SSO, ha tutto nel nome.
+    """
     # L'utente anonimo di django-guardian è tecnico: non è una persona
     qs = (
         User.objects.exclude(email=guardian_settings.ANONYMOUS_USER_NAME)
@@ -77,10 +81,14 @@ def utenti_filtrati(ruolo: str | None = None, q: str | None = None) -> QuerySet[
     )
     if ruolo in Ruolo.values:
         qs = qs.filter(ruolo=ruolo)
-    q = (q or "").strip()
-    if q:
+    for parola in (q or "").split():
+        # Senza Socio il nome sta sull'utente; con il Socio vale solo quello dell'anagrafica
         qs = qs.filter(
-            Q(email__icontains=q) | Q(socio__cognome__icontains=q) | Q(socio__nome__icontains=q)
+            Q(email__icontains=parola)
+            | Q(socio__cognome__icontains=parola)
+            | Q(socio__nome__icontains=parola)
+            | Q(socio__isnull=True, first_name__icontains=parola)
+            | Q(socio__isnull=True, last_name__icontains=parola)
         )
     return qs
 
