@@ -88,7 +88,7 @@ onMounted(ticket.esegui)
   <StatoCaricamento :in-corso="ticket.inCorso.value && !t" :errore="t ? '' : ticket.errore.value" @riprova="ticket.esegui">
     <template v-if="t">
       <div class="d-flex flex-wrap align-items-center gap-3 mb-6">
-        <RouterLink to="/helpdesk" class="btn btn-subtle btn-sm theme-secondary" aria-label="Torna all'helpdesk">
+        <RouterLink to="/helpdesk" class="btn btn-subtle btn-sm theme-secondary" aria-label="Torna ai messaggi">
           <IconaBs nome="arrow-left" />
         </RouterLink>
         <h1 class="h4 mb-0">Messaggio #{{ t.id }}: {{ t.oggetto }}</h1>

@@ -5,7 +5,7 @@
  * `azioni` dell'API; mai al Capo Squadriglia (403: la pagina mostra solo il messaggio).
  */
 import { computed, onMounted, ref, watch } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
+import { onBeforeRouteLeave, onBeforeRouteUpdate, RouterLink, useRouter } from 'vue-router'
 
 import { api, ErroreApi } from '@/api/http'
 import type {
@@ -79,6 +79,7 @@ watch(
   () => {
     diario.value = null
     pgv.value = null
+    notaSporca.value = false
     void carica()
   },
 )
@@ -97,6 +98,7 @@ async function esegui(nome: string, percorso: string, corpo: unknown, messaggio 
   try {
     valutazione.value = await api.post<Valutazione>(`/diari/${props.id}/valutazione/${percorso}`, corpo)
     azioniSenzaValutazione.value = null
+    if (nome === 'esito') notaSporca.value = false
     if (messaggio) avvisi.mostra(messaggio)
     return true
   } catch (e) {
@@ -106,6 +108,18 @@ async function esegui(nome: string, percorso: string, corpo: unknown, messaggio 
     occupato.value = ''
   }
 }
+
+/** Note scritte e non inviate: prima di lasciare il diario si chiede conferma. */
+const notaSporca = ref(false)
+const guardia = async (): Promise<boolean> =>
+  !notaSporca.value ||
+  conferma('Le note che hai scritto non sono state inviate. Uscire comunque?', {
+    titolo: 'Note non inviate',
+    testoConferma: 'Esci senza inviare',
+    pericolosa: true,
+  })
+onBeforeRouteLeave(guardia)
+onBeforeRouteUpdate(guardia)
 
 type Scelta = { esito: string; note: string }
 const etichetta = (esito: string) => ESITI.find((e) => e.valore === esito)?.etichetta.toLowerCase() ?? esito
@@ -122,9 +136,11 @@ async function decidi(d: Scelta): Promise<void> {
   // Stesso esito della proposta: è una conferma, resta il nome di chi l'ha proposta
   const comeProposto = azioni.value?.puo_confermare && d.esito === valutazione.value?.proposta_esito
   const ok = comeProposto
-    ? await esegui('esito', 'conferma', { note: d.note })
+    ? await esegui('esito', 'conferma', d)
     : await esegui('esito', 'valuta', d)
-  if (ok) await prosegui(etichetta(d.esito))
+  if (ok) return prosegui(etichetta(d.esito))
+  // Forse nel frattempo la proposta o l'esito sono cambiati: si mostra com'è adesso
+  valutazione.value = await api.get<Valutazione>(`/diari/${props.id}/valutazione`).catch(() => valutazione.value)
 }
 async function proponi(d: Scelta): Promise<void> {
   if (await esegui('esito', 'proposta', d)) await prosegui(`proposta inviata (${etichetta(d.esito)})`)
@@ -178,15 +194,15 @@ async function pubblica(): Promise<void> {
 
 <template>
   <RouterLink to="/" class="plancia-indietro"><IconaBs nome="arrow-left" class="me-2" />Torna alle cose da fare</RouterLink>
-  <header v-if="diario" class="mb-6">
-    <h1 class="mb-1">{{ diario.squadriglia }}</h1>
-    <p class="fg-2 mb-0">
+  <!-- Un solo h1, sempre lo stesso: il focus ci arriva prima che il diario sia caricato -->
+  <header class="mb-6">
+    <h1 class="mb-1">{{ diario?.squadriglia ?? 'Valutazione' }}</h1>
+    <p v-if="diario" class="fg-2 mb-0">
       {{ [diario.reparto, diario.zona, diario.anagrafica?.specialita, diario.tipo_display].filter(Boolean).join(' · ') }}
       <template v-if="posizione >= 0 && modo"> · {{ posizione + 1 }} di {{ coda.length }} da leggere</template>
     </p>
-    <button type="button" class="btn btn-solid theme-primary mt-3 lg:d-none" @click="vaiAllaValutazione">Vai alla valutazione</button>
+    <button v-if="diario" type="button" class="btn btn-solid theme-primary mt-3 lg:d-none" @click="vaiAllaValutazione">Vai alla valutazione</button>
   </header>
-  <h1 v-else>Valutazione</h1>
 
   <StatoCaricamento :in-corso="inCorso && !diario" :errore="errore" @riprova="carica">
     <div class="plancia-affiancati">
@@ -214,6 +230,7 @@ async function pubblica(): Promise<void> {
         <template v-if="modo === 'proposta'">
           <ValutazioniFormEsito
             :key="id"
+            v-model:sporco="notaSporca"
             domanda="Che esito proponi?"
             :esiti="ESITI_PROPOSTA"
             testo-invio="Invia la proposta"
@@ -226,6 +243,7 @@ async function pubblica(): Promise<void> {
         <template v-else-if="modo === 'valutazione'">
           <ValutazioniFormEsito
             :key="id"
+            v-model:sporco="notaSporca"
             :domanda="azioni?.puo_confermare ? 'Sei d’accordo?' : 'Qual è l’esito?'"
             :esiti="ESITI"
             testo-invio="Conferma l’esito"
@@ -248,6 +266,7 @@ async function pubblica(): Promise<void> {
         <template v-else-if="modo === 'modifica'">
           <ValutazioniFormEsito
             :key="id"
+            v-model:sporco="notaSporca"
             domanda="Cambia l’esito"
             :esiti="ESITI"
             testo-invio="Salva il nuovo esito"

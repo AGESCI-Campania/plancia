@@ -335,7 +335,7 @@ onMounted(() => {
                       >
                         {{ etichettaReinvio(r, id) }}<span class="visually-hidden"> di {{ r.squadriglia }}</span>
                       </button>
-                      <button type="button" class="btn btn-outline theme-primary" @click="apriInvioDiario(r)">
+                      <button v-if="!r.ultimo_invito_csq || !r.ultimo_invito_crp" type="button" class="btn btn-outline theme-primary" @click="apriInvioDiario(r)">
                         Invia gli inviti mancanti<span class="visually-hidden"> di {{ r.squadriglia }}</span>
                       </button>
                     </div>

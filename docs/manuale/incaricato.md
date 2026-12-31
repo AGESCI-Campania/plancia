@@ -122,7 +122,8 @@ Alla stessa pagina porta anche **Controlla e pubblica gli esiti**, in fondo alle
 Un diario *Non approvato* o con *Maggiori informazioni richieste* si può riaprire con **Riapri per
 integrazioni** (riquadro Azioni del diario), purché sia stato valutato sulla **1ª scadenza** e la
 2ª non sia ancora passata. Il diario torna *In compilazione* e il Capo Squadriglia può modificarlo
-di nuovo.
+di nuovo. Se l'esito era già pubblicato, la riapertura **annulla la pubblicazione**: il nuovo esito
+resta riservato finché non lo pubblichi.
 
 ![Diario dei Cervi con il pulsante Riapri per integrazioni](screenshots/incaricato_riapri.png)
 

@@ -132,3 +132,36 @@ describe('dati legati all’utente', () => {
     expect(await db.coda.count()).toBe(0)
   })
 })
+
+describe('modifica mentre la coda sta inviando', () => {
+  /** Mette in coda «vecchio», ne avvia l'invio e lo ferma a metà finché non si chiama `sblocca`. */
+  async function invioInCorso(risposta: Risposta) {
+    rete = 'off'
+    await coda.trasportoOffline.scrivi(scrittura(3, 'vecchio'))
+    const inviati: string[] = []
+    let sblocca = () => {}
+    const attesa = new Promise<void>((r) => (sblocca = r))
+    vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
+      inviati.push(JSON.parse(String(init.body)).data.nome)
+      if (inviati.length === 1) {
+        await attesa
+        return rispondi(risposta)
+      }
+      return rispondi({ status: 200, body: { version: 5, data: { nome: 'nuovo' } } })
+    })
+    const invio = coda.sincronizzaCoda()
+    await vi.waitFor(() => expect(inviati).toEqual(['vecchio']))
+    await coda.trasportoOffline.scrivi(scrittura(3, 'nuovo'))
+    sblocca()
+    await invio
+    return inviati
+  }
+
+  it.each([
+    ['riuscito', { status: 200, body: { version: 4, data: { nome: 'vecchio' } } }],
+    ['rifiutato', { status: 422, body: { detail: 'no' } }],
+  ])('dopo un invio %s la modifica nuova parte lo stesso', async (_nome, risposta) => {
+    expect(await invioInCorso(risposta)).toEqual(['vecchio', 'nuovo'])
+    expect(await db.coda.count()).toBe(0)
+  })
+})

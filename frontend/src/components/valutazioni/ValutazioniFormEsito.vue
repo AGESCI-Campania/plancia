@@ -17,6 +17,9 @@ const props = withDefaults(
 )
 const emit = defineEmits<{ invia: [dati: { esito: string; note: string }] }>()
 
+/** Ci sono note scritte e non inviate. */
+const sporco = defineModel<boolean>('sporco', { default: false })
+
 const id = useId()
 const esito = ref(props.esitoIniziale ?? '')
 const note = ref(props.noteIniziali)
@@ -29,6 +32,8 @@ watch(
     note.value = props.noteIniziali
   },
 )
+
+watch(note, (n) => (sporco.value = n.trim() !== props.noteIniziali.trim()))
 
 function invia(): void {
   errore.value = esito.value ? '' : 'Scegli un esito.'

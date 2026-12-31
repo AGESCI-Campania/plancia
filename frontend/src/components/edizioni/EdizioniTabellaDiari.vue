@@ -18,6 +18,7 @@ import { FASI } from '@/composables/fasi'
 import { scaricaESalva } from '@/composables/file'
 import { useRichiesta } from '@/composables/richiesta'
 import { useAvvisiStore } from '@/stores/avvisi'
+import { useSessioneStore } from '@/stores/sessione'
 
 const props = defineProps<{ edizioneId: number; mostraValutazione?: boolean }>()
 /** Filtro per stato, condiviso con i pulsanti delle fasi. */
@@ -135,7 +136,13 @@ const COLONNE = [
   { campo: 'stato', etichetta: 'Stato' },
 ]
 /** Pulsante della riga: valuta chi può, gli altri aprono il diario. */
-const daValutare = (d: DiarioRiga) => props.mostraValutazione && !d.pubblicato && STATI_DOPO_INVIO.has(d.stato)
+const sessione = useSessioneStore()
+const daValutare = (d: DiarioRiga) =>
+  props.mostraValutazione &&
+  !d.pubblicato &&
+  STATI_DOPO_INVIO.has(d.stato) &&
+  // Un esito già deciso lo cambiano solo Incaricati EG e Admin
+  !(STATI_VALUTATI.has(d.stato) && sessione.me?.ruolo.chiave === 'segreteria')
 </script>
 
 <template>

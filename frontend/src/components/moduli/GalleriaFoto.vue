@@ -4,13 +4,14 @@
  * "Scarica", caricamento multiplo da fotocamera o galleria con anteprima, avanzamento ed
  * errore per file, eliminazione con conferma. Le azioni seguono i permessi del backend.
  */
-import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue'
 
 import FinestraDialogo from '@/components/FinestraDialogo.vue'
 import IconaBs from '@/components/IconaBs.vue'
 import type { Allegato } from '@/composables/diarioCompilazione'
 import { scaricaESalva } from '@/composables/file'
 import { useOnline } from '@/composables/online'
+import { useUscitaModulo } from '@/composables/uscitaModulo'
 import { formattaDimensione, useGalleriaFoto, type InviaFoto } from '@/composables/fotoDiario'
 import type { VoceCoda } from '@/offline/db'
 import { fotoInCoda, inviaFotoOffline, scartaVoce } from '@/offline/coda'
@@ -56,6 +57,7 @@ function anteprimaCoda(v: VoceCoda): string {
 }
 onBeforeUnmount(() => anteprimeCoda.forEach((u) => URL.revokeObjectURL(u)))
 const id = useId()
+const sezione = ref<HTMLElement>()
 const inputFotocamera = ref<HTMLInputElement>()
 const inputGalleria = ref<HTMLInputElement>()
 const aperta = ref<Allegato | null>(null)
@@ -77,8 +79,15 @@ function apri(a: Allegato): void {
 async function elimina(a: Allegato): Promise<void> {
   // Una finestra alla volta: l'anteprima si chiude prima della conferma
   finestraAperta.value = false
+  const indice = foto.value.findIndex((f) => f.id === a.id)
   try {
-    if (await g.elimina(a)) avvisi.mostra('Foto eliminata.')
+    if (!(await g.elimina(a))) return
+    delete bozze.value[a.id]
+    avvisi.mostra('Foto eliminata.')
+    // Il pulsante premuto non c'è più: il focus va alla foto vicina o a «Scegli dalla galleria»
+    await nextTick()
+    const rimaste = sezione.value?.querySelectorAll<HTMLElement>('button[data-foto]') ?? []
+    ;(rimaste[Math.min(indice, rimaste.length - 1)] ?? sezione.value?.querySelector<HTMLElement>('[data-scegli]'))?.focus()
   } catch (e) {
     avvisi.mostra(e instanceof Error ? e.message : 'Eliminazione non riuscita.', 'danger')
   }
@@ -96,23 +105,45 @@ const online = useOnline()
 /** Descrizione a parole per chi non vede la foto: la didascalia, o almeno la posizione. */
 const alternativa = (a: Allegato, i: number) => a.didascalia || `Foto ${i + 1}, senza descrizione`
 const erroriDidascalia = ref<Record<number, string>>({})
-async function descrivi(a: Allegato, evento: Event): Promise<void> {
-  const testo = (evento.target as HTMLInputElement).value.trim()
+/** Descrizioni scritte e non ancora salvate: restano nel campo anche se il salvataggio fallisce. */
+const bozze = ref<Record<number, string>>({})
+const inSalvataggio = new Map<number, Promise<boolean>>()
+const daSalvare = (a: Allegato) => (bozze.value[a.id] ?? a.didascalia).trim() !== a.didascalia
+
+async function salvaDescrizione(a: Allegato): Promise<boolean> {
+  const testo = (bozze.value[a.id] ?? a.didascalia).trim()
   delete erroriDidascalia.value[a.id]
-  if (testo === a.didascalia) return
   try {
-    await g.descrivi(a, testo)
-    avvisi.mostra('Descrizione salvata.')
+    if (testo !== a.didascalia) {
+      await g.descrivi(a, testo)
+      avvisi.mostra('Descrizione salvata.')
+    }
+    if (bozze.value[a.id]?.trim() === testo) delete bozze.value[a.id]
+    return true
   } catch (e) {
     erroriDidascalia.value[a.id] = `Descrizione non salvata. ${e instanceof Error ? e.message : ''}`
+    return false
   }
 }
+/** Un salvataggio alla volta per foto: chi esce dalla pagina aspetta quello già partito. */
+async function descrivi(a: Allegato): Promise<boolean> {
+  await inSalvataggio.get(a.id)
+  const attuale = foto.value.find((f) => f.id === a.id)
+  if (!attuale) return true
+  const invio = salvaDescrizione(attuale).finally(() => inSalvataggio.delete(a.id))
+  inSalvataggio.set(a.id, invio)
+  return invio
+}
+useUscitaModulo({
+  sporco: computed(() => foto.value.some(daSalvare)),
+  salvaOra: async () => (await Promise.all(foto.value.filter(daSalvare).map(descrivi))).every(Boolean),
+})
 
 const accetta = () => (props.tipi.length ? props.tipi.join(',') : 'image/*')
 </script>
 
 <template>
-  <section class="galleria-foto" :aria-labelledby="`${id}-titolo`">
+  <section ref="sezione" class="galleria-foto" :aria-labelledby="`${id}-titolo`">
     <component :is="`h${livello}`" :id="`${id}-titolo`" class="h5 mb-3 d-flex align-items-center gap-2">
       <IconaBs nome="images" />{{ titolo }}
       <span v-if="foto.length" class="badge theme-secondary fw-normal">{{ foto.length }}</span>
@@ -128,7 +159,7 @@ const accetta = () => (props.tipi.length ? props.tipi.join(',') : 'image/*')
 
     <ul v-if="foto.length || invii.length || inCoda.length" class="list-unstyled griglia-foto mb-4">
       <li v-for="(a, i) in foto" :key="a.id" class="foto">
-        <button type="button" class="foto-miniatura" :aria-label="`Ingrandisci: ${alternativa(a, i)}`" @click="apri(a)">
+        <button type="button" class="foto-miniatura" data-foto :aria-label="`Ingrandisci: ${alternativa(a, i)}`" @click="apri(a)">
           <img :src="a.miniatura_url" alt="" loading="lazy" width="320" height="240" />
         </button>
         <template v-if="puoCaricare">
@@ -140,13 +171,14 @@ const accetta = () => (props.tipi.length ? props.tipi.join(',') : 'image/*')
             type="text"
             class="form-control"
             :class="{ 'is-invalid': erroriDidascalia[a.id] }"
-            :value="a.didascalia"
+            :value="bozze[a.id] ?? a.didascalia"
             maxlength="200"
             autocomplete="off"
             :readonly="!online"
             :aria-invalid="erroriDidascalia[a.id] ? 'true' : undefined"
             :aria-describedby="erroriDidascalia[a.id] ? `${id}-e${a.id}` : undefined"
-            @change="descrivi(a, $event)"
+            @input="bozze[a.id] = ($event.target as HTMLInputElement).value"
+            @change="descrivi(a)"
           />
           <div v-if="erroriDidascalia[a.id]" :id="`${id}-e${a.id}`" class="invalid-feedback" role="alert">
             {{ erroriDidascalia[a.id] }}
@@ -211,7 +243,7 @@ const accetta = () => (props.tipi.length ? props.tipi.join(',') : 'image/*')
       <button type="button" class="btn btn-outline theme-primary" @click="inputFotocamera?.click()">
         <IconaBs nome="camera" class="me-1" />Scatta una foto
       </button>
-      <button type="button" class="btn btn-outline theme-primary" @click="inputGalleria?.click()">
+      <button type="button" class="btn btn-outline theme-primary" data-scegli @click="inputGalleria?.click()">
         <IconaBs nome="image" class="me-1" />Scegli dalla galleria
       </button>
       <span class="form-text">JPEG, PNG, WebP o HEIC, max {{ maxMb }} MB ciascuna.</span>

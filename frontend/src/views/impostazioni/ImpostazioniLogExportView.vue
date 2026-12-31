@@ -41,7 +41,7 @@ const breve = (testo: string) => (testo.length > 80 ? `${testo.slice(0, 79)}…`
     :in-corso="elenco.inCorso.value && !elenco.dati.value"
     :errore="elenco.errore.value"
     :vuoto="!elenco.dati.value?.items.length"
-    messaggio-vuoto="Nessun log disponibile."
+    messaggio-vuoto="Non è ancora stato generato niente."
     @riprova="elenco.esegui"
   >
     <div class="card">

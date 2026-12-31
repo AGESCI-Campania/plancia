@@ -87,7 +87,7 @@ describe('pagina valutazione', () => {
     expect(w.text()).toContain('Rimanda alla Pattuglia GV')
     await w.find('form').trigger('submit')
     await flushPromises()
-    expect(post).toHaveBeenCalledWith('/diari/7/valutazione/conferma', { note: '' })
+    expect(post).toHaveBeenCalledWith('/diari/7/valutazione/conferma', { esito: 'approvata', note: '' })
     expect(router.currentRoute.value.path).toBe('/diari/9/valutazione')
   })
 
@@ -111,5 +111,16 @@ describe('pagina valutazione', () => {
     await flushPromises()
     expect(push).not.toHaveBeenCalled()
     expect(w.find('form').exists()).toBe(true)
+  })
+
+  it('il titolo della pagina resta lo stesso elemento quando arriva il diario', async () => {
+    risposte(PROPOSTA)
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:p(.*)*', component: { template: '<div />' } }] })
+    const w = mount(ValutazioneView, { props: { id: 7 }, global: { plugins: [router] } })
+    const titolo = w.get('h1').element
+    expect(titolo.textContent).toBe('Valutazione')
+    await flushPromises()
+    expect(w.get('h1').element).toBe(titolo)
+    expect(titolo.textContent).toBe('Tigri')
   })
 })

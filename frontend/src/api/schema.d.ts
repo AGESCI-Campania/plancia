@@ -2704,6 +2704,8 @@ export interface components {
         };
         /** ConfermaBodySchema */
         ConfermaBodySchema: {
+            /** Esito */
+            esito?: string | null;
             /**
              * Note
              * @default
@@ -12014,6 +12016,15 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroreSchema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

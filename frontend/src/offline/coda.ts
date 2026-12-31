@@ -84,17 +84,20 @@ export const trasportoOffline: TrasportoModulo = {
   },
 
   async scrivi(s) {
-    const version = await versioneAttuale(s.percorso, s.corpo.version)
-    const corpo = { ...s.corpo, version }
     const fittizia: ModuloVersionato = { version: s.corpo.version, data: s.corpo.data }
-    const inCoda = await inCodaPer(s.percorso)
-    if (inCoda?.stato === 'attesa') {
-      // C'è già una versione in coda: la si sostituisce (stessa versione di partenza) e si
-      // prova a inviare tutto in ordine.
-      await db.coda.update(inCoda.id!, { corpo: { version: inCoda.corpo!.version, data: corpo.data }, chiave: s.chiave })
+    // C'è già una versione in coda: la si sostituisce (stessa versione di partenza) e si prova a
+    // inviare tutto in ordine. In transazione: la coda può star togliendo proprio quella voce.
+    const sostituita = await db.transaction('rw', db.coda, async () => {
+      const inCoda = await inCodaPer(s.percorso)
+      if (inCoda?.stato !== 'attesa') return false
+      await db.coda.update(inCoda.id!, { corpo: { version: inCoda.corpo!.version, data: s.corpo.data }, chiave: s.chiave })
+      return true
+    })
+    if (sostituita) {
       void sincronizzaCoda()
       return fittizia
     }
+    const corpo = { ...s.corpo, version: await versioneAttuale(s.percorso, s.corpo.version) }
     try {
       const risposta = await trasportoRete.scrivi({ ...s, corpo })
       await aggiornaCopia(s.percorso, risposta)
@@ -158,6 +161,16 @@ export function fotoInCoda(diarioId: string | number, modulo: string): VoceCoda[
 const mfaDaConfigurare = (e: ErroreApi): boolean =>
   e.stato === 403 && (e.corpo as { mfa_da_configurare?: boolean } | null)?.mfa_da_configurare === true
 
+/**
+ * Chiude una voce dopo l'invio, ma solo se è ancora quella inviata: se nel frattempo la pagina l'ha
+ * sostituita con una modifica più recente (altra `chiave`) resta in attesa, e parte al giro dopo.
+ */
+async function chiudiSeInvariata(voce: VoceCoda, chiudi: () => Promise<unknown>): Promise<void> {
+  await db.transaction('rw', db.coda, async () => {
+    if ((await db.coda.get(voce.id!))?.chiave === voce.chiave) await chiudi()
+  })
+}
+
 /** Esito dell'invio di una voce: `continua` = passa alla successiva, `ferma` = rete/sessione giù. */
 async function inviaVoce(voce: VoceCoda): Promise<'continua' | 'ferma'> {
   try {
@@ -179,7 +192,7 @@ async function inviaVoce(voce: VoceCoda): Promise<'continua' | 'ferma'> {
         chiave: voce.chiave,
       }) satisfies Allegato
     }
-    await db.coda.delete(voce.id!)
+    await chiudiSeInvariata(voce, () => db.coda.delete(voce.id!))
     return 'continua'
   } catch (e) {
     if (!(e instanceof ErroreApi) || transitorio(e) || e.stato === 401 || mfaDaConfigurare(e)) {
@@ -188,7 +201,8 @@ async function inviaVoce(voce: VoceCoda): Promise<'continua' | 'ferma'> {
       return 'ferma'
     }
     const stato = e.stato === 409 ? 'conflitto' : e.stato === 400 || e.stato === 422 ? 'non_valido' : 'rifiutata'
-    await db.coda.update(voce.id!, { stato, errore: e.message, tentativi: voce.tentativi + 1 })
+    const { message: errore } = e
+    await chiudiSeInvariata(voce, () => db.coda.update(voce.id!, { stato, errore, tentativi: voce.tentativi + 1 }))
     return 'continua'
   }
 }

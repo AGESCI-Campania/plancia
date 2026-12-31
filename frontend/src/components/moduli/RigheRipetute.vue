@@ -47,6 +47,10 @@ async function rimuovi(riga: R, indice: number): Promise<void> {
     if (!ok) return
   }
   righe.value = righe.value.filter((r) => r !== riga)
+  // Il pulsante premuto non c'è più: il focus va alla riga vicina o ad «Aggiungi»
+  await nextTick()
+  const rimaste = contenitore.value?.querySelectorAll<HTMLElement>('.riga-rimuovi') ?? []
+  ;(rimaste[Math.min(indice, rimaste.length - 1)] ?? contenitore.value?.querySelector<HTMLElement>('[data-aggiungi]'))?.focus()
 }
 </script>
 
@@ -76,7 +80,7 @@ async function rimuovi(riga: R, indice: number): Promise<void> {
         </button>
       </li>
     </ol>
-    <button v-if="!solaLettura" :id="idAggiungi" type="button" class="btn btn-outline theme-primary" @click="aggiungi">
+    <button v-if="!solaLettura" :id="idAggiungi" data-aggiungi type="button" class="btn btn-outline theme-primary" @click="aggiungi">
       <IconaBs nome="plus-lg" class="me-1" />{{ etichettaAggiungi }}
     </button>
   </div>

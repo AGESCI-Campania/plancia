@@ -109,7 +109,8 @@ function rispostePasso(chiave: string): { sottotitolo: string; risposte: Rispost
       { domanda: 'Chi ha fatto che cosa', elenco: i.posti_azione.map((p) => (p.chi ? `${p.chi}: ${p.cosa}` : p.cosa)) },
       { domanda: 'Specialità individuali', elenco: esiti(i.specialita) },
       { domanda: 'Brevetti di competenza', elenco: esiti(i.brevetti) },
-      { domanda: 'Video o altro materiale', link: i.link_esterno },
+      // Un link si apre solo se è un indirizzo web: gli altri testi si leggono e basta
+      { domanda: 'Video o altro materiale', ...(/^https?:\/\//i.test(i.link_esterno) ? { link: i.link_esterno } : { testo: i.link_esterno }) },
     ],
   }
 }
