@@ -1,9 +1,8 @@
 <script setup lang="ts">
 /**
- * Dettaglio del diario (`GET /diari/{id}`): intestazione con referenti e scadenze, stato
- * dei moduli 1–6 con i link alle pagine dei moduli, azioni secondo i `permessi` calcolati
- * dal backend (invio, riapertura, cambio referenti, dilazione, PDF), riquadro della
- * valutazione solo dove l'API la rende visibile, contenuto dei moduli.
+ * Dettaglio del diario per gli adulti (`GET /diari/{id}`): a che punto è e che cosa manca, azioni
+ * secondo i `permessi` del backend, valutazione solo dove l'API la rende visibile, contenuto e,
+ * per lo staff, storico.
  */
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -15,18 +14,21 @@ import StatoCaricamento from '@/components/StatoCaricamento.vue'
 import DiariCambioReferente from '@/components/diari/DiariCambioReferente.vue'
 import DiariContenutoModuli from '@/components/diari/DiariContenutoModuli.vue'
 import DiariDilazione from '@/components/diari/DiariDilazione.vue'
+import DiarioStorico from '@/components/diari/DiarioStorico.vue'
 import {
   formattaData,
   nomeReferente,
   STATI_DOPO_INVIO,
-  vociModuli,
   type DiarioDettaglio,
   type StatoDiario,
   type ValutazioneApi,
 } from '@/components/diari/diari'
 import { conferma } from '@/composables/conferma'
 import { useRichiesta } from '@/composables/richiesta'
+import { ETICHETTE_PASSO } from '@/components/ragazzi/percorso'
+import { passo, percorsoPasso } from '@/domande'
 import { useAvvisiStore } from '@/stores/avvisi'
+import { useSessioneStore } from '@/stores/sessione'
 
 const props = defineProps<{ id: number }>()
 const avvisi = useAvvisiStore()
@@ -34,7 +36,25 @@ const avvisi = useAvvisiStore()
 const richiesta = useRichiesta(() => api.get<DiarioDettaglio>(`/diari/${props.id}`))
 const diario = computed(() => richiesta.dati.value)
 const permessi = computed(() => diario.value?.permessi)
-const moduli = computed(() => (diario.value ? vociModuli(diario.value) : []))
+const sessione = useSessioneStore()
+const staff = computed(() => ['admin', 'segreteria', 'incaricato_eg'].includes(sessione.me?.ruolo.chiave ?? ''))
+/** Passi e risposte mancanti, finché il diario non è stato inviato. */
+const passi = computed(() => {
+  const d = diario.value
+  if (!d || STATI_DOPO_INVIO.has(d.stato)) return []
+  return (d.stato_moduli?.passi ?? []).map((p) => ({
+    chiave: p.chiave,
+    nome: passo(p.chiave).nome,
+    stato: p.stato,
+    to: percorsoPasso(d.id, p.chiave),
+    nota:
+      p.stato === 'iniziato' && p.mancanti.length
+        ? `Manca: ${p.mancanti.map((campo) => passo(p.chiave).domande[campo]?.testo ?? campo).join(' · ')}`
+        : p.obbligatorio
+          ? ''
+          : 'Non obbligatorio',
+  }))
+})
 
 // Valutazione: la chiede solo chi può vedere la relazione (mai il Capo Squadriglia) e solo
 // dopo l'invio; l'API decide (staff, Pattuglia GV assegnata, Capo Reparto dopo la pubblicazione).
@@ -99,22 +119,9 @@ watch(() => props.id, carica, { immediate: true })
 const inCorso = ref('')
 
 const AZIONI = {
-  'csq-invia': {
-    domanda:
-      'Inviare la parte del Capo Squadriglia? Dopo l’invio i moduli 1–5 non saranno più modificabili e il Capo Reparto potrà compilare la relazione finale.',
-    titolo: 'Invia al Capo Reparto',
-    fatto:
-      'Parte del Capo Squadriglia inviata. Il Capo Reparto può ora compilare la relazione finale.',
-  },
-  invia: {
-    domanda:
-      'Inviare il diario allo staff? Dopo l’invio il diario non sarà più modificabile e passerà alla valutazione.',
-    titolo: 'Invia il diario allo staff',
-    fatto: 'Diario inviato allo staff.',
-  },
   riapri: {
     domanda:
-      'Riaprire il diario per integrazioni? Tornerà in compilazione e il Capo Squadriglia potrà modificarlo.',
+      'Riaprire il diario? Tornerà in compilazione e il Capo Squadriglia potrà modificarlo.',
     titolo: 'Riapri per integrazioni',
     fatto: 'Diario riaperto per integrazioni.',
   },
@@ -148,6 +155,9 @@ function apriCambio(tipo: 'csq' | 'crp'): void {
   cambio.value = tipo
 }
 const dilazioneAperta = ref(false)
+const relazioneDaScrivere = computed(
+  () => diario.value?.stato === 'relazione_finale' && Boolean(permessi.value?.puo_modificare_relazione),
+)
 
 const haAzioni = computed(() => {
   const p = permessi.value
@@ -155,6 +165,7 @@ const haAzioni = computed(() => {
     p &&
     (p.puo_inviare_csq ||
       p.puo_inviare ||
+      relazioneDaScrivere.value ||
       p.puo_riaprire ||
       p.puo_cambiare_csq ||
       p.puo_cambiare_crp ||
@@ -193,7 +204,7 @@ const haAzioni = computed(() => {
           <div class="card h-100">
             <div class="card-body">
               <h2 id="titolo-info" class="visually-hidden">Informazioni</h2>
-              <dl class="row g-3 mb-0 small">
+              <dl class="row g-3 mb-0">
                 <div class="col-12 sm:col-6">
                   <dt>Capo Squadriglia</dt>
                   <dd class="mb-0">{{ nomeReferente(diario.csq) || '—' }}</dd>
@@ -249,34 +260,21 @@ const haAzioni = computed(() => {
           <div class="card h-100">
             <div class="card-body d-grid gap-3 align-content-start">
               <h2 id="titolo-azioni" class="h6 mb-1">Azioni</h2>
-              <button
-                v-if="permessi.puo_inviare_csq"
-                type="button"
+              <RouterLink
+                v-if="relazioneDaScrivere"
+                :to="`/diari/${diario.id}/relazione-finale`"
                 class="btn btn-solid theme-primary"
-                :disabled="inCorso !== ''"
-                @click="esegui('csq-invia')"
               >
-                <span
-                  v-if="inCorso === 'csq-invia'"
-                  class="spinner-border spinner-sm me-2"
-                  aria-hidden="true"
-                />
-                <IconaBs v-else nome="send" class="me-2" />Invia al Capo Reparto
-              </button>
-              <button
-                v-if="permessi.puo_inviare"
-                type="button"
-                class="btn btn-solid theme-success"
-                :disabled="inCorso !== ''"
-                @click="esegui('invia')"
+                Scrivi la relazione finale
+              </RouterLink>
+              <RouterLink
+                v-if="permessi.puo_inviare_csq || permessi.puo_inviare"
+                :to="`/diari/${diario.id}/invia`"
+                class="btn theme-primary"
+                :class="relazioneDaScrivere ? 'btn-outline' : 'btn-solid'"
               >
-                <span
-                  v-if="inCorso === 'invia'"
-                  class="spinner-border spinner-sm me-2"
-                  aria-hidden="true"
-                />
-                <IconaBs v-else nome="send-check" class="me-2" />Invia il diario allo staff
-              </button>
+                {{ permessi.puo_inviare ? 'Invia agli Incaricati regionali' : 'Invia al Capo Reparto' }}
+              </RouterLink>
               <RouterLink
                 v-if="permessi.puo_pdf"
                 :to="`/diari/${diario.id}/pdf`"
@@ -373,40 +371,21 @@ const haAzioni = computed(() => {
         </div>
       </section>
 
-      <!-- Stato dei moduli -->
-      <section class="card mb-6" aria-labelledby="titolo-moduli">
-        <div class="card-body">
-          <h2 id="titolo-moduli" class="h6 mb-4">Stato della compilazione</h2>
-          <ol class="list-unstyled row g-3 mb-0">
-            <li v-for="m in moduli" :key="m.chiave" class="col-6 md:col-4 xl:col-2">
-              <component
-                :is="m.nonDisponibile ? 'span' : RouterLink"
-                :to="m.nonDisponibile ? undefined : m.to"
-                class="plancia-diari-modulo d-flex align-items-center gap-2 p-3 rounded-5 border h-100 small"
-                :class="
-                  m.compilato
-                    ? 'plancia-diari-modulo--ok'
-                    : m.facoltativo || m.nonDisponibile
-                      ? 'fg-2 bg-1'
-                      : 'plancia-diari-modulo--manca'
-                "
-                :aria-disabled="m.nonDisponibile ? 'true' : undefined"
-              >
-                <IconaBs :nome="m.compilato ? 'check-circle-fill' : 'circle'" />
-                <span>
-                  <span class="d-block fg-2">Modulo {{ m.numero }}</span>
-                  {{ m.etichetta }}<template v-if="m.facoltativo"> (facoltativo)</template>
-                  <span class="visually-hidden"
-                    >: {{ m.compilato ? 'compilato' : 'da compilare' }}</span
-                  >
-                </span>
-              </component>
-            </li>
-          </ol>
-        </div>
+      <section v-if="passi.length" class="mb-7" aria-labelledby="titolo-passi">
+        <h2 id="titolo-passi" class="h4">A che punto è</h2>
+        <ul class="plancia-punto">
+          <li v-for="p in passi" :key="p.chiave">
+            <div>
+              <RouterLink :to="p.to" class="fw-semibold">{{ p.nome }}</RouterLink>
+              <span v-if="p.nota" class="d-block fg-2">{{ p.nota }}</span>
+            </div>
+            <span class="plancia-passi__stato" :class="`plancia-passi__stato--${p.stato}`">{{ ETICHETTE_PASSO[p.stato] }}</span>
+          </li>
+        </ul>
       </section>
 
       <DiariContenutoModuli :diario="diario" @aggiorna="carica" />
+      <DiarioStorico v-if="staff" :id="diario.id" :key="diario.id" class="mt-6" />
 
       <DiariCambioReferente
         v-model:aperta="cambioAperto"
@@ -425,18 +404,6 @@ const haAzioni = computed(() => {
 </template>
 
 <style scoped>
-.plancia-diari-modulo {
-  text-decoration: none;
-  color: inherit;
-}
-.plancia-diari-modulo--ok {
-  background: var(--bs-success-bg-subtle);
-  border-color: var(--bs-success-border) !important;
-}
-.plancia-diari-modulo--manca {
-  background: var(--bs-warning-bg-subtle);
-  border-color: var(--bs-warning-border) !important;
-}
 .plancia-diari-testo {
   white-space: pre-line;
 }

@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
+import { attendiHome } from './attendi-home'
+
 /**
  * Flussi del dominio diari: elenco con filtri nella query string, dettaglio, cambio del
  * Capo Squadriglia, viewer PDF e cambio del Capo Reparto per reparto. Richiedono dati di
@@ -23,14 +25,7 @@ async function accedi(page: Page, email: string): Promise<void> {
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password', { exact: true }).fill(password!)
   await page.getByRole('button', { name: 'Accedi', exact: true }).click()
-  const mfa = page.getByRole('heading', { name: 'Verifica in due passaggi' })
-  const home = page.getByRole('heading', { name: /Benvenuto/ })
-  await expect(mfa.or(home)).toBeVisible()
-  if (await mfa.isVisible()) {
-    await page.getByLabel('Codice').fill('000000')
-    await page.getByRole('button', { name: 'Verifica' }).click()
-    await expect(home).toBeVisible()
-  }
+  await attendiHome(page)
 }
 
 test.describe('Capo Reparto', () => {
@@ -42,33 +37,33 @@ test.describe('Capo Reparto', () => {
     await expect(page.getByRole('heading', { name: 'Diari di bordo' })).toBeVisible()
     await expect(page.getByText(/\d+ diar[io]/).first()).toBeVisible()
 
-    const filtri = page.getByRole('button', { name: /Filtri/ })
-    if (await filtri.isVisible()) await filtri.click()
+    const filtri = page.locator('summary', { hasText: 'Altri filtri' })
+    await filtri.click()
     await page.getByLabel('Tipo').selectOption('nuovo')
     await expect(page).toHaveURL(/tipo=nuovo/)
     await page.getByRole('search').getByText('In compilazione').click()
     await expect(page).toHaveURL(/stato=in_compilazione/)
     await page.getByLabel('Cerca').fill('zzzz-nessuno')
     await expect(page).toHaveURL(/q=zzzz-nessuno/)
-    await expect(page.getByText('Nessun diario corrisponde ai filtri.')).toBeVisible()
-    await page.getByRole('button', { name: 'Azzera filtri' }).click()
+    await expect(page.getByText('Nessun diario trovato con questi filtri.')).toBeVisible()
+    await page.getByRole('button', { name: 'Togli i filtri' }).click()
     await expect(page).toHaveURL(/\/diari$/)
 
     // La query string ricarica gli stessi filtri (link condivisibile)
     await page.goto('/diari?tipo=rinnovo')
-    if (await filtri.isVisible()) await filtri.click()
+    await filtri.click()
     await expect(page.getByLabel('Tipo')).toHaveValue('rinnovo')
   })
 
   test('dettaglio e cambio del Capo Squadriglia', async ({ page }) => {
     await accedi(page, crp!)
     await page.goto(`/diari/${diarioId}`)
-    await expect(page.getByRole('heading', { name: 'Stato della compilazione' })).toBeVisible()
-    await expect(page.getByRole('link', { name: /Modulo 1\s*Anagrafica/ })).toHaveAttribute(
+    await expect(page.getByRole('heading', { name: 'A che punto è' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'La squadriglia', exact: true })).toHaveAttribute(
       'href',
       `/diari/${diarioId}/anagrafica`,
     )
-    await expect(page.getByRole('heading', { name: /Modulo 6/ })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Relazione del Capo Reparto' })).toBeVisible()
     await expect(page.getByText('Valutazione', { exact: true })).toHaveCount(0)
 
     await page.getByRole('button', { name: 'Cambia Capo Squadriglia' }).click()

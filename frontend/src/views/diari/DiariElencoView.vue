@@ -9,6 +9,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import { api, type Pagina } from '@/api/http'
 import BadgeStato from '@/components/BadgeStato.vue'
+import PulsantiFase from '@/components/edizioni/PulsantiFase.vue'
 import IconaBs from '@/components/IconaBs.vue'
 import PaginazioneElenco from '@/components/PaginazioneElenco.vue'
 import StatoCaricamento from '@/components/StatoCaricamento.vue'
@@ -27,6 +28,7 @@ import {
   type FiltriDiari,
   type FiltriDisponibili,
 } from '@/components/diari/diari'
+import { faseDegliStati } from '@/composables/fasi'
 import { useRichiesta } from '@/composables/richiesta'
 import { useSessioneStore } from '@/stores/sessione'
 
@@ -134,54 +136,25 @@ function apri(d: DiarioRiga): void {
   void router.push(`/diari/${d.id}`)
 }
 
-const mostraFiltri = ref(false)
 const numeroFiltri = computed(() => {
   const f = filtri.value
   return (
-    [f.edizione, f.zona, f.gruppo, f.reparto, f.tipo, f.specialita, f.q.trim()].filter(Boolean)
-      .length + f.stati.length
+    [f.edizione, f.zona, f.gruppo, f.reparto, f.tipo, f.specialita].filter(Boolean).length +
+    (faseDegliStati(f.stati) ? 0 : f.stati.length)
   )
 })
 </script>
 
 <template>
-  <div class="d-flex flex-wrap align-items-center gap-3 mb-6">
-    <h1 class="h3 mb-0">{{ titolo }}</h1>
-    <button
-      type="button"
-      class="btn btn-outline btn-sm theme-secondary ms-auto lg:d-none"
-      :aria-expanded="mostraFiltri"
-      aria-controls="diari-filtri"
-      @click="mostraFiltri = !mostraFiltri"
-    >
-      <IconaBs nome="funnel" class="me-2" />Filtri<span
-        v-if="numeroFiltri"
-        class="badge theme-primary ms-2"
-        >{{ numeroFiltri }}</span
-      >
-    </button>
-  </div>
+  <h1 class="mb-5">{{ titolo }}</h1>
 
-  <!-- Filtri: sempre visibili da lg, a scomparsa sotto -->
-  <section
-    id="diari-filtri"
-    class="card mb-6"
-    :class="{ 'd-none lg:d-block': !mostraFiltri }"
-    aria-label="Filtri dei diari"
-  >
-    <div class="card-body">
-      <form class="row g-5 align-items-end" role="search" @submit.prevent>
-        <div class="col-12 md:col-6 xl:col-4">
-          <label for="diari-q" class="form-label">Cerca</label>
-          <input
-            id="diari-q"
-            v-model="ricerca"
-            type="search"
-            class="form-control"
-            placeholder="Squadriglia, Capo Squadriglia o Capo Reparto…"
-            autocomplete="off"
-          />
-        </div>
+  <form class="mb-5" role="search" aria-label="Filtri dei diari" @submit.prevent>
+    <PulsantiFase :model-value="filtri.stati" @update:model-value="aggiorna({ stati: $event })" />
+    <label for="diari-q" class="form-label fw-semibold">Cerca squadriglia o capo</label>
+    <input id="diari-q" v-model="ricerca" type="search" class="form-control" autocomplete="off" />
+    <details class="plancia-spunti">
+      <summary>Altri filtri<template v-if="numeroFiltri"> ({{ numeroFiltri }})</template></summary>
+      <div class="row g-4 mt-0">
         <div class="col-6 md:col-3 xl:col-2">
           <label for="diari-edizione" class="form-label">Edizione</label>
           <select
@@ -323,26 +296,23 @@ const numeroFiltri = computed(() => {
             </label>
           </div>
         </fieldset>
-        <div v-if="filtriAttivi(filtri)" class="col-12">
-          <button type="button" class="btn btn-text btn-sm theme-secondary" @click="azzera">
-            <IconaBs nome="x-circle" class="me-2" />Azzera filtri
-          </button>
-        </div>
-      </form>
-    </div>
-  </section>
+      </div>
+    </details>
+  </form>
+
+  <button v-if="filtriAttivi(filtri)" type="button" class="btn btn-text theme-primary mb-3" @click="azzera">Togli i filtri</button>
 
   <StatoCaricamento
     :in-corso="elenco.inCorso.value && !elenco.dati.value"
     :errore="elenco.errore.value"
     :vuoto="elenco.dati.value?.count === 0"
     :messaggio-vuoto="
-      filtriAttivi(filtri) ? 'Nessun diario corrisponde ai filtri.' : 'Nessun diario disponibile.'
+      filtriAttivi(filtri) ? 'Nessun diario trovato con questi filtri.' : 'Nessun diario disponibile.'
     "
     @riprova="elenco.esegui"
   >
     <template v-if="elenco.dati.value">
-      <p class="small fg-2 mb-3" role="status" aria-live="polite">
+      <p class="mb-3" role="status">
         {{ elenco.dati.value.count }} {{ elenco.dati.value.count === 1 ? 'diario' : 'diari' }}
         <span
           v-if="elenco.inCorso.value"
@@ -420,10 +390,9 @@ const numeroFiltri = computed(() => {
                     v-if="d.puo_pdf"
                     :to="`/diari/${d.id}/pdf`"
                     class="btn btn-outline btn-sm theme-secondary"
-                    :title="`PDF di ${d.squadriglia}`"
                     @click.stop
                   >
-                    <IconaBs nome="file-earmark-pdf" :etichetta="`PDF di ${d.squadriglia}`" />
+                    PDF<span class="visually-hidden"> di {{ d.squadriglia }}</span>
                   </RouterLink>
                 </td>
               </tr>

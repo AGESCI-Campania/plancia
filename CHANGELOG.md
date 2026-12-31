@@ -19,6 +19,12 @@ indicate qui.
   cosa da fare; il diario sono cinque passi con domande semplici, suggerimenti e «Avanti». Prima
   dell'invio Plancia elenca le risposte che mancano e porta a ciascuna. Sul telefono il menu è in
   basso: Home, Diario, Foto, Aiuto.
+- **Home degli adulti**: comincia da «Da fare», con un pulsante per ogni cosa. I diari si filtrano
+  per fase (in mano ai reparti, in valutazione, valutati) e con la ricerca; gli altri filtri sono
+  richiusi.
+- **Valutazione**: diario ed esito sono nella stessa pagina e, deciso un esito, si passa al diario
+  successivo. Prima di pubblicare gli esiti si controlla l'elenco: si pubblica solo ciò che si vede.
+- **Pagina del diario**: per ogni passo elenca le risposte che mancano; lo staff legge lo storico.
 - **Aiuto e lettura facilitata**: nuova pagina Aiuto con le domande frequenti e l'opzione «Testo più
   grande e spaziato», disponibile per tutti anche nel profilo. L'helpdesk ora si chiama «Messaggi».
 - **Foto**: ogni foto può avere una breve descrizione, riportata anche nel PDF.

@@ -1,12 +1,11 @@
 <script setup lang="ts">
 /**
- * Valutazione di un diario (`/diari/{id}/valutazione`): stato ed esito, assegnazione alla
- * Pattuglia GV, valutazione diretta, proposta, conferma/rigetto della proposta, modifica e
- * pubblicazione. Cosa mostrare lo decidono le `azioni` dell'API; mai al Capo Squadriglia
- * (l'API risponde 403 e la pagina mostra solo il messaggio).
+ * Valutazione di un diario (`/diari/{id}/valutazione`): il diario da leggere e accanto l'esito.
+ * Deciso l'esito si passa al diario successivo da leggere. Che cosa si può fare lo dicono le
+ * `azioni` dell'API; mai al Capo Squadriglia (403: la pagina mostra solo il messaggio).
  */
 import { computed, onMounted, ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 
 import { api, ErroreApi } from '@/api/http'
 import type {
@@ -16,22 +15,19 @@ import type {
   Valutazione,
 } from '@/api/tipi-edizioni'
 import BadgeStato from '@/components/BadgeStato.vue'
+import DiariContenutoModuli from '@/components/diari/DiariContenutoModuli.vue'
 import IconaBs from '@/components/IconaBs.vue'
 import StatoCaricamento from '@/components/StatoCaricamento.vue'
 import ValutazioniFormEsito from '@/components/valutazioni/ValutazioniFormEsito.vue'
 import ValutazioniSelettorePgv from '@/components/valutazioni/ValutazioniSelettorePgv.vue'
 import { conferma } from '@/composables/conferma'
-import {
-  coloreEsito,
-  ESITI,
-  ESITI_PROPOSTA,
-  formatoDataOra,
-  messaggioAccessoValutazione,
-} from '@/composables/edizioni'
+import { diariDaLeggere, leggiDaFare, type DiarioDaFare } from '@/composables/daFare'
+import { ESITI, ESITI_PROPOSTA, formatoDataOra, messaggioAccessoValutazione } from '@/composables/edizioni'
 import { useAvvisiStore } from '@/stores/avvisi'
 
 const props = defineProps<{ id: number }>()
 const avvisi = useAvvisiStore()
+const router = useRouter()
 
 const diario = ref<DiarioDettaglio | null>(null)
 const valutazione = ref<Valutazione | null>(null)
@@ -44,7 +40,12 @@ const occupato = ref('')
 const azioni = computed<AzioniValutazione | null>(
   () => valutazione.value?.azioni ?? azioniSenzaValutazione.value,
 )
-const nessunaAzione = computed(() => !azioni.value || !Object.values(azioni.value).some(Boolean))
+/** Diari ancora da leggere, nell'ordine della Home. */
+const coda = ref<DiarioDaFare[]>([])
+const posizione = computed(() => coda.value.findIndex((d) => d.id === props.id))
+const leggiCoda = async () => {
+  coda.value = diariDaLeggere(await leggiDaFare().catch(() => []))
+}
 const inRevisione = computed(() => valutazione.value?.stato === 'in_revisione')
 
 async function carica(): Promise<void> {
@@ -69,16 +70,34 @@ async function carica(): Promise<void> {
     inCorso.value = false
   }
 }
-onMounted(carica)
-watch(() => props.id, carica)
+onMounted(() => {
+  void carica()
+  void leggiCoda()
+})
+watch(
+  () => props.id,
+  () => {
+    diario.value = null
+    pgv.value = null
+    void carica()
+  },
+)
+
+/** Deciso l'esito: avanti con il prossimo diario, o alla Home se erano finiti. */
+async function prosegui(fatto: string): Promise<void> {
+  await leggiCoda()
+  const prossimo = coda.value.find((d) => d.id !== props.id)
+  avvisi.mostra(`${diario.value?.squadriglia ?? 'Diario'}: ${fatto}.${prossimo ? ` Ecco il prossimo: ${prossimo.squadriglia}.` : ''}`)
+  await router.push(prossimo ? `/diari/${prossimo.id}/valutazione` : '/')
+}
 
 /** Esegue un'azione che restituisce la valutazione aggiornata. */
-async function esegui(nome: string, percorso: string, corpo: unknown, messaggio: string): Promise<boolean> {
+async function esegui(nome: string, percorso: string, corpo: unknown, messaggio = ''): Promise<boolean> {
   occupato.value = nome
   try {
     valutazione.value = await api.post<Valutazione>(`/diari/${props.id}/valutazione/${percorso}`, corpo)
     azioniSenzaValutazione.value = null
-    avvisi.mostra(messaggio)
+    if (messaggio) avvisi.mostra(messaggio)
     return true
   } catch (e) {
     avvisi.mostra(e instanceof Error ? e.message : 'Operazione non riuscita.', 'danger')
@@ -88,25 +107,44 @@ async function esegui(nome: string, percorso: string, corpo: unknown, messaggio:
   }
 }
 
-const valuta = (d: { esito: string; note: string }) => esegui('valuta', 'valuta', d, 'Valutazione registrata.')
-const proponi = (d: { esito: string; note: string }) =>
-  esegui('proposta', 'proposta', d, "Proposta registrata. In attesa di conferma dall'Incaricato.")
-const modifica = (d: { esito: string; note: string }) => esegui('modifica', 'modifica', d, 'Valutazione aggiornata.')
+type Scelta = { esito: string; note: string }
+const etichetta = (esito: string) => ESITI.find((e) => e.valore === esito)?.etichetta.toLowerCase() ?? esito
 
-const noteConferma = ref('')
-async function confermaProposta(): Promise<void> {
-  if (await esegui('conferma', 'conferma', { note: noteConferma.value.trim() }, 'Proposta confermata.')) {
-    noteConferma.value = ''
-  }
+/** Che cosa può decidere chi legge: una sola domanda alla volta. */
+const modo = computed(() => {
+  const a = azioni.value
+  if (a?.puo_proporre) return 'proposta'
+  if (a?.puo_confermare || a?.puo_valutare_direttamente) return 'valutazione'
+  return a?.puo_modificare ? 'modifica' : null
+})
+
+async function decidi(d: Scelta): Promise<void> {
+  // Stesso esito della proposta: è una conferma, resta il nome di chi l'ha proposta
+  const comeProposto = azioni.value?.puo_confermare && d.esito === valutazione.value?.proposta_esito
+  const ok = comeProposto
+    ? await esegui('esito', 'conferma', { note: d.note })
+    : await esegui('esito', 'valuta', d)
+  if (ok) await prosegui(etichetta(d.esito))
+}
+async function proponi(d: Scelta): Promise<void> {
+  if (await esegui('esito', 'proposta', d)) await prosegui(`proposta inviata (${etichetta(d.esito)})`)
+}
+const modifica = (d: Scelta) => esegui('esito', 'modifica', d, 'Esito aggiornato.')
+
+/** Sul telefono il pannello sta sotto il diario. */
+function vaiAllaValutazione(): void {
+  const titolo = document.getElementById('titolo-valutazione')
+  titolo?.scrollIntoView({ block: 'start' })
+  titolo?.focus({ preventScroll: true })
 }
 
 async function rigettaProposta(): Promise<void> {
-  const ok = await conferma('La proposta della Pattuglia GV viene scartata e il diario torna in valutazione.', {
-    titolo: 'Rigettare la proposta?',
-    testoConferma: 'Rigetta',
+  const ok = await conferma('La proposta viene scartata e la Pattuglia GV può farne un’altra.', {
+    titolo: 'Rimandare alla Pattuglia GV?',
+    testoConferma: 'Rimanda',
     pericolosa: true,
   })
-  if (ok) await esegui('rigetta', 'rigetta', undefined, 'Proposta rigettata. Il diario torna in valutazione.')
+  if (ok && (await esegui('rigetta', 'rigetta', undefined))) await prosegui('rimandato alla Pattuglia GV')
 }
 
 const pgv = ref<SocioAutocomplete | null>(null)
@@ -139,184 +177,139 @@ async function pubblica(): Promise<void> {
 </script>
 
 <template>
-  <div class="d-flex flex-wrap align-items-center gap-3 mb-6">
-    <RouterLink :to="`/diari/${id}`" class="btn btn-outline btn-sm theme-secondary">
-      <IconaBs nome="arrow-left" class="me-1" />Diario
-    </RouterLink>
-    <h1 class="h4 mb-0">
-      Valutazione<template v-if="diario">: {{ diario.squadriglia }}
-        <small class="fg-2 fw-normal">({{ diario.reparto }} · {{ diario.edizione_anno }})</small></template>
-    </h1>
-  </div>
+  <RouterLink to="/" class="plancia-indietro"><IconaBs nome="arrow-left" class="me-2" />Torna alle cose da fare</RouterLink>
+  <header v-if="diario" class="mb-6">
+    <h1 class="mb-1">{{ diario.squadriglia }}</h1>
+    <p class="fg-2 mb-0">
+      {{ [diario.reparto, diario.zona, diario.anagrafica?.specialita, diario.tipo_display].filter(Boolean).join(' · ') }}
+      <template v-if="posizione >= 0 && modo"> · {{ posizione + 1 }} di {{ coda.length }} da leggere</template>
+    </p>
+    <button type="button" class="btn btn-solid theme-primary mt-3 lg:d-none" @click="vaiAllaValutazione">Vai alla valutazione</button>
+  </header>
+  <h1 v-else>Valutazione</h1>
 
-  <StatoCaricamento :in-corso="inCorso" :errore="errore" @riprova="carica">
-    <div class="row g-6">
-      <div class="col-12 md:col-6">
-        <section class="card" aria-labelledby="titolo-stato-valutazione">
-          <div class="card-header"><h2 id="titolo-stato-valutazione" class="h6 mb-0">Stato valutazione</h2></div>
-          <div class="card-body">
-            <dl class="row mb-0">
-              <dt class="col-5">Stato diario</dt>
-              <dd class="col-7">
-                <BadgeStato
-                  v-if="diario || valutazione?.diario_stato"
-                  :stato="diario?.stato ?? valutazione?.diario_stato ?? ''"
-                  :etichetta="diario?.stato_display"
-                />
-                <template v-else>—</template>
-              </dd>
-              <dt class="col-5">Esito</dt>
-              <dd class="col-7">
-                <span v-if="valutazione?.esito" class="badge" :class="`theme-${coloreEsito(valutazione.esito)}`">
-                  {{ valutazione.esito_display }}
-                </span>
-                <template v-else>—</template>
-              </dd>
-              <dt class="col-5">Stato valutazione</dt>
-              <dd class="col-7">{{ valutazione?.stato_display ?? 'Non ancora valutato' }}</dd>
-              <template v-if="valutazione?.proposta_esito">
-                <dt class="col-5">Proposta Pattuglia GV</dt>
-                <dd class="col-7">{{ valutazione.proposta_esito_display }}</dd>
-              </template>
-              <template v-if="valutazione?.note">
-                <dt class="col-5">Note</dt>
-                <dd class="col-7 plancia-note">{{ valutazione.note }}</dd>
-              </template>
-              <template v-if="valutazione?.valutatore">
-                <dt class="col-5">Valutato da</dt>
-                <dd class="col-7">{{ valutazione.valutatore }}</dd>
-              </template>
-              <template v-if="valutazione?.confermata_da">
-                <dt class="col-5">Confermato da</dt>
-                <dd class="col-7">{{ valutazione.confermata_da }}</dd>
-              </template>
-              <template v-if="valutazione?.aggiornata_at">
-                <dt class="col-5">Ultima modifica</dt>
-                <dd class="col-7">{{ formatoDataOra(valutazione.aggiornata_at) }}</dd>
-              </template>
-              <dt class="col-5">Pubblicato</dt>
-              <dd class="col-7 mb-0">
-                <span v-if="valutazione?.pubblicata" class="badge theme-success">Sì</span>
-                <template v-else>No</template>
-              </dd>
-            </dl>
-          </div>
-        </section>
+  <StatoCaricamento :in-corso="inCorso && !diario" :errore="errore" @riprova="carica">
+    <div class="plancia-affiancati">
+      <div v-if="diario" class="min-w-0">
+        <DiariContenutoModuli :diario="diario" lettura />
       </div>
 
-      <div class="col-12 md:col-6">
-        <!-- Proposta della Pattuglia GV in revisione: serve la conferma dell'Incaricato -->
-        <section v-if="azioni?.puo_confermare" class="card card-subtle theme-warning mb-5" aria-labelledby="titolo-proposta">
-          <div class="card-header">
-            <h2 id="titolo-proposta" class="h6 mb-0">Proposta della Pattuglia GV in attesa di conferma</h2>
-          </div>
-          <div class="card-body">
-            <p>Proposta: <strong>{{ valutazione?.proposta_esito_display }}</strong></p>
-            <div class="mb-4">
-              <label for="note-conferma" class="form-label">Note (facoltative)</label>
-              <textarea id="note-conferma" v-model="noteConferma" class="form-control" rows="2" />
-            </div>
-            <div class="d-flex flex-wrap gap-2 mb-4">
-              <button type="button" class="btn btn-solid btn-sm theme-success" :disabled="!!occupato" @click="confermaProposta">
-                Conferma proposta
-              </button>
-              <button v-if="azioni.puo_rigettare" type="button" class="btn btn-outline btn-sm theme-danger" :disabled="!!occupato" @click="rigettaProposta">
-                Rigetta proposta
-              </button>
-            </div>
-            <details v-if="azioni.puo_valutare_direttamente">
-              <summary class="small fg-2">Ignora la proposta e valuta direttamente</summary>
-              <div class="mt-4">
-                <ValutazioniFormEsito :esiti="ESITI" testo-invio="Valuta direttamente" tema="secondary" :in-corso="occupato === 'valuta'" @invia="valuta" />
-              </div>
-            </details>
-          </div>
-        </section>
+      <section class="plancia-pannello" aria-labelledby="titolo-valutazione">
+        <h2 id="titolo-valutazione" class="h4" tabindex="-1">Valutazione</h2>
 
-        <section v-else-if="azioni?.puo_valutare_direttamente" class="card mb-5" aria-labelledby="titolo-valuta">
-          <div class="card-header"><h2 id="titolo-valuta" class="h6 mb-0">Valuta direttamente</h2></div>
-          <div class="card-body">
-            <ValutazioniFormEsito :esiti="ESITI" testo-invio="Conferma valutazione" :in-corso="occupato === 'valuta'" @invia="valuta" />
-          </div>
-        </section>
+        <p v-if="valutazione?.pubblicata" class="alert theme-success" role="status">Esito pubblicato: non si può più cambiare.</p>
+        <dl v-if="valutazione?.esito" class="plancia-dati">
+          <dt>Esito</dt>
+          <dd>{{ valutazione.esito_display }}</dd>
+        </dl>
 
-        <section v-else-if="azioni?.puo_modificare" class="card mb-5" aria-labelledby="titolo-modifica">
-          <div class="card-header"><h2 id="titolo-modifica" class="h6 mb-0">Modifica esito</h2></div>
-          <div class="card-body">
-            <p class="small fg-2">L'esito si può cambiare fino alla pubblicazione.</p>
-            <ValutazioniFormEsito
-              :esiti="ESITI"
-              testo-invio="Aggiorna valutazione"
-              :esito-iniziale="valutazione?.esito"
-              :note-iniziali="valutazione?.note"
-              :in-corso="occupato === 'modifica'"
-              @invia="modifica"
-            />
-          </div>
-        </section>
+        <div v-if="inRevisione && valutazione?.proposta_esito" class="plancia-riquadro mt-0">
+          <p class="mb-0">
+            <strong>{{ modo === 'proposta' ? 'La tua proposta' : 'La Pattuglia GV propone' }}: {{ valutazione.proposta_esito_display }}</strong>
+          </p>
+          <p v-if="valutazione.note" class="mt-2 mb-0 plancia-a-capo">{{ valutazione.note }}</p>
+          <p v-if="modo === 'proposta'" class="mt-2 mb-0">È in attesa di un Incaricato EG. Puoi ancora cambiarla.</p>
+        </div>
 
-        <section v-if="azioni?.puo_proporre" class="card mb-5" aria-labelledby="titolo-proponi">
-          <div class="card-header"><h2 id="titolo-proponi" class="h6 mb-0">Proponi valutazione</h2></div>
-          <div class="card-body">
-            <p v-if="inRevisione" class="alert theme-info small" role="status">
-              La tua proposta ({{ valutazione?.proposta_esito_display }}) è in attesa di conferma da
-              parte di un Incaricato EG. Puoi ancora cambiarla.
-            </p>
-            <ValutazioniFormEsito
-              :esiti="ESITI_PROPOSTA"
-              testo-invio="Proponi"
-              :esito-iniziale="valutazione?.proposta_esito"
-              :in-corso="occupato === 'proposta'"
-              @invia="proponi"
-            />
-          </div>
-        </section>
+        <template v-if="modo === 'proposta'">
+          <ValutazioniFormEsito
+            :key="id"
+            domanda="Che esito proponi?"
+            :esiti="ESITI_PROPOSTA"
+            testo-invio="Invia la proposta"
+            :esito-iniziale="valutazione?.proposta_esito"
+            :in-corso="occupato === 'esito'"
+            @invia="proponi"
+          />
+          <p class="form-text">Un Incaricato EG leggerà la proposta e deciderà.</p>
+        </template>
+        <template v-else-if="modo === 'valutazione'">
+          <ValutazioniFormEsito
+            :key="id"
+            :domanda="azioni?.puo_confermare ? 'Sei d’accordo?' : 'Qual è l’esito?'"
+            :esiti="ESITI"
+            testo-invio="Conferma l’esito"
+            :esito-iniziale="azioni?.puo_confermare ? valutazione?.proposta_esito : ''"
+            :proposto="azioni?.puo_confermare ? valutazione?.proposta_esito : null"
+            :in-corso="occupato === 'esito'"
+            @invia="decidi"
+          />
+          <button
+            v-if="azioni?.puo_rigettare"
+            type="button"
+            class="btn btn-outline theme-primary plancia-btn-largo mt-3"
+            :disabled="!!occupato"
+            @click="rigettaProposta"
+          >
+            Rimanda alla Pattuglia GV
+          </button>
+          <p class="form-text">Puoi cambiare l’esito finché non viene pubblicato.</p>
+        </template>
+        <template v-else-if="modo === 'modifica'">
+          <ValutazioniFormEsito
+            :key="id"
+            domanda="Cambia l’esito"
+            :esiti="ESITI"
+            testo-invio="Salva il nuovo esito"
+            :esito-iniziale="valutazione?.esito"
+            :note-iniziali="valutazione?.note"
+            :in-corso="occupato === 'esito'"
+            @invia="modifica"
+          />
+          <p class="form-text">Puoi cambiare l’esito finché non viene pubblicato.</p>
+        </template>
+        <template v-else>
+          <p v-if="valutazione?.note" class="plancia-a-capo">{{ valutazione.note }}</p>
+          <p v-if="!valutazione" class="fg-2">Il diario non è ancora stato valutato.</p>
+        </template>
 
         <button
           v-if="azioni?.puo_pubblicare"
           type="button"
-          class="btn btn-solid theme-success w-100 mb-5"
+          class="btn btn-outline theme-primary plancia-btn-largo mt-3"
           :disabled="!!occupato"
           @click="pubblica"
         >
-          <IconaBs nome="megaphone" class="me-1" />Pubblica esito
+          Pubblica questo esito
         </button>
 
-        <p v-if="nessunaAzione && !valutazione" class="fg-2">Il diario non è ancora stato valutato.</p>
-        <p v-else-if="valutazione?.pubblicata" class="alert theme-success" role="status">
-          <IconaBs nome="check-circle" class="me-1" />Esito pubblicato.
-        </p>
-      </div>
-
-      <div v-if="azioni?.puo_assegnare_pgv" class="col-12">
-        <section class="card" aria-labelledby="titolo-assegnazioni">
-          <div class="card-header"><h2 id="titolo-assegnazioni" class="h6 mb-0">Assegnazioni Pattuglia GV</h2></div>
-          <div class="card-body">
-            <ul v-if="valutazione?.assegnazioni.length" class="list-unstyled d-flex flex-wrap gap-2 mb-4">
-              <li v-for="a in valutazione.assegnazioni" :key="a.pgv_pk">
-                <span class="badge theme-secondary" :title="a.pgv_email">{{ a.pgv_nome }}</span>
-              </li>
+        <details v-if="azioni?.puo_assegnare_pgv" class="plancia-spunti mt-4" :open="!!valutazione?.assegnazioni.length">
+          <summary>Pattuglia GV</summary>
+          <template v-if="valutazione?.assegnazioni.length">
+            <p class="mb-1">Assegnato a:</p>
+            <ul>
+              <li v-for="a in valutazione.assegnazioni" :key="a.pgv_pk">{{ a.pgv_nome }}</li>
             </ul>
-            <p v-else class="fst-italic fg-2">Nessun membro assegnato.</p>
-            <form class="d-flex flex-wrap gap-2 align-items-start" @submit.prevent="assegna">
-              <div class="flex-grow-1 plancia-selettore-pgv">
-                <ValutazioniSelettorePgv ref="selettore" v-model="pgv" />
-              </div>
-              <button type="submit" class="btn btn-outline theme-primary" :disabled="!pgv || occupato === 'assegna'">Assegna</button>
-            </form>
-          </div>
-        </section>
-      </div>
+          </template>
+          <p v-else>Nessuno della Pattuglia GV sta leggendo questo diario.</p>
+          <form class="d-grid gap-3" @submit.prevent="assegna">
+            <ValutazioniSelettorePgv ref="selettore" v-model="pgv" />
+            <button type="submit" class="btn btn-outline theme-primary" :disabled="!pgv || occupato === 'assegna'">Assegna</button>
+          </form>
+        </details>
+
+        <details v-if="valutazione?.valutatore || valutazione?.confermata_da" class="plancia-spunti mt-3">
+          <summary>Chi ha deciso e quando</summary>
+          <dl class="plancia-dati">
+            <template v-if="valutazione.valutatore">
+              <dt>Valutato da</dt>
+              <dd>{{ valutazione.valutatore }}</dd>
+            </template>
+            <template v-if="valutazione.confermata_da">
+              <dt>Confermato da</dt>
+              <dd>{{ valutazione.confermata_da }}</dd>
+            </template>
+            <template v-if="valutazione.aggiornata_at">
+              <dt>Ultima modifica</dt>
+              <dd>{{ formatoDataOra(valutazione.aggiornata_at) }}</dd>
+            </template>
+          </dl>
+        </details>
+        <p v-if="diario" class="mt-4 mb-0">
+          <BadgeStato :stato="diario.stato" :etichetta="diario.stato_display" class="me-3" />
+          <RouterLink :to="`/diari/${id}`">Pagina del diario</RouterLink>
+        </p>
+      </section>
     </div>
   </StatoCaricamento>
 </template>
-
-<style scoped>
-.plancia-note {
-  white-space: pre-line;
-}
-.plancia-selettore-pgv {
-  min-width: min(100%, 17rem);
-  max-width: 28rem;
-}
-</style>

@@ -12,7 +12,7 @@ test('modulo compilato offline: resta sul dispositivo e parte alla riconnessione
   await page.getByLabel('Email').fill(email!)
   await page.getByLabel('Password', { exact: true }).fill(password!)
   await page.getByRole('button', { name: 'Accedi', exact: true }).click()
-  await expect(page.getByRole('heading', { name: /Benvenuto|Ciao|Diario inviato|L’esito/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /Ciao|Diario inviato|L’esito/ })).toBeVisible()
 
   await page.goto(`/diari/${diario}/presentazione`)
   const campo = page.getByLabel('Che cosa sapete fare bene?')

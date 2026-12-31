@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
+import { attendiHome } from './attendi-home'
+
 /**
  * Impostazioni, pagine statiche e aggiornamenti del server. I flussi da Admin richiedono un
  * utente Admin di prova (PLANCIA_E2E_ADMIN_EMAIL / PLANCIA_E2E_ADMIN_PASSWORD) e, per
@@ -15,7 +17,7 @@ async function accedi(page: Page): Promise<void> {
   await page.getByLabel('Email').fill(email!)
   await page.getByLabel('Password', { exact: true }).fill(password!)
   await page.getByRole('button', { name: 'Accedi', exact: true }).click()
-  await expect(page.getByRole('heading', { name: /Benvenuto/ })).toBeVisible()
+  await attendiHome(page)
 }
 
 async function schermata(page: Page, nome: string): Promise<void> {

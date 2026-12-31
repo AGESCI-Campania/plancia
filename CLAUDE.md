@@ -182,6 +182,11 @@ PLANCIA_DEMO_PASSWORD=… npm run manuale:schermate [-- gruppo…]   # screensho
   `id` `campo-<nome>`: `/diari/:id/…#campo-<nome>` porta alla domanda (usato da `/diari/:id/invia`).
   Il Capo Squadriglia ha quattro voci di menu (`vociSquadriglia`), sul telefono in `BarraInferiore`.
   Con lui si parla in modo semplice: niente «modulo», «ticket», «anagrafica», «autosave».
+- **Adulti**: `composables/daFare.ts` traduce `GET /diari/da-fare` in righe della Home e dà la coda
+  dei diari da leggere (la valutazione passa al successivo); le tre fasi stanno in
+  `composables/fasi.ts`. `DiariContenutoModuli` mostra le risposte sotto le domande di `domande.ts`
+  (`lettura` = senza modifica, nella valutazione). Esiti: `/edizioni/:id/esiti`, che pubblica con
+  `POST /edizioni/{id}/esiti-da-pubblicare` solo gli esiti mostrati e rimasti uguali.
 - Componenti: icone `IconaBs` (sprite di bootstrap-icons), mai `<i class="bi">`.
 - **Sidebar**: sezioni con titolo (e icona, `SezioneMenu.icona` in `layouts/menu.ts`) chiuse di default, una sola aperta alla volta (resta aperta
   quella della pagina corrente; da compressa si vedono tutte le icone): `sezioneAperta` in

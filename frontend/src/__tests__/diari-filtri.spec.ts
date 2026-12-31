@@ -10,8 +10,6 @@ import {
   prossimoOrdinamento,
   queryDaFiltri,
   versoOrdinamento,
-  vociModuli,
-  type DiarioDettaglio,
 } from '@/components/diari/diari'
 
 describe('filtri dell’elenco diari', () => {
@@ -111,58 +109,5 @@ describe('presentazione', () => {
     expect(formattaData(null)).toBe('')
     expect(nomeReferente({ id: 1, nome: 'Mario', cognome: 'Rossi' })).toBe('Rossi Mario')
     expect(nomeReferente(null)).toBe('')
-  })
-})
-
-function dettaglio(
-  stato: string,
-  moduli: Partial<NonNullable<DiarioDettaglio['stato_moduli']>>,
-): DiarioDettaglio {
-  return {
-    id: 5,
-    stato,
-    stato_moduli: {
-      anagrafica: true,
-      presentazione: false,
-      impresa_1: true,
-      impresa_2: false,
-      missione: false,
-      impresa_2_obbligatoria: true,
-      missione_obbligatoria: true,
-      moduli_csq_completi: false,
-      relazione_finale: null,
-      versioni: {},
-      ...moduli,
-    },
-  } as unknown as DiarioDettaglio
-}
-
-describe('vociModuli', () => {
-  it('senza relazione visibile (Capo Squadriglia) mostra solo i moduli 1–5', () => {
-    const voci = vociModuli(dettaglio('in_compilazione', {}))
-    expect(voci.map((v) => v.numero)).toEqual([1, 2, 3, 4, 5])
-    expect(voci.map((v) => v.compilato)).toEqual([true, false, true, false, false])
-    expect(voci[2]!.to).toBe('/diari/5/imprese/1')
-  })
-
-  it('rinnovo: 2ª impresa e missione facoltative', () => {
-    const voci = vociModuli(
-      dettaglio('in_compilazione', { impresa_2_obbligatoria: false, missione_obbligatoria: false }),
-    )
-    expect(voci.filter((v) => v.facoltativo).map((v) => v.chiave)).toEqual([
-      'impresa_2',
-      'missione',
-    ])
-  })
-
-  it('relazione finale: non disponibile prima dell’invio del Capo Squadriglia', () => {
-    const prima = vociModuli(dettaglio('in_compilazione', { relazione_finale: false }))
-    expect(prima[5]).toMatchObject({
-      numero: 6,
-      nonDisponibile: true,
-      to: '/diari/5/relazione-finale',
-    })
-    const dopo = vociModuli(dettaglio('relazione_finale', { relazione_finale: false }))
-    expect(dopo[5]!.nonDisponibile).toBe(false)
   })
 })

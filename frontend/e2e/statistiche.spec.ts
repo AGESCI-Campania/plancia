@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
+import { attendiHome } from './attendi-home'
+
 /**
  * Dashboard statistiche (utente di staff). Richiede lo stack di sviluppo e
  * PLANCIA_E2E_STAFF_EMAIL / PLANCIA_E2E_STAFF_PASSWORD (Admin, Segreteria o Incaricato EG),
@@ -14,7 +16,7 @@ async function accedi(page: Page): Promise<void> {
   await page.getByLabel('Email').fill(email!)
   await page.getByLabel('Password', { exact: true }).fill(password!)
   await page.getByRole('button', { name: 'Accedi', exact: true }).click()
-  await expect(page.getByRole('heading', { name: /Benvenuto/ })).toBeVisible()
+  await attendiHome(page)
 }
 
 test.describe('statistiche', () => {

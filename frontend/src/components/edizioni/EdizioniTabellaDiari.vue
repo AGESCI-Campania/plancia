@@ -1,8 +1,7 @@
 <script setup lang="ts">
 /**
- * Diari dell'edizione visibili all'utente (`GET /diari?edizione_id=`), con i filtri della
- * pagina Django (ricerca referenti, zona, gruppo, specialità, stato, tipo, righe per
- * pagina), ordinamento per colonna e paginazione lato server.
+ * Diari dell'edizione visibili all'utente (`GET /diari?edizione_id=`): ricerca sempre in vista,
+ * altri filtri richiusi, ordinamento e paginazione lato server. Sul telefono una scheda per diario.
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -13,14 +12,21 @@ import BadgeStato from '@/components/BadgeStato.vue'
 import IconaBs from '@/components/IconaBs.vue'
 import PaginazioneElenco from '@/components/PaginazioneElenco.vue'
 import StatoCaricamento from '@/components/StatoCaricamento.vue'
+import { STATI_DOPO_INVIO } from '@/components/diari/diari'
 import { direzioneOrdinamento, ordinamentoSuccessivo } from '@/composables/edizioni'
+import { FASI } from '@/composables/fasi'
 import { scaricaESalva } from '@/composables/file'
 import { useRichiesta } from '@/composables/richiesta'
 import { useAvvisiStore } from '@/stores/avvisi'
 
 const props = defineProps<{ edizioneId: number; mostraValutazione?: boolean }>()
-/** Filtro per stato, condiviso con i contatori del riepilogo. */
-const stato = defineModel<string>('stato', { default: '' })
+/** Filtro per stato, condiviso con i pulsanti delle fasi. */
+const stati = defineModel<string[]>('stati', { default: () => [] })
+/** Uno stato solo, per il menu a tendina (una fase intera non è una sua voce). */
+const stato = computed({
+  get: () => (stati.value.length === 1 ? stati.value[0]! : ''),
+  set: (v) => (stati.value = v ? [v] : []),
+})
 
 const avvisi = useAvvisiStore()
 const PER_PAGINA = [5, 10, 25, 50, 100, 200]
@@ -45,7 +51,7 @@ const elenco = useRichiesta(() =>
     zona_id: zona.value,
     gruppo_id: gruppo.value,
     specialita: specialita.value,
-    stato: stato.value,
+    stato: stati.value.join(','),
     tipo: tipo.value,
     ordina: ordina.value,
     limit: limite.value,
@@ -55,7 +61,7 @@ const elenco = useRichiesta(() =>
 const righe = computed(() => elenco.dati.value?.items ?? [])
 const totale = computed(() => elenco.dati.value?.count ?? 0)
 const filtriAttivi = computed(() =>
-  Boolean(q.value || zona.value || gruppo.value || specialita.value || stato.value || tipo.value),
+  Boolean(q.value || zona.value || gruppo.value || specialita.value || stati.value.length || tipo.value),
 )
 // Con pochi diari (il Capo Squadriglia ne vede uno) i filtri sono solo rumore: compaiono
 // quando l'elenco senza filtri supera la pagina più piccola.
@@ -80,7 +86,7 @@ watch(q, () => {
   attesa = setTimeout(ricarica, 300)
 })
 onBeforeUnmount(() => clearTimeout(attesa))
-watch([zona, gruppo, specialita, stato, tipo, limite, ordina], ricarica)
+watch([zona, gruppo, specialita, stati, tipo, limite, ordina], ricarica)
 watch(offset, () => void elenco.esegui())
 watch(
   () => props.edizioneId,
@@ -97,7 +103,8 @@ function ricarica(): void {
 }
 
 function azzera(): void {
-  q.value = zona.value = gruppo.value = specialita.value = stato.value = tipo.value = ''
+  q.value = zona.value = gruppo.value = specialita.value = tipo.value = ''
+  stati.value = []
 }
 
 function ordinaPer(campo: string): void {
@@ -120,99 +127,90 @@ async function scaricaPdf(d: DiarioRiga): Promise<void> {
   }
 }
 
-/** Stati in cui il diario è stato inviato allo staff (la valutazione ha senso). */
-const STATI_DOPO_INVIO = new Set([
-  'inviato', 'in_valutazione', 'in_revisione', 'approvato', 'non_approvato', 'maggiori_info',
-])
+const STATI_VALUTATI = new Set(FASI.find((f) => f.chiave === 'valutati')!.stati)
 
 const COLONNE = [
-  { campo: 'squadriglia', etichetta: 'Squadriglia', classe: '' },
-  { campo: 'reparto', etichetta: 'Reparto', classe: 'd-none md:d-table-cell' },
-  { campo: 'tipo', etichetta: 'Tipo', classe: 'd-none lg:d-table-cell' },
-  { campo: 'stato', etichetta: 'Stato', classe: '' },
-  { campo: 'csq', etichetta: 'Capo Squadriglia', classe: 'd-none lg:d-table-cell' },
-  { campo: 'crp', etichetta: 'Capo Reparto', classe: 'd-none lg:d-table-cell' },
+  { campo: 'squadriglia', etichetta: 'Squadriglia' },
+  { campo: 'csq', etichetta: 'Capi' },
+  { campo: 'stato', etichetta: 'Stato' },
 ]
+/** Pulsante della riga: valuta chi può, gli altri aprono il diario. */
+const daValutare = (d: DiarioRiga) => props.mostraValutazione && !d.pubblicato && STATI_DOPO_INVIO.has(d.stato)
 </script>
 
 <template>
-  <section aria-labelledby="titolo-diari">
-    <h2 id="titolo-diari" class="h4 mb-4">Diari di bordo</h2>
-
-    <form v-if="mostraFiltri" class="row g-3 mb-5 align-items-end" role="search" aria-label="Filtri dei diari" @submit.prevent>
-      <div class="col-12 md:col-4">
-        <label for="diari-cerca" class="form-label d-block small fw-semibold">Cerca Capo Reparto / Capo Squadriglia</label>
-        <input id="diari-cerca" v-model="q" type="search" class="form-control form-control-sm" placeholder="Cognome o nome…" autocomplete="off" />
-      </div>
-      <div class="col-6 md:col-2">
-        <label for="diari-zona" class="form-label d-block small fw-semibold">Zona</label>
-        <select id="diari-zona" v-model="zona" class="form-control form-control-sm">
-          <option value="">Tutte</option>
-          <option v-for="z in filtri.dati.value?.zone ?? []" :key="z.id" :value="String(z.id)">{{ z.nome }}</option>
-        </select>
-      </div>
-      <div class="col-6 md:col-2">
-        <label for="diari-gruppo" class="form-label d-block small fw-semibold">Gruppo</label>
-        <select id="diari-gruppo" v-model="gruppo" class="form-control form-control-sm">
-          <option value="">Tutti</option>
-          <option v-for="g in filtri.dati.value?.gruppi ?? []" :key="g.id" :value="String(g.id)">{{ g.nome }}</option>
-        </select>
-      </div>
-      <div class="col-6 md:col-2">
-        <label for="diari-specialita" class="form-label d-block small fw-semibold">Specialità</label>
-        <select id="diari-specialita" v-model="specialita" class="form-control form-control-sm">
-          <option value="">Tutte</option>
-          <option v-for="s in filtri.dati.value?.specialita ?? []" :key="s" :value="s">{{ s }}</option>
-        </select>
-      </div>
-      <div class="col-6 md:col-2">
-        <label for="diari-stato" class="form-label d-block small fw-semibold">Stato</label>
-        <select id="diari-stato" v-model="stato" class="form-control form-control-sm">
-          <option value="">Tutti</option>
-          <option v-for="s in filtri.dati.value?.stati ?? []" :key="s.valore" :value="s.valore">{{ s.etichetta }}</option>
-        </select>
-      </div>
-      <div class="col-6 md:col-2">
-        <label for="diari-tipo" class="form-label d-block small fw-semibold">Tipo</label>
-        <select id="diari-tipo" v-model="tipo" class="form-control form-control-sm">
-          <option value="">Tutti</option>
-          <option v-for="t in filtri.dati.value?.tipi ?? []" :key="t.valore" :value="t.valore">{{ t.etichetta }}</option>
-        </select>
-      </div>
-      <div class="col-6 md:col-2">
-        <label for="diari-per-pagina" class="form-label d-block small fw-semibold">Per pagina</label>
-        <select id="diari-per-pagina" v-model.number="limite" class="form-control form-control-sm">
-          <option v-for="n in PER_PAGINA" :key="n" :value="n">{{ n }}</option>
-          <option :value="TUTTI">Tutti</option>
-        </select>
-      </div>
-      <div class="col-6 md:col-2">
-        <button type="button" class="btn btn-outline btn-sm theme-secondary w-100" :disabled="!filtriAttivi" @click="azzera">
-          <IconaBs nome="x-circle" class="me-1" />Azzera filtri
-        </button>
-      </div>
+  <div>
+    <form v-if="mostraFiltri" class="mb-5" role="search" aria-label="Filtri dei diari" @submit.prevent>
+      <label for="diari-cerca" class="form-label fw-semibold">Cerca squadriglia o capo</label>
+      <input id="diari-cerca" v-model="q" type="search" class="form-control" autocomplete="off" />
+      <details class="plancia-spunti">
+        <summary>Altri filtri</summary>
+        <div class="row g-4 mt-0">
+          <div class="col-12 sm:col-6 lg:col-4">
+            <label for="diari-zona" class="form-label">Zona</label>
+            <select id="diari-zona" v-model="zona" class="form-control">
+              <option value="">Tutte</option>
+              <option v-for="z in filtri.dati.value?.zone ?? []" :key="z.id" :value="String(z.id)">{{ z.nome }}</option>
+            </select>
+          </div>
+          <div class="col-12 sm:col-6 lg:col-4">
+            <label for="diari-gruppo" class="form-label">Gruppo</label>
+            <select id="diari-gruppo" v-model="gruppo" class="form-control">
+              <option value="">Tutti</option>
+              <option v-for="g in filtri.dati.value?.gruppi ?? []" :key="g.id" :value="String(g.id)">{{ g.nome }}</option>
+            </select>
+          </div>
+          <div class="col-12 sm:col-6 lg:col-4">
+            <label for="diari-specialita" class="form-label">Specialità</label>
+            <select id="diari-specialita" v-model="specialita" class="form-control">
+              <option value="">Tutte</option>
+              <option v-for="s in filtri.dati.value?.specialita ?? []" :key="s" :value="s">{{ s }}</option>
+            </select>
+          </div>
+          <div class="col-12 sm:col-6 lg:col-4">
+            <label for="diari-stato" class="form-label">Stato</label>
+            <select id="diari-stato" v-model="stato" class="form-control">
+              <option value="">Tutti</option>
+              <option v-for="s in filtri.dati.value?.stati ?? []" :key="s.valore" :value="s.valore">{{ s.etichetta }}</option>
+            </select>
+          </div>
+          <div class="col-12 sm:col-6 lg:col-4">
+            <label for="diari-tipo" class="form-label">Nuovo o rinnovo</label>
+            <select id="diari-tipo" v-model="tipo" class="form-control">
+              <option value="">Tutti</option>
+              <option v-for="t in filtri.dati.value?.tipi ?? []" :key="t.valore" :value="t.valore">{{ t.etichetta }}</option>
+            </select>
+          </div>
+          <div class="col-12 sm:col-6 lg:col-4">
+            <label for="diari-per-pagina" class="form-label">Diari per pagina</label>
+            <select id="diari-per-pagina" v-model.number="limite" class="form-control">
+              <option v-for="n in PER_PAGINA" :key="n" :value="n">{{ n }}</option>
+              <option :value="TUTTI">Tutti</option>
+            </select>
+          </div>
+        </div>
+      </details>
     </form>
 
     <StatoCaricamento
       :in-corso="elenco.inCorso.value && !elenco.dati.value"
       :errore="elenco.errore.value"
-      :vuoto="!righe.length"
-      :messaggio-vuoto="filtriAttivi ? 'Nessun diario corrisponde ai filtri selezionati.' : 'Nessun diario visibile per questa edizione.'"
       @riprova="elenco.esegui"
     >
-      <div class="table-responsive" :aria-busy="elenco.inCorso.value">
-        <table class="table table-hover align-middle">
+      <p class="d-flex flex-wrap align-items-center gap-3 mb-3">
+        <span role="status">{{ totale === 1 ? '1 diario' : `${totale} diari` }}</span>
+        <button v-if="filtriAttivi" type="button" class="btn btn-text theme-primary" @click="azzera">Togli i filtri</button>
+      </p>
+      <p v-if="!righe.length" class="fg-2">
+        {{ filtriAttivi ? 'Nessun diario trovato con questi filtri.' : 'Non ci sono ancora diari.' }}
+      </p>
+      <div v-else class="table-responsive" :aria-busy="elenco.inCorso.value">
+        <table class="table md:table-stacked align-middle">
           <caption class="visually-hidden">Diari dell'edizione</caption>
           <thead>
             <tr>
-              <th
-                v-for="c in COLONNE"
-                :key="c.campo"
-                scope="col"
-                :class="c.classe"
-                :aria-sort="direzioneOrdinamento(ordina, c.campo)"
-              >
-                <button type="button" class="btn btn-text btn-sm p-0 fw-semibold text-nowrap" @click="ordinaPer(c.campo)">
+              <th v-for="c in COLONNE" :key="c.campo" scope="col" :aria-sort="direzioneOrdinamento(ordina, c.campo)">
+                <button type="button" class="btn btn-text p-0 fw-semibold text-nowrap" @click="ordinaPer(c.campo)">
                   {{ c.etichetta }}
                   <IconaBs
                     :nome="direzioneOrdinamento(ordina, c.campo) === 'ascending' ? 'chevron-up' : direzioneOrdinamento(ordina, c.campo) === 'descending' ? 'chevron-down' : 'chevron-expand'"
@@ -225,50 +223,38 @@ const COLONNE = [
           </thead>
           <tbody>
             <tr v-for="d in righe" :key="d.id">
-              <td>
+              <td data-cell="Squadriglia">
                 <RouterLink :to="`/diari/${d.id}`" class="fw-semibold">{{ d.squadriglia }}</RouterLink>
-                <small v-if="d.specialita" class="d-block fg-2">{{ d.specialita }}</small>
-                <small class="d-block fg-2 md:d-none">{{ d.reparto }} · {{ d.gruppo }}</small>
+                <span class="d-block fg-2 fw-normal">{{ d.reparto }}, {{ d.gruppo }}</span>
+                <span class="d-block fg-2 fw-normal">{{ [d.specialita, d.tipo_display, d.zona].filter(Boolean).join(' · ') }}</span>
               </td>
-              <td class="d-none md:d-table-cell">
-                {{ d.reparto }}
-                <small class="d-block fg-2">{{ d.zona }} · {{ d.gruppo }}</small>
+              <td data-cell="Capi">
+                {{ referente(d.csq) }}
+                <span class="d-block fg-2 fw-normal">{{ referente(d.crp) }}</span>
               </td>
-              <td class="d-none lg:d-table-cell"><span class="badge theme-secondary">{{ d.tipo_display }}</span></td>
-              <td><BadgeStato :stato="d.stato" :etichetta="d.stato_display" /></td>
-              <td class="d-none lg:d-table-cell">{{ referente(d.csq) }}</td>
-              <td class="d-none lg:d-table-cell">{{ referente(d.crp) }}</td>
-              <td class="text-end text-nowrap">
-                <RouterLink :to="`/diari/${d.id}`" class="btn btn-outline btn-sm theme-primary" :aria-label="`Apri il diario ${d.squadriglia}`" title="Apri diario">
-                  <IconaBs nome="folder2-open" />
-                </RouterLink>
-                <RouterLink
-                  v-if="mostraValutazione && STATI_DOPO_INVIO.has(d.stato)"
-                  :to="`/diari/${d.id}/valutazione`"
-                  class="btn btn-outline btn-sm theme-secondary ms-1"
-                  :aria-label="`Valutazione del diario ${d.squadriglia}`"
-                  title="Valutazione"
-                >
-                  <IconaBs nome="clipboard-check" />
-                </RouterLink>
+              <td data-cell="Stato"><BadgeStato :stato="d.stato" :etichetta="d.stato_display" /></td>
+              <td class="plancia-azioni-riga">
                 <button
                   v-if="d.puo_pdf"
                   type="button"
-                  class="btn btn-outline btn-sm theme-secondary ms-1"
+                  class="btn btn-text theme-secondary"
                   :disabled="scaricando === d.id"
-                  :aria-label="`Scarica il PDF del diario ${d.squadriglia}`"
-                  title="Scarica PDF"
                   @click="scaricaPdf(d)"
                 >
-                  <IconaBs nome="file-earmark-pdf" />
+                  PDF<span class="visually-hidden"> di {{ d.squadriglia }}</span>
                 </button>
+                <RouterLink v-if="daValutare(d)" :to="`/diari/${d.id}/valutazione`" class="btn btn-solid theme-primary">
+                  {{ STATI_VALUTATI.has(d.stato) ? 'Cambia esito' : 'Valuta' }}<span class="visually-hidden">: {{ d.squadriglia }}</span>
+                </RouterLink>
+                <RouterLink v-else :to="`/diari/${d.id}`" class="btn btn-outline theme-primary">
+                  Apri<span class="visually-hidden"> {{ d.squadriglia }}</span>
+                </RouterLink>
               </td>
             </tr>
           </tbody>
         </table>
       </div>
-      <PaginazioneElenco v-if="limite !== TUTTI" v-model:offset="offset" :totale="totale" :limite="limite" />
-      <p v-else-if="totale > 1" class="small fg-2">{{ totale }} diari</p>
+      <PaginazioneElenco v-if="limite !== TUTTI && righe.length" v-model:offset="offset" :totale="totale" :limite="limite" />
     </StatoCaricamento>
-  </section>
+  </div>
 </template>

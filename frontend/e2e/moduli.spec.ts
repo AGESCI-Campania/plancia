@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
+import { attendiHome } from './attendi-home'
+
 /**
  * Moduli del Diario e foto. Richiedono dati di prova nel DB di sviluppo:
  * - PLANCIA_E2E_MODULI_CSQ_EMAIL / PLANCIA_E2E_MODULI_PASSWORD: Capo Squadriglia del diario
@@ -23,14 +25,7 @@ async function accedi(page: Page, email: string): Promise<void> {
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password', { exact: true }).fill(password!)
   await page.getByRole('button', { name: 'Accedi', exact: true }).click()
-  const mfa = page.getByRole('heading', { name: 'Verifica in due passaggi' })
-  const home = page.getByRole('heading', { name: /Benvenuto|Ciao|Diario inviato|L’esito/ })
-  await expect(mfa.or(home)).toBeVisible()
-  if (await mfa.isVisible()) {
-    await page.getByLabel('Codice').fill('000000')
-    await page.getByRole('button', { name: 'Verifica' }).click()
-    await expect(home).toBeVisible()
-  }
+  await attendiHome(page, /Ciao|Diario inviato|L’esito/)
 }
 
 async function screenshot(page: Page, nome: string, progetto: string): Promise<void> {

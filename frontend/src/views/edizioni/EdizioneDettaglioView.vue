@@ -4,17 +4,16 @@
  * ruolo; per lo staff anche stato (apri / avvia valutazione / chiudi), Excel degli esiti,
  * export riassuntivo dei diari, pubblicazione degli esiti, dilazioni e Google Drive.
  */
-import { computed, onMounted, ref, useId, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import { api, ErroreApi } from '@/api/http'
-import type { ExportAvviato, PubblicaEsiti, RiepilogoEdizione } from '@/api/tipi-edizioni'
+import type { ExportAvviato, RiepilogoEdizione } from '@/api/tipi-edizioni'
 import BadgeStato from '@/components/BadgeStato.vue'
 import EdizioniContatori from '@/components/edizioni/EdizioniContatori.vue'
 import EdizioniDilazioni from '@/components/edizioni/EdizioniDilazioni.vue'
 import EdizioniDrive from '@/components/edizioni/EdizioniDrive.vue'
 import EdizioniTabellaDiari from '@/components/edizioni/EdizioniTabellaDiari.vue'
-import FinestraDialogo from '@/components/FinestraDialogo.vue'
 import IconaBs from '@/components/IconaBs.vue'
 import StatoCaricamento from '@/components/StatoCaricamento.vue'
 import { conferma } from '@/composables/conferma'
@@ -27,13 +26,12 @@ const props = defineProps<{ id: number }>()
 const route = useRoute()
 const router = useRouter()
 const avvisi = useAvvisiStore()
-const idDialogo = useId()
 
 const riepilogo = useRichiesta(() => api.get<RiepilogoEdizione>(`/edizioni/${props.id}/riepilogo`))
 const r = computed(() => riepilogo.dati.value)
 const edizione = computed(() => r.value?.edizione ?? null)
 const prossima = computed(() => (edizione.value ? azioneSuccessiva(edizione.value.stato) : null))
-const stato = ref('')
+const stati = ref<string[]>([])
 const occupato = ref('')
 
 onMounted(() => {
@@ -106,24 +104,6 @@ async function esporta(formato: string): Promise<void> {
     occupato.value = ''
   }
 }
-
-// --- Pubblicazione degli esiti --------------------------------------------------------
-const pubblicazione = ref(false)
-const scadenza = ref('')
-async function pubblica(): Promise<void> {
-  occupato.value = 'pubblica'
-  try {
-    const q = scadenza.value ? `?scadenza=${scadenza.value}` : ''
-    const { pubblicati } = await api.post<PubblicaEsiti>(`/edizioni/${props.id}/pubblica-esiti${q}`)
-    pubblicazione.value = false
-    avvisi.mostra(pubblicati ? `Pubblicati ${pubblicati} esiti.` : 'Nessun esito confermato da pubblicare.', pubblicati ? 'success' : 'info')
-    await riepilogo.esegui()
-  } catch (e) {
-    avvisi.mostra(e instanceof Error ? e.message : 'Pubblicazione non riuscita.', 'danger')
-  } finally {
-    occupato.value = ''
-  }
-}
 </script>
 
 <template>
@@ -164,14 +144,9 @@ async function pubblica(): Promise<void> {
               </button>
             </div>
           </div>
-          <button
-            v-if="r.puo_pubblicare_esiti"
-            type="button"
-            class="btn btn-outline btn-sm theme-primary"
-            @click="pubblicazione = true"
-          >
+          <RouterLink v-if="r.puo_pubblicare_esiti" :to="`/edizioni/${edizione.id}/esiti`" class="btn btn-outline btn-sm theme-primary">
             <IconaBs nome="megaphone" class="me-1" />Pubblica esiti
-          </button>
+          </RouterLink>
           <button
             v-if="prossima"
             type="button"
@@ -185,36 +160,14 @@ async function pubblica(): Promise<void> {
         </div>
       </div>
 
-      <EdizioniContatori :riepilogo="r" :stato-selezionato="stato" @filtra="stato = $event" />
-      <EdizioniTabellaDiari v-model:stato="stato" :edizione-id="edizione.id" :mostra-valutazione="r.puo_gestire" class="mb-8" />
+      <EdizioniContatori v-model:stati="stati" :riepilogo="r" />
+      <h2 class="h4 mb-4">Diari</h2>
+      <EdizioniTabellaDiari v-model:stati="stati" :edizione-id="edizione.id" :mostra-valutazione="r.puo_gestire" class="mb-8" />
 
       <template v-if="r.puo_gestire">
         <EdizioniDilazioni :edizione-id="edizione.id" />
         <EdizioniDrive :edizione-id="edizione.id" :anno="edizione.anno" />
       </template>
-
-      <FinestraDialogo v-model:aperta="pubblicazione" titolo="Pubblica gli esiti">
-        <form :id="`${idDialogo}-pubblica`" @submit.prevent="pubblica">
-          <p>
-            Vengono pubblicati tutti gli esiti <strong>confermati</strong> e non ancora pubblicati: i Capi
-            Reparto potranno vederli. Le proposte della Pattuglia GV ancora in revisione restano escluse
-            finché un Incaricato non le conferma.
-          </p>
-          <fieldset>
-            <legend class="form-label">Diari da pubblicare</legend>
-            <div v-for="o in [{ v: '', l: 'Tutti' }, { v: 'prima', l: 'Solo 1ª scadenza' }, { v: 'seconda', l: 'Solo 2ª scadenza' }]" :key="o.v" class="form-field mb-2">
-              <input :id="`${idDialogo}-s-${o.v || 'tutti'}`" v-model="scadenza" class="radio" type="radio" name="scadenza" :value="o.v" />
-              <label :for="`${idDialogo}-s-${o.v || 'tutti'}`">{{ o.l }}</label>
-            </div>
-          </fieldset>
-        </form>
-        <template #piede>
-          <button type="button" class="btn btn-outline theme-secondary" @click="pubblicazione = false">Annulla</button>
-          <button type="submit" :form="`${idDialogo}-pubblica`" class="btn btn-solid theme-primary" :disabled="occupato === 'pubblica'">
-            Pubblica
-          </button>
-        </template>
-      </FinestraDialogo>
     </template>
   </StatoCaricamento>
 </template>

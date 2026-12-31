@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test'
 
+import { attendiHome } from './attendi-home'
+
 // Richiede lo stack di sviluppo: Django su :8000 (con l'utente di prova creato dal seed) e Vite.
 test('chi non è autenticato arriva alla pagina di accesso', async ({ page }) => {
   await page.goto('/diari')
@@ -21,9 +23,9 @@ test('login con email e password, menu utente e uscita', async ({ page }) => {
   await page.getByLabel('Email').fill(email!)
   await page.getByLabel('Password', { exact: true }).fill(password!)
   await page.getByRole('button', { name: 'Accedi', exact: true }).click()
-  await expect(page.getByRole('heading', { name: /Benvenuto/ })).toBeVisible()
+  await attendiHome(page)
   // Sotto lg il menu è nel drawer: si apre con il pulsante dell'header
   const apriMenu = page.getByRole('button', { name: 'Apri menu' })
   if (await apriMenu.isVisible()) await apriMenu.click()
-  await expect(page.getByRole('link', { name: 'Helpdesk' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Messaggi' })).toBeVisible()
 })

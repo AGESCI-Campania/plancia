@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
+import { attendiHome } from './attendi-home'
+
 /**
  * Utenti e nomine, profilo, inviti, helpdesk. Richiedono lo stack di sviluppo con dati di prova:
  * - PLANCIA_E2E_STAFF_EMAIL / PLANCIA_E2E_PASSWORD: un Admin (può impersonare);
@@ -29,7 +31,7 @@ async function accedi(page: Page, email: string, { riusa = true } = {}): Promise
     await page.getByLabel('Password', { exact: true }).fill(password!)
     await page.getByRole('button', { name: 'Accedi', exact: true }).click()
   }
-  await expect(page.getByRole('heading', { name: /Benvenuto/ })).toBeVisible()
+  await attendiHome(page)
   if (riusa && !salvati) sessioni.set(email, await page.context().cookies())
 }
 
@@ -72,7 +74,7 @@ test.describe('staff', () => {
     await page.getByLabel('Ruolo').selectOption({ index: 1 })
     await page.getByRole('button', { name: /Crea utente/ }).click()
     await expect(page.getByText(new RegExp(`Utente ${email.replace('.', '\\.')} creato`))).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Prova Staff' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Staff Prova' })).toBeVisible()
 
     test.skip(!socioCapo, 'socio capo di prova non impostato')
     await page.goto('/utenti/nuovo?tipo=socio')
@@ -133,7 +135,7 @@ test.describe('staff', () => {
     await expect(page.getByText(`Stai operando come ${crpNome}`)).toBeVisible()
     await page.getByRole('button', { name: 'Torna al tuo account' }).click()
     await expect(page.getByText(/Stai operando come/)).toHaveCount(0)
-    await expect(page.getByRole('heading', { name: /Benvenuto/ })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /Ciao/ })).toBeVisible()
   })
 })
 

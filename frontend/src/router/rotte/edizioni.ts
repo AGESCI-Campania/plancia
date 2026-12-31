@@ -25,6 +25,13 @@ export const rotte: RouteRecordRaw[] = [
     meta: { titolo: 'Edizione', breadcrumb: [home, elenco, { label: 'Dettaglio' }] },
   },
   {
+    path: 'edizioni/:id(\\d+)/esiti',
+    name: 'edizioni-esiti',
+    component: () => import('@/views/edizioni/PubblicaEsitiView.vue'),
+    props: (r) => ({ id: Number(r.params.id) }),
+    meta: { titolo: 'Pubblica gli esiti', breadcrumb: [home, elenco, { label: 'Pubblica gli esiti' }] },
+  },
+  {
     path: 'edizioni/:id(\\d+)/modifica',
     name: 'edizioni-modifica',
     component: () => import('@/views/edizioni/EdizioneFormView.vue'),
