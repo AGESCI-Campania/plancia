@@ -1,5 +1,7 @@
 # Sviluppo: db + redis + mailpit dockerizzati.
 # Django gira sull'host con: uv run python manage.py runserver
+# Porte solo su 127.0.0.1. Se la 5432 è occupata: PLANCIA_DEV_DB_PORT=5435 nell'ambiente e la
+# stessa porta in DATABASE_URL (.env.dev).
 # Mailpit UI: http://localhost:8025  |  SMTP: localhost:1025
 services:
   db:
@@ -10,7 +12,7 @@ services:
       POSTGRES_USER: plancia
       POSTGRES_PASSWORD: plancia
     ports:
-      - "5432:5432"
+      - "127.0.0.1:${PLANCIA_DEV_DB_PORT:-5432}:5432"
     volumes:
       - plancia_dev_db:/var/lib/postgresql
     healthcheck:
@@ -23,7 +25,7 @@ services:
     image: redis:8.8.4-alpine
     container_name: plancia_dev_redis
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -34,8 +36,8 @@ services:
     image: axllent/mailpit:v1.33.1
     container_name: plancia_dev_mail
     ports:
-      - "1025:1025"   # SMTP
-      - "8025:8025"   # Web UI
+      - "127.0.0.1:1025:1025"   # SMTP
+      - "127.0.0.1:8025:8025"   # Web UI
     environment:
       MP_MAX_MESSAGES: 500
       MP_UI_AUTH_FILE: ""   # nessuna auth in dev
