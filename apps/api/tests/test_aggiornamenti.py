@@ -1,4 +1,5 @@
 """API aggiornamenti del server (solo Admin): release, richiesta con riautenticazione, stato."""
+
 from __future__ import annotations
 
 import json
@@ -40,16 +41,20 @@ def release(db):
 def admin_riautenticato(client_di):
     """Client Admin che ha appena fatto la riautenticazione headless con la password."""
     c = client_di("admin")
-    r = c.post("/_allauth/browser/v1/auth/reauthenticate",
-               **json_body({"password": "pw-test-123"}))
+    r = c.post("/_allauth/browser/v1/auth/reauthenticate", **json_body({"password": "pw-test-123"}))
     assert r.status_code == 200, r.content
     return c
 
 
 def _risposta_github(status=200, **dati):
-    corpo = {"tag_name": "v99.1.0", "name": "Plancia 99.1", "body": "note",
-              "published_at": "2026-11-10T10:00:00Z",
-              "html_url": "https://github.com/x/releases/v99.1.0", **dati}
+    corpo = {
+        "tag_name": "v99.1.0",
+        "name": "Plancia 99.1",
+        "body": "note",
+        "published_at": "2026-11-10T10:00:00Z",
+        "html_url": "https://github.com/x/releases/v99.1.0",
+        **dati,
+    }
     return SimpleNamespace(status_code=status, json=lambda: corpo)
 
 
@@ -61,8 +66,10 @@ def test_solo_admin(client_di, release, ruolo):
     c = client_di(ruolo)
     assert c.get("/api/v1/aggiornamenti").status_code == 403
     assert c.post("/api/v1/aggiornamenti/controlla").status_code == 403
-    assert c.post("/api/v1/aggiornamenti/richiesta",
-                  **json_body({"versione": "v99.0.0"})).status_code == 403
+    assert (
+        c.post("/api/v1/aggiornamenti/richiesta", **json_body({"versione": "v99.0.0"})).status_code
+        == 403
+    )
     assert c.get("/api/v1/aggiornamenti/stato").status_code == 403
     assert c.get("/api/v1/aggiornamenti/storico").status_code == 403
     assert c.post("/api/v1/aggiornamenti/richiesta/annulla").status_code == 403
@@ -70,8 +77,12 @@ def test_solo_admin(client_di, release, ruolo):
 
 def test_anonimo(client_di):
     assert client_di("anonimo").get("/api/v1/aggiornamenti").status_code == 401
-    assert client_di("anonimo").post("/api/v1/aggiornamenti/richiesta",
-                                     **json_body({"versione": "v99.0.0"})).status_code == 401
+    assert (
+        client_di("anonimo")
+        .post("/api/v1/aggiornamenti/richiesta", **json_body({"versione": "v99.0.0"}))
+        .status_code
+        == 401
+    )
 
 
 # ── Riepilogo e controllo release ───────────────────────────────────────────
@@ -101,6 +112,7 @@ def test_controlla_ora(client_di, monkeypatch, settings):
         return _risposta_github()
 
     import requests
+
     monkeypatch.setattr(requests, "get", finto_get)
     settings.GITHUB_TOKEN_RELEASES = "tok"
     r = client_di("admin").post("/api/v1/aggiornamenti/controlla")
@@ -138,8 +150,9 @@ def test_task_nello_schedule_beat(settings):
 
 
 def test_richiesta_senza_riautenticazione(client_di, release, cartella):
-    r = client_di("admin").post("/api/v1/aggiornamenti/richiesta",
-                                **json_body({"versione": "v99.0.0"}))
+    r = client_di("admin").post(
+        "/api/v1/aggiornamenti/richiesta", **json_body({"versione": "v99.0.0"})
+    )
     assert r.status_code == 401
     assert r.json()["riautenticazione_richiesta"] is True
     assert {"id": "reauthenticate"} in r.json()["flussi"]
@@ -148,8 +161,9 @@ def test_richiesta_senza_riautenticazione(client_di, release, cartella):
 
 
 def test_richiesta_scrive_il_file(admin_riautenticato, utenti, release, cartella):
-    r = admin_riautenticato.post("/api/v1/aggiornamenti/richiesta",
-                                 **json_body({"versione": "v99.0.0"}))
+    r = admin_riautenticato.post(
+        "/api/v1/aggiornamenti/richiesta", **json_body({"versione": "v99.0.0"})
+    )
     assert r.status_code == 201, r.content
     richiesta = RichiestaAggiornamento.objects.get()
     assert richiesta.stato == StatoRichiesta.IN_ATTESA
@@ -163,8 +177,9 @@ def test_richiesta_scrive_il_file(admin_riautenticato, utenti, release, cartella
     assert not list(cartella.glob(".*.tmp"))  # nessun file temporaneo rimasto
 
     # una seconda richiesta mentre la prima è aperta → 409
-    r = admin_riautenticato.post("/api/v1/aggiornamenti/richiesta",
-                                 **json_body({"versione": "v99.0.0"}))
+    r = admin_riautenticato.post(
+        "/api/v1/aggiornamenti/richiesta", **json_body({"versione": "v99.0.0"})
+    )
     assert r.status_code == 409
     r = admin_riautenticato.get("/api/v1/aggiornamenti")
     assert r.json()["richiesta_in_corso"]["id"] == richiesta.pk
@@ -172,19 +187,22 @@ def test_richiesta_scrive_il_file(admin_riautenticato, utenti, release, cartella
 
 @pytest.mark.parametrize("versione", ["99.0.0", "v99.0", "latest", "v99.0.0;rm"])
 def test_richiesta_formato_non_valido(admin_riautenticato, release, versione):
-    r = admin_riautenticato.post("/api/v1/aggiornamenti/richiesta",
-                                 **json_body({"versione": versione}))
+    r = admin_riautenticato.post(
+        "/api/v1/aggiornamenti/richiesta", **json_body({"versione": versione})
+    )
     assert r.status_code == 422 and "versione" in r.json()["errori"]
 
 
 def test_richiesta_non_ultima_o_non_successiva(admin_riautenticato, release):
-    r = admin_riautenticato.post("/api/v1/aggiornamenti/richiesta",
-                                 **json_body({"versione": "v98.0.0"}))
+    r = admin_riautenticato.post(
+        "/api/v1/aggiornamenti/richiesta", **json_body({"versione": "v98.0.0"})
+    )
     assert r.status_code == 422
     release.versione = "v0.0.1"
     release.save()
-    r = admin_riautenticato.post("/api/v1/aggiornamenti/richiesta",
-                                 **json_body({"versione": "v0.0.1"}))
+    r = admin_riautenticato.post(
+        "/api/v1/aggiornamenti/richiesta", **json_body({"versione": "v0.0.1"})
+    )
     assert r.status_code == 422
     assert "successiva" in r.json()["errori"]["versione"][0]
     assert not RichiestaAggiornamento.objects.exists()
@@ -193,15 +211,17 @@ def test_richiesta_non_ultima_o_non_successiva(admin_riautenticato, release):
 def test_richiesta_bloccata_se_runner_occupato(admin_riautenticato, release, cartella):
     cartella.mkdir(parents=True)
     (cartella / services.FILE_IN_CORSO).write_text("{}")
-    r = admin_riautenticato.post("/api/v1/aggiornamenti/richiesta",
-                                 **json_body({"versione": "v99.0.0"}))
+    r = admin_riautenticato.post(
+        "/api/v1/aggiornamenti/richiesta", **json_body({"versione": "v99.0.0"})
+    )
     assert r.status_code == 409
 
 
 def test_riautenticazione_scaduta(admin_riautenticato, release, settings):
     settings.ACCOUNT_REAUTHENTICATION_TIMEOUT = 0
-    r = admin_riautenticato.post("/api/v1/aggiornamenti/richiesta",
-                                 **json_body({"versione": "v99.0.0"}))
+    r = admin_riautenticato.post(
+        "/api/v1/aggiornamenti/richiesta", **json_body({"versione": "v99.0.0"})
+    )
     assert r.status_code == 401
 
 
@@ -210,17 +230,27 @@ def test_riautenticazione_scaduta(admin_riautenticato, release, settings):
 
 def _richiesta(utenti, **kw) -> RichiestaAggiornamento:
     return RichiestaAggiornamento.objects.create(
-        versione="v99.0.0", versione_partenza="2.4.1", richiesta_da=utenti["admin"],
-        richiesta_da_email="admin@test.it", **kw,
+        versione="v99.0.0",
+        versione_partenza="2.4.1",
+        richiesta_da=utenti["admin"],
+        richiesta_da_email="admin@test.it",
+        **kw,
     )
 
 
 def test_stato_avanzamento_e_completamento(client_di, utenti, cartella):
     richiesta = _richiesta(utenti)
     cartella.mkdir(parents=True)
-    stato = {"id": richiesta.pk, "versione": "v99.0.0", "fase": "build",
-             "messaggio": "Costruzione delle immagini", "percentuale": 40, "esito": None,
-             "aggiornato_at": "2026-11-16T21:00:00+01:00", "log": ["riga 1", "riga 2"]}
+    stato = {
+        "id": richiesta.pk,
+        "versione": "v99.0.0",
+        "fase": "build",
+        "messaggio": "Costruzione delle immagini",
+        "percentuale": 40,
+        "esito": None,
+        "aggiornato_at": "2026-11-16T21:00:00+01:00",
+        "log": ["riga 1", "riga 2"],
+    }
     (cartella / services.FILE_STATO).write_text(json.dumps(stato))
 
     r = client_di("admin").get("/api/v1/aggiornamenti/stato")
@@ -232,8 +262,9 @@ def test_stato_avanzamento_e_completamento(client_di, utenti, cartella):
     assert dati["richiesta"]["log"] == "riga 1\nriga 2"
     assert dati["stato"]["fase"] == "build"
 
-    stato.update(fase="completato", esito="completato", percentuale=100,
-                 messaggio="Aggiornato a v99.0.0")
+    stato.update(
+        fase="completato", esito="completato", percentuale=100, messaggio="Aggiornato a v99.0.0"
+    )
     (cartella / services.FILE_STATO).write_text(json.dumps(stato))
     r = client_di("admin").get("/api/v1/aggiornamenti/stato")
     assert r.json()["in_corso"] is False

@@ -2,6 +2,7 @@
 
 I campi calcolati usano i resolver di ninja: ai router si passano i modelli, non dict.
 """
+
 from __future__ import annotations
 
 from datetime import datetime
@@ -86,15 +87,21 @@ class LogImportazioneDettaglioSchema(LogImportazioneSchema):
     def resolve_righe_da_riconciliare(obj) -> list:
         from apps.imports.models import StatoMatch
 
-        return list(obj.righe.select_related("socio_match")
-                    .filter(stato_match=StatoMatch.DA_RICONCILIARE).order_by("numero"))
+        return list(
+            obj.righe.select_related("socio_match")
+            .filter(stato_match=StatoMatch.DA_RICONCILIARE)
+            .order_by("numero")
+        )
 
     @staticmethod
     def resolve_righe_scartate(obj) -> list:
         from apps.imports.models import StatoMatch
 
-        return list(obj.righe.select_related("socio_match")
-                    .filter(stato_match=StatoMatch.SCARTATA).order_by("numero"))
+        return list(
+            obj.righe.select_related("socio_match")
+            .filter(stato_match=StatoMatch.SCARTATA)
+            .order_by("numero")
+        )
 
 
 class RiconciliaIn(Schema):

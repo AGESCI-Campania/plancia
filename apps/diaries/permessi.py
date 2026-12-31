@@ -5,6 +5,7 @@ La *visibilità* (chi vede quale diario) sta in `apps.diaries.visibility.diari_v
 transizioni FSM e la valutazione in `apps.evaluations.actions`: qui solo cosa può fare un
 utente su un diario che già vede.
 """
+
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
@@ -18,7 +19,9 @@ if TYPE_CHECKING:
 
 # Stati in cui il diario non è ancora stato inviato allo staff
 STATI_PRIMA_INVIO = (
-    StatoDiario.NON_INIZIATO, StatoDiario.IN_COMPILAZIONE, StatoDiario.RELAZIONE_FINALE,
+    StatoDiario.NON_INIZIATO,
+    StatoDiario.IN_COMPILAZIONE,
+    StatoDiario.RELAZIONE_FINALE,
 )
 
 # Stati in cui il Capo Squadriglia compila i moduli 1–5
@@ -26,8 +29,12 @@ STATI_COMPILAZIONE = (StatoDiario.NON_INIZIATO, StatoDiario.IN_COMPILAZIONE)
 
 # Stati in cui ha senso generare il PDF (il Capo Reparto ha inviato il diario)
 STATI_PDF = (
-    StatoDiario.INVIATO, StatoDiario.IN_VALUTAZIONE, StatoDiario.IN_REVISIONE,
-    StatoDiario.APPROVATO, StatoDiario.NON_APPROVATO, StatoDiario.MAGGIORI_INFO,
+    StatoDiario.INVIATO,
+    StatoDiario.IN_VALUTAZIONE,
+    StatoDiario.IN_REVISIONE,
+    StatoDiario.APPROVATO,
+    StatoDiario.NON_APPROVATO,
+    StatoDiario.MAGGIORI_INFO,
 )
 
 
@@ -36,15 +43,11 @@ def _is_staff(user: User) -> bool:
 
 
 def is_csq_del_diario(user: User, diario: Diario) -> bool:
-    return (
-        user.ruolo == Ruolo.CSQ and user.socio_id is not None and diario.csq_id == user.socio_id
-    )
+    return user.ruolo == Ruolo.CSQ and user.socio_id is not None and diario.csq_id == user.socio_id
 
 
 def is_crp_del_diario(user: User, diario: Diario) -> bool:
-    return (
-        user.ruolo == Ruolo.CRP and user.socio_id is not None and diario.crp_id == user.socio_id
-    )
+    return user.ruolo == Ruolo.CRP and user.socio_id is not None and diario.crp_id == user.socio_id
 
 
 def puo_modificare_moduli(user: User, diario: Diario) -> bool:

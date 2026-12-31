@@ -1,5 +1,6 @@
 # apps/notifications/tasks.py
 """Task Celery per l'invio asincrono di email. Vedi docs sez. 8."""
+
 from celery import shared_task
 
 

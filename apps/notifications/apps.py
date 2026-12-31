@@ -11,6 +11,7 @@ class NotificationsConfig(AppConfig):
             from anymail.signals import post_send, tracking
 
             from apps.notifications.webhooks import handle_post_send, handle_tracking
+
             post_send.connect(handle_post_send)
             tracking.connect(handle_tracking)
         except ImportError:

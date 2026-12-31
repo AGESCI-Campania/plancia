@@ -12,6 +12,7 @@ Uso:
   uv run python manage.py archivia_edizione --edizione 1 --genera
   uv run python manage.py archivia_edizione --edizione 1 --purga --conferma
 """
+
 from __future__ import annotations
 
 import logging
@@ -27,12 +28,13 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--edizione", type=int, required=True)
-        parser.add_argument("--genera", action="store_true",
-                            help="Genera/garantisce PDF+Excel su Drive")
-        parser.add_argument("--purga", action="store_true",
-                            help="Elimina foto e marca archiviata")
-        parser.add_argument("--conferma", action="store_true",
-                            help="Richiesto per --purga (operazione distruttiva)")
+        parser.add_argument(
+            "--genera", action="store_true", help="Genera/garantisce PDF+Excel su Drive"
+        )
+        parser.add_argument("--purga", action="store_true", help="Elimina foto e marca archiviata")
+        parser.add_argument(
+            "--conferma", action="store_true", help="Richiesto per --purga (operazione distruttiva)"
+        )
 
     def handle(self, *args, **opts):
         edizione_pk: int = opts["edizione"]
@@ -46,6 +48,7 @@ class Command(BaseCommand):
             raise CommandError("Il purge è distruttivo: usare --purga --conferma.")
 
         from apps.editions.models import Edizione, StatoEdizione
+
         try:
             edizione = Edizione.objects.get(pk=edizione_pk)
         except Edizione.DoesNotExist:
@@ -68,9 +71,11 @@ class Command(BaseCommand):
         from apps.exports.service import genera_excel_edizione, genera_pdf_diario
 
         if not edizione.drive_oauth_account:
-            self.stdout.write(self.style.WARNING(
-                "Nessun account Drive configurato: gli output saranno generati ma non caricati."
-            ))
+            self.stdout.write(
+                self.style.WARNING(
+                    "Nessun account Drive configurato: gli output saranno generati ma non caricati."
+                )
+            )
 
         diari = edizione.diari.filter(pubblicato_at__isnull=False)
         pdf_ok = pdf_err = 0
@@ -79,6 +84,7 @@ class Command(BaseCommand):
             try:
                 if edizione.drive_oauth_account:
                     from apps.storage_drive.service import carica_pdf_diario
+
                     carica_pdf_diario(diario)
                 else:
                     genera_pdf_diario(diario)
@@ -93,6 +99,7 @@ class Command(BaseCommand):
         try:
             if edizione.drive_oauth_account:
                 from apps.storage_drive.service import carica_excel_edizione
+
                 carica_excel_edizione(edizione)
             else:
                 genera_excel_edizione(edizione)
@@ -101,9 +108,7 @@ class Command(BaseCommand):
             self.stdout.write(self.style.ERROR(f"Excel errore: {exc}"))
             logger.error("archivia_edizione Excel errore edizione=%s: %s", edizione.pk, exc)
 
-        self.stdout.write(self.style.SUCCESS(
-            f"--genera: PDF {pdf_ok} ok, {pdf_err} errori."
-        ))
+        self.stdout.write(self.style.SUCCESS(f"--genera: PDF {pdf_ok} ok, {pdf_err} errori."))
 
     def _purga(self, edizione):
         """Elimina le foto degli Allegato e marca l'edizione archiviata."""
@@ -112,13 +117,13 @@ class Command(BaseCommand):
         if edizione.drive_oauth_account:
             drive_files_count = edizione.drive_files.filter(tipo="excel").count()
             if drive_files_count == 0:
-                raise CommandError(
-                    "Nessun output trovato su Drive. Eseguire prima --genera."
-                )
+                raise CommandError("Nessun output trovato su Drive. Eseguire prima --genera.")
         else:
-            self.stdout.write(self.style.WARNING(
-                "Nessun account Drive: il purge procede senza verifica output su Drive."
-            ))
+            self.stdout.write(
+                self.style.WARNING(
+                    "Nessun account Drive: il purge procede senza verifica output su Drive."
+                )
+            )
 
         with transaction.atomic():
             # Elimina solo gli Allegato che sono foto (tipo='foto' o mime immagine)
@@ -131,19 +136,19 @@ class Command(BaseCommand):
             for foto in foto_qs.iterator():
                 logger.info(
                     "archivia_edizione purge foto allegato=%s diario=%s",
-                    foto.pk, foto.diario_id,
+                    foto.pk,
+                    foto.diario_id,
                 )
             foto_qs.delete()
 
             if not hasattr(edizione, "archiviata"):
-                edizione.__class__.objects.filter(pk=edizione.pk).update(
-                    stato="chiusa"
-                )
+                edizione.__class__.objects.filter(pk=edizione.pk).update(stato="chiusa")
             logger.info(
                 "archivia_edizione purge completato edizione=%s foto_eliminate=%s",
-                edizione.pk, count,
+                edizione.pk,
+                count,
             )
 
-        self.stdout.write(self.style.SUCCESS(
-            f"--purga: {count} foto eliminate. Edizione archiviata."
-        ))
+        self.stdout.write(
+            self.style.SUCCESS(f"--purga: {count} foto eliminate. Edizione archiviata.")
+        )

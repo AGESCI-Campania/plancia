@@ -1,5 +1,6 @@
 # apps/diaries/tests/test_visibilita.py
 """Test delle regole di visibilità (docs sez. 5 — tre livelli: API, queryset, funzione)."""
+
 import pytest
 from django.utils import timezone
 
@@ -15,26 +16,39 @@ from apps.diaries.models import (
 @pytest.fixture
 def zona(db):
     from apps.org.models import Zona
+
     return Zona.objects.create(nome="Zona Visib")
 
 
 @pytest.fixture
 def socio_csq(db, zona):
     from apps.org.models import Gruppo, Socio
+
     gruppo = Gruppo.objects.create(nome="Gruppo V", zona=zona)
     return Socio.objects.create(
-        codice_socio="900001", nome="Capo", cognome="Squadriglia",
-        email="csq@test.it", categoria="ragazzo", zona=zona, gruppo=gruppo,
+        codice_socio="900001",
+        nome="Capo",
+        cognome="Squadriglia",
+        email="csq@test.it",
+        categoria="ragazzo",
+        zona=zona,
+        gruppo=gruppo,
     )
 
 
 @pytest.fixture
 def socio_crp(db, zona):
     from apps.org.models import Gruppo, Socio
+
     gruppo = Gruppo.objects.create(nome="Gruppo V2", zona=zona)
     return Socio.objects.create(
-        codice_socio="900002", nome="Capo", cognome="Reparto",
-        email="crp@test.it", categoria="capo", zona=zona, gruppo=gruppo,
+        codice_socio="900002",
+        nome="Capo",
+        cognome="Reparto",
+        email="crp@test.it",
+        categoria="capo",
+        zona=zona,
+        gruppo=gruppo,
     )
 
 
@@ -61,6 +75,7 @@ def user_crp(db, socio_crp):
 @pytest.fixture
 def edizione(db):
     from apps.editions.models import Edizione
+
     return Edizione.objects.create(
         anno=2098,
         scadenza_evento=timezone.now().date() + timezone.timedelta(days=30),
@@ -71,6 +86,7 @@ def edizione(db):
 @pytest.fixture
 def diario(db, edizione, socio_csq, socio_crp):
     from apps.org.models import Gruppo, Reparto, Squadriglia, Zona
+
     zona = Zona.objects.create(nome="Zona D")
     gruppo = Gruppo.objects.create(nome="Gruppo D", zona=zona)
     reparto = Reparto.objects.create(nome="Reparto D", gruppo=gruppo)
@@ -103,6 +119,11 @@ class TestRelazioneFinaleVisibilita:
         assert r.status_code == 403
 
     def test_crp_legge_la_relazione(self, diario, user_crp, client):
+        from allauth.mfa.models import Authenticator
+
+        Authenticator.objects.create(
+            user=user_crp, type=Authenticator.Type.TOTP, data={"secret": "JBSWY3DPEHPK3PXP"}
+        )
         client.force_login(user_crp)
         assert client.get(f"/api/v1/diari/{diario.pk}/relazione-finale").status_code == 200
 
@@ -110,13 +131,16 @@ class TestRelazioneFinaleVisibilita:
 class TestEliminazioneAllegati:
     """`permessi.puo_eliminare_allegati` (docs sez. 5): fino all'invio del diario."""
 
-    @pytest.mark.parametrize("stato,ruolo,atteso", [
-        (StatoDiario.IN_COMPILAZIONE, "csq", True),
-        (StatoDiario.RELAZIONE_FINALE, "csq", True),
-        (StatoDiario.RELAZIONE_FINALE, "crp", True),
-        (StatoDiario.INVIATO, "csq", False),
-        (StatoDiario.INVIATO, "crp", False),
-    ])
+    @pytest.mark.parametrize(
+        "stato,ruolo,atteso",
+        [
+            (StatoDiario.IN_COMPILAZIONE, "csq", True),
+            (StatoDiario.RELAZIONE_FINALE, "csq", True),
+            (StatoDiario.RELAZIONE_FINALE, "crp", True),
+            (StatoDiario.INVIATO, "csq", False),
+            (StatoDiario.INVIATO, "crp", False),
+        ],
+    )
     def test_regola(self, diario, user_csq, user_crp, stato, ruolo, atteso):
         from apps.diaries.permessi import puo_eliminare_allegati
 
@@ -132,15 +156,21 @@ class TestDilazione:
     @pytest.fixture
     def user_staff(self, db):
         return User.objects.create_user(
-            username="staff_dil", email="staff_dil@test.it", password="x",
-            ruolo=Ruolo.SEGRETERIA, is_staff=True,
+            username="staff_dil",
+            email="staff_dil@test.it",
+            password="x",
+            ruolo=Ruolo.SEGRETERIA,
+            is_staff=True,
         )
 
-    @pytest.mark.parametrize("stato,atteso", [
-        (StatoDiario.IN_COMPILAZIONE, True),
-        (StatoDiario.RELAZIONE_FINALE, True),
-        (StatoDiario.INVIATO, False),
-    ])
+    @pytest.mark.parametrize(
+        "stato,atteso",
+        [
+            (StatoDiario.IN_COMPILAZIONE, True),
+            (StatoDiario.RELAZIONE_FINALE, True),
+            (StatoDiario.INVIATO, False),
+        ],
+    )
     def test_staff(self, diario, user_staff, stato, atteso):
         from apps.diaries.permessi import puo_concedere_dilazione
 
@@ -159,6 +189,7 @@ class TestNuoviCampiModello:
 
     def test_posto_azione_chi_cosa(self, diario):
         from apps.diaries.models import Impresa, PostoAzione
+
         imp = Impresa.objects.create(diario=diario, numero=1)
         pa = PostoAzione.objects.create(impresa=imp, chi="Mario Rossi", cosa="Campismo")
         assert pa.chi == "Mario Rossi"
@@ -167,15 +198,20 @@ class TestNuoviCampiModello:
 
     def test_esito_specialita_chi(self, diario):
         from apps.diaries.models import EsitoSpecialita, Impresa, TipoEsito
+
         imp = Impresa.objects.create(diario=diario, numero=1)
         es = EsitoSpecialita.objects.create(
-            impresa=imp, tipo=TipoEsito.SPECIALITA,
-            chi="Sofia Ferrari", nome="Fotografo", stato="in_cammino",
+            impresa=imp,
+            tipo=TipoEsito.SPECIALITA,
+            chi="Sofia Ferrari",
+            nome="Fotografo",
+            stato="in_cammino",
         )
         assert es.chi == "Sofia Ferrari"
 
     def test_membro_sq_solo_nome(self, diario):
         from apps.diaries.models import MembroSq, Presentazione
+
         pres = Presentazione.objects.create(diario=diario)
         m = MembroSq.objects.create(presentazione=pres, nome="Luca Bianchi", ruolo="csq")
         assert m.nome == "Luca Bianchi"
@@ -184,10 +220,13 @@ class TestNuoviCampiModello:
 
     def test_anagrafica_csq_fields(self, diario):
         from apps.diaries.models import Anagrafica
+
         ana = Anagrafica.objects.create(
             diario=diario,
-            csq_nome="Luca", csq_cognome="Bianchi",
-            csq_email="luca@test.it", csq_cell="3331112222",
+            csq_nome="Luca",
+            csq_cognome="Bianchi",
+            csq_email="luca@test.it",
+            csq_cell="3331112222",
         )
         assert ana.csq_nome == "Luca"
         assert ana.csq_email == "luca@test.it"
@@ -204,17 +243,26 @@ class TestScopingDiari:
 
     def test_csq_non_accede_a_diario_altrui(self, db, diario, edizione, user_csq, client):
         from apps.org.models import Gruppo, Reparto, Socio, Squadriglia, Zona
+
         zona2 = Zona.objects.create(nome="Zona Altra")
         gruppo2 = Gruppo.objects.create(nome="Gruppo Altro", zona=zona2)
         reparto2 = Reparto.objects.create(nome="Reparto Altro", gruppo=gruppo2)
         sq2 = Squadriglia.objects.create(nome="Falchi", reparto=reparto2)
         altro_csq = Socio.objects.create(
-            codice_socio="900099", nome="Altro", cognome="CSQ",
-            email="altro@test.it", categoria="ragazzo", zona=zona2, gruppo=gruppo2,
+            codice_socio="900099",
+            nome="Altro",
+            cognome="CSQ",
+            email="altro@test.it",
+            categoria="ragazzo",
+            zona=zona2,
+            gruppo=gruppo2,
         )
         altro_diario = Diario.objects.create(
-            edizione=edizione, squadriglia=sq2, csq=altro_csq,
-            tipo=TipoDiario.NUOVO, stato=StatoDiario.IN_COMPILAZIONE,
+            edizione=edizione,
+            squadriglia=sq2,
+            csq=altro_csq,
+            tipo=TipoDiario.NUOVO,
+            stato=StatoDiario.IN_COMPILAZIONE,
             scadenza_riferimento=ScadenzaRiferimento.PRIMA,
         )
         client.force_login(user_csq)
@@ -227,31 +275,43 @@ class TestDiariVisibili:
 
     def test_staff_vede_tutti(self, db, diario, user_crp):
         from apps.accounts.models import Ruolo
+
         user_crp.ruolo = Ruolo.SEGRETERIA
         user_crp.save()
         from apps.diaries.visibility import diari_visibili
+
         qs = diari_visibili(user_crp)
         assert diario in qs
 
     def test_csq_vede_solo_il_proprio(self, db, diario, user_csq):
         from apps.diaries.visibility import diari_visibili
+
         qs = diari_visibili(user_csq)
         assert list(qs) == [diario]
 
     def test_csq_non_vede_diari_altrui(self, db, diario, user_csq, edizione):
         from apps.diaries.visibility import diari_visibili
         from apps.org.models import Gruppo, Reparto, Socio, Squadriglia, Zona
+
         zona2 = Zona.objects.create(nome="Zona Altra TV")
         gruppo2 = Gruppo.objects.create(nome="Gruppo Altro TV", zona=zona2)
         reparto2 = Reparto.objects.create(nome="Reparto Altro TV", gruppo=gruppo2)
         sq2 = Squadriglia.objects.create(nome="Volpi", reparto=reparto2)
         csq2 = Socio.objects.create(
-            codice_socio="911001", nome="Altro", cognome="Csq",
-            email="altro_csq@test.it", categoria="ragazzo", zona=zona2, gruppo=gruppo2,
+            codice_socio="911001",
+            nome="Altro",
+            cognome="Csq",
+            email="altro_csq@test.it",
+            categoria="ragazzo",
+            zona=zona2,
+            gruppo=gruppo2,
         )
         Diario.objects.create(
-            edizione=edizione, squadriglia=sq2, csq=csq2,
-            tipo=TipoDiario.NUOVO, stato=StatoDiario.IN_COMPILAZIONE,
+            edizione=edizione,
+            squadriglia=sq2,
+            csq=csq2,
+            tipo=TipoDiario.NUOVO,
+            stato=StatoDiario.IN_COMPILAZIONE,
             scadenza_riferimento=ScadenzaRiferimento.PRIMA,
         )
         qs = diari_visibili(user_csq)
@@ -260,6 +320,7 @@ class TestDiariVisibili:
 
     def test_crp_vede_solo_propri_diari(self, db, diario, user_crp):
         from apps.diaries.visibility import diari_visibili
+
         qs = diari_visibili(user_crp)
         assert diario in qs
         for d in qs:
@@ -268,6 +329,7 @@ class TestDiariVisibili:
     def test_filtro_edizione(self, db, diario, user_crp, edizione):
         from apps.diaries.visibility import diari_visibili
         from apps.editions.models import Edizione
+
         Edizione.objects.create(anno=2099)  # un'altra edizione, da escludere
         qs = diari_visibili(user_crp, edizione=edizione)
         assert diario in qs
@@ -290,6 +352,7 @@ class TestDiariVisibili:
     def test_ruolo_sconosciuto_vede_niente(self, db, diario):
         from apps.accounts.models import User
         from apps.diaries.visibility import diari_visibili
+
         u = User.objects.create_user(
             username="nessuno_tv", email="nessuno_tv@test.it", password="x"
         )

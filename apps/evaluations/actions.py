@@ -5,6 +5,7 @@ Unica fonte di verità per permessi e logica di dominio — usata dai router API
 fanno il controllo grossolano con `richiedi_ruolo`; queste funzioni aggiungono il
 controllo fine-grained (es. "il CSQ deve essere il CSQ di questo specifico diario").
 """
+
 from __future__ import annotations
 
 from collections.abc import Iterator
@@ -46,12 +47,11 @@ def _transizione() -> Iterator[None]:
 # Transizioni FSM
 # ---------------------------------------------------------------------------
 
+
 def csq_invia(diario: Diario, user) -> None:
     """IN_COMPILAZIONE → RELAZIONE_FINALE (Capo Squadriglia o staff)."""
     is_csq_proprio = (
-        user.ruolo == Ruolo.CSQ
-        and user.socio is not None
-        and diario.csq_id == user.socio.pk
+        user.ruolo == Ruolo.CSQ and user.socio is not None and diario.csq_id == user.socio.pk
     )
     if not (user.is_superuser or user.is_staff_plancia or is_csq_proprio):
         raise PermessoNegato("Solo il Capo Squadriglia del diario può inviare la propria parte.")
@@ -64,9 +64,7 @@ def csq_invia(diario: Diario, user) -> None:
 def invia(diario: Diario, user) -> None:
     """RELAZIONE_FINALE → INVIATO (Capo Reparto o staff)."""
     is_crp_proprio = (
-        user.ruolo == Ruolo.CRP
-        and user.socio is not None
-        and diario.crp_id == user.socio.pk
+        user.ruolo == Ruolo.CRP and user.socio is not None and diario.crp_id == user.socio.pk
     )
     if not (user.is_superuser or user.is_staff_plancia or is_crp_proprio):
         raise PermessoNegato("Solo il Capo Reparto del diario può inviare il diario.")
@@ -89,6 +87,7 @@ def riapri(diario: Diario, user) -> None:
 # ---------------------------------------------------------------------------
 # Azioni Valutazione
 # ---------------------------------------------------------------------------
+
 
 def assegna_pgv(diario: Diario, pgv_user, user) -> tuple[bool, Valutazione]:
     """Assegna un membro PGV a un diario. Ritorna (creata, valutazione).
@@ -113,7 +112,11 @@ def valuta_direttamente(diario: Diario, esito: str, note: str, user) -> Valutazi
     """Incaricato EG/Admin/Segreteria valuta direttamente (esito definitivo)."""
     if not (user.is_superuser or user.is_staff_plancia):
         raise PermessoNegato("Accesso non consentito.")
-    if diario.stato not in (StatoDiario.INVIATO, StatoDiario.IN_VALUTAZIONE, StatoDiario.IN_REVISIONE):
+    if diario.stato not in (
+        StatoDiario.INVIATO,
+        StatoDiario.IN_VALUTAZIONE,
+        StatoDiario.IN_REVISIONE,
+    ):
         raise StatoNonValido("Il diario non è in uno stato valutabile.")
     if esito not in EsitoValutazione.values:
         raise StatoNonValido("Esito non valido.")
@@ -187,6 +190,7 @@ def pubblica_esito(diario: Diario, user) -> None:
     if not val.esito:
         raise StatoNonValido("Nessun esito da pubblicare.")
     from django.utils import timezone
+
     diario.pubblicato_at = timezone.now()
     diario.save(update_fields=["pubblicato_at"])
 

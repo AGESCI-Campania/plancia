@@ -5,6 +5,7 @@ Permessi fine-grained e stato: sempre `apps.evaluations.actions` (le eccezioni d
 403/422 tramite i gestori globali). Qui il controllo grossolano sul ruolo attivo e la
 visibilità del diario (`diari_visibili`).
 """
+
 from ninja import Router, Status
 from ninja.errors import HttpError
 
@@ -34,10 +35,11 @@ _ERRORI = {403: ActionErrorSchema, 404: ActionErrorSchema, 422: ActionErrorSchem
 
 def _get_diario(diario_id: int):
     from apps.diaries.models import Diario
+
     try:
-        return Diario.objects.select_related(
-            "edizione", "squadriglia", "csq", "crp"
-        ).get(pk=diario_id)
+        return Diario.objects.select_related("edizione", "squadriglia", "csq", "crp").get(
+            pk=diario_id
+        )
     except Diario.DoesNotExist:
         raise HttpError(404, "Diario non trovato") from None
 
@@ -60,11 +62,13 @@ def _azioni(val, user) -> AzioniValutazioneSchema:
     conferma = _ha_ruolo(user, _RUOLI_CONFERMA)
     in_revisione = val.stato == StatoValutazione.IN_REVISIONE
     return AzioniValutazioneSchema(
-        puo_valutare_direttamente=_ha_ruolo(user, _RUOLI_VALUTAZIONE_DIRETTA) and not pubblicata
+        puo_valutare_direttamente=_ha_ruolo(user, _RUOLI_VALUTAZIONE_DIRETTA)
+        and not pubblicata
         and d.stato in (StatoDiario.INVIATO, StatoDiario.IN_VALUTAZIONE, StatoDiario.IN_REVISIONE),
         # La proposta porta il diario IN_REVISIONE: ammessa solo da IN_VALUTAZIONE/IN_REVISIONE
         # (`proponi_pgv` non avvia la valutazione di un diario solo inviato).
-        puo_proporre=user.ruolo == Ruolo.PGV and not pubblicata
+        puo_proporre=user.ruolo == Ruolo.PGV
+        and not pubblicata
         and d.stato in (StatoDiario.IN_VALUTAZIONE, StatoDiario.IN_REVISIONE),
         puo_confermare=conferma and in_revisione,
         puo_rigettare=conferma and in_revisione,
@@ -94,7 +98,8 @@ def _val_schema(val, user=None) -> ValutazioneApiSchema:
         pubblicata=val.pubblicata,
         assegnazioni=[
             AssegnazionePGVApiSchema(
-                pgv_pk=a.pgv_id, pgv_nome=a.pgv.nome_completo,
+                pgv_pk=a.pgv_id,
+                pgv_nome=a.pgv.nome_completo,
                 pgv_email=a.pgv.email,
             )
             for a in val.assegnazioni_pgv.select_related("pgv")
@@ -123,6 +128,7 @@ def _risposta(diario_id: int, user) -> ValutazioneApiSchema:
 # POST /api/v1/diari/{diario_id}/azioni/{azione}
 # ---------------------------------------------------------------------------
 
+
 @router.post(
     "/{diario_id}/azioni/{azione}",
     response={200: DiarioStatoSchema, **_ERRORI},
@@ -150,6 +156,7 @@ def esegui_azione(request, diario_id: int, azione: str):
 # ---------------------------------------------------------------------------
 # GET /api/v1/diari/{diario_id}/valutazione
 # ---------------------------------------------------------------------------
+
 
 @router.get(
     "/{diario_id}/valutazione",
@@ -191,6 +198,7 @@ def get_azioni_valutazione(request, diario_id: int):
 # ---------------------------------------------------------------------------
 # Azioni di valutazione
 # ---------------------------------------------------------------------------
+
 
 @router.post(
     "/{diario_id}/valutazione/assegna-pgv",

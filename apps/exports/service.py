@@ -1,5 +1,6 @@
 # apps/exports/service.py
 """Generazione PDF (WeasyPrint) ed Excel (openpyxl). Vedi docs sez. 11."""
+
 from __future__ import annotations
 
 import io
@@ -11,6 +12,7 @@ from django.conf import settings
 # ---------------------------------------------------------------------------
 # PDF
 # ---------------------------------------------------------------------------
+
 
 def _get_pdf_template_html() -> str:
     """Restituisce il template HTML attivo (DB o file di default)."""
@@ -47,7 +49,7 @@ def _compress_image_for_pdf(raw: bytes, mime: str, max_px: int = 480) -> tuple[b
         buf = io.BytesIO()
         img.save(buf, format="JPEG", quality=82, optimize=True)
         return buf.getvalue(), "image/jpeg"
-    except (UnidentifiedImageError, Exception):
+    except UnidentifiedImageError, Exception:
         return raw, mime  # formato non supportato: usa l'originale
 
 
@@ -107,20 +109,20 @@ def genera_pdf_diario(diario, include_relazione: bool = False) -> bytes:
     imp = Impostazioni.get()
 
     imprese = list(diario.imprese.prefetch_related("posti_azione", "esiti_specialita"))
-    all_foto = list(Allegato.objects.filter(
-        diario=diario, mime__startswith="image/"
-    ).only("pk", "diario_id", "modulo", "drive_file_id", "mime", "nome"))
+    all_foto = list(
+        Allegato.objects.filter(diario=diario, mime__startswith="image/").only(
+            "pk", "diario_id", "modulo", "drive_file_id", "mime", "nome"
+        )
+    )
 
     for imp_obj in imprese:
         modulo_key = f"impresa_{imp_obj.numero}"
-        imp_obj.pdf_foto = _fetch_foto_drive(
-            [a for a in all_foto if a.modulo == modulo_key]
-        )
+        imp_obj.pdf_foto = _fetch_foto_drive([a for a in all_foto if a.modulo == modulo_key])
 
     missione = getattr(diario, "missione", None)
-    missione_foto = _fetch_foto_drive(
-        [a for a in all_foto if a.modulo == "missione"]
-    ) if missione else []
+    missione_foto = (
+        _fetch_foto_drive([a for a in all_foto if a.modulo == "missione"]) if missione else []
+    )
 
     relazione_finale = None
     if include_relazione:
@@ -141,6 +143,7 @@ def genera_pdf_diario(diario, include_relazione: bool = False) -> bytes:
     template_html = _get_pdf_template_html()
 
     from django.template import Context, Template
+
     rendered = Template(template_html).render(Context(context))
 
     return weasyprint.HTML(string=rendered, base_url=str(settings.BASE_DIR)).write_pdf()
@@ -149,6 +152,7 @@ def genera_pdf_diario(diario, include_relazione: bool = False) -> bytes:
 # ---------------------------------------------------------------------------
 # Excel
 # ---------------------------------------------------------------------------
+
 
 def genera_excel_edizione(edizione) -> bytes:
     """Genera un Excel con una riga per diario e fogli per zona. Vedi docs sez. 11."""
@@ -161,10 +165,21 @@ def genera_excel_edizione(edizione) -> bytes:
     ws_riepilogo.title = "Riepilogo"
 
     header = [
-        "Zona", "Gruppo", "Reparto", "Squadriglia", "Tipo",
-        "CSQ Cognome", "CSQ Nome", "CRP Cognome", "CRP Nome",
-        "Stato", "Scadenza", "Specialità",
-        "Esito", "Pubblicato", "Note valutazione",
+        "Zona",
+        "Gruppo",
+        "Reparto",
+        "Squadriglia",
+        "Tipo",
+        "CSQ Cognome",
+        "CSQ Nome",
+        "CRP Cognome",
+        "CRP Nome",
+        "Stato",
+        "Scadenza",
+        "Specialità",
+        "Esito",
+        "Pubblicato",
+        "Note valutazione",
     ]
     ws_riepilogo.append(header)
     # Stile intestazione
@@ -175,8 +190,7 @@ def genera_excel_edizione(edizione) -> bytes:
         cell.fill = fill
 
     diari = (
-        edizione.diari
-        .select_related("squadriglia__reparto__gruppo__zona", "csq", "crp")
+        edizione.diari.select_related("squadriglia__reparto__gruppo__zona", "csq", "crp")
         .prefetch_related("anagrafica", "valutazione")
         .order_by(
             "squadriglia__reparto__gruppo__zona__nome",
@@ -234,33 +248,64 @@ def genera_excel_edizione(edizione) -> bytes:
 # Export riassuntivo diari (xlsx / ods / csv)
 # ---------------------------------------------------------------------------
 
+
 def _header_export_diari() -> list[str]:
     return [
         # Identificazione
-        "Zona", "Gruppo", "Reparto", "Squadriglia", "Tipo", "Stato", "Scadenza",
+        "Zona",
+        "Gruppo",
+        "Reparto",
+        "Squadriglia",
+        "Tipo",
+        "Stato",
+        "Scadenza",
         # Anagrafica CRP
-        "CRP Cognome", "CRP Nome", "CRP Email", "CRP Cellulare",
+        "CRP Cognome",
+        "CRP Nome",
+        "CRP Email",
+        "CRP Cellulare",
         # Anagrafica CSQ
-        "CSQ Cognome", "CSQ Nome", "CSQ Email", "CSQ Cellulare",
+        "CSQ Cognome",
+        "CSQ Nome",
+        "CSQ Email",
+        "CSQ Cellulare",
         # Specialità
-        "Specialità", "Partecipa all'evento",
+        "Specialità",
+        "Partecipa all'evento",
         # Presentazione
-        "Cosa sappiamo fare", "Membri",
+        "Cosa sappiamo fare",
+        "Membri",
         # Impresa 1
-        "Impresa 1 — Titolo", "Impresa 1 — Data inizio", "Impresa 1 — Data fine",
-        "Impresa 1 — Perché", "Impresa 1 — Come", "Impresa 1 — Cosa",
-        "Impresa 1 — Posti d'azione", "Impresa 1 — Esiti specialità",
+        "Impresa 1 — Titolo",
+        "Impresa 1 — Data inizio",
+        "Impresa 1 — Data fine",
+        "Impresa 1 — Perché",
+        "Impresa 1 — Come",
+        "Impresa 1 — Cosa",
+        "Impresa 1 — Posti d'azione",
+        "Impresa 1 — Esiti specialità",
         # Impresa 2
-        "Impresa 2 — Titolo", "Impresa 2 — Data inizio", "Impresa 2 — Data fine",
-        "Impresa 2 — Perché", "Impresa 2 — Come", "Impresa 2 — Cosa",
-        "Impresa 2 — Posti d'azione", "Impresa 2 — Esiti specialità",
+        "Impresa 2 — Titolo",
+        "Impresa 2 — Data inizio",
+        "Impresa 2 — Data fine",
+        "Impresa 2 — Perché",
+        "Impresa 2 — Come",
+        "Impresa 2 — Cosa",
+        "Impresa 2 — Posti d'azione",
+        "Impresa 2 — Esiti specialità",
         # Missione
-        "Missione — Titolo", "Missione — Data", "Missione — Descrizione",
+        "Missione — Titolo",
+        "Missione — Data",
+        "Missione — Descrizione",
         # Relazione finale (CRP)
-        "RF — Sintesi 1ª impresa", "RF — Sintesi 2ª impresa",
-        "RF — Sintesi missione", "RF — Considerazioni", "RF — Specialità conquistata",
+        "RF — Sintesi 1ª impresa",
+        "RF — Sintesi 2ª impresa",
+        "RF — Sintesi missione",
+        "RF — Considerazioni",
+        "RF — Specialità conquistata",
         # Valutazione (solo staff — inclusa condizionalmente)
-        "Valutazione — Esito", "Valutazione — Note",
+        "Valutazione — Esito",
+        "Valutazione — Note",
         # Drive
         "Link cartella Drive",
     ]
@@ -301,13 +346,19 @@ def _riga_export_diario(diario, mostra_valutazione: bool) -> list:
     def _impresa_cols(numero: int) -> list:
         try:
             imp = next(i for i in diario._imprese_cache if i.numero == numero)
-        except (StopIteration, AttributeError):
+        except StopIteration, AttributeError:
             return [""] * 8
         pa = _posti_azione(imp.posti_azione)
         es = _esiti(imp.esiti_specialita)
         return [
-            imp.titolo, _d(imp.data_inizio), _d(imp.data_fine),
-            imp.perche, imp.come, imp.cosa, pa, es,
+            imp.titolo,
+            _d(imp.data_inizio),
+            _d(imp.data_fine),
+            imp.perche,
+            imp.come,
+            imp.cosa,
+            pa,
+            es,
         ]
 
     def _membri() -> str:
@@ -383,8 +434,10 @@ def costruisci_tabella_diari(qs, user) -> tuple[list[str], list[list]]:
     diari = list(
         qs.select_related(
             "squadriglia__reparto__gruppo__zona",
-            "csq", "crp",
-            "anagrafica", "presentazione",
+            "csq",
+            "crp",
+            "anagrafica",
+            "presentazione",
             "missione",
             "relazione_finale",
             "valutazione",
@@ -412,13 +465,17 @@ def genera_export_diari(qs, user, formato: str) -> tuple[bytes, str, str]:
     header, righe = costruisci_tabella_diari(qs, user)
 
     if formato == "xlsx":
-        return _write_xlsx(header, righe), (
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-        ), "export_diari.xlsx"
+        return (
+            _write_xlsx(header, righe),
+            ("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+            "export_diari.xlsx",
+        )
     if formato == "ods":
-        return _write_ods(header, righe), (
-            "application/vnd.oasis.opendocument.spreadsheet"
-        ), "export_diari.ods"
+        return (
+            _write_ods(header, righe),
+            ("application/vnd.oasis.opendocument.spreadsheet"),
+            "export_diari.ods",
+        )
     # csv (default)
     return _write_csv(header, righe), "text/csv; charset=utf-8", "export_diari.csv"
 

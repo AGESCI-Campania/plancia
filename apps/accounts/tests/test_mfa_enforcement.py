@@ -1,5 +1,6 @@
 # apps/accounts/tests/test_mfa_enforcement.py
 """Test dell'enforcement MFA per ruoli privilegiati (docs sez. 2 e 12)."""
+
 import pytest
 
 from apps.accounts.adapters import PlanciaMFAAdapter, ruolo_richiede_mfa
@@ -8,6 +9,7 @@ from apps.accounts.models import Ruolo, User
 # ---------------------------------------------------------------------------
 # Fixture
 # ---------------------------------------------------------------------------
+
 
 def _crea_utente(ruolo: str, **kwargs) -> User:
     email = kwargs.pop("email", f"{ruolo}@test.it")
@@ -46,12 +48,14 @@ def utente_crp(db):
 # Test ruolo_richiede_mfa
 # ---------------------------------------------------------------------------
 
+
 class TestRuoloRichiedeMfa:
     def test_admin_richiede_mfa(self):
         class FakeUser:
             ruolo = Ruolo.ADMIN
             mfa_obbligatoria = False
             is_superuser = False
+
         assert ruolo_richiede_mfa(FakeUser()) is True
 
     def test_segreteria_richiede_mfa(self):
@@ -59,6 +63,7 @@ class TestRuoloRichiedeMfa:
             ruolo = Ruolo.SEGRETERIA
             mfa_obbligatoria = False
             is_superuser = False
+
         assert ruolo_richiede_mfa(FakeUser()) is True
 
     def test_incaricato_eg_richiede_mfa(self):
@@ -66,6 +71,7 @@ class TestRuoloRichiedeMfa:
             ruolo = Ruolo.INCARICATO_EG
             mfa_obbligatoria = False
             is_superuser = False
+
         assert ruolo_richiede_mfa(FakeUser()) is True
 
     def test_csq_non_richiede_mfa(self):
@@ -73,20 +79,24 @@ class TestRuoloRichiedeMfa:
             ruolo = Ruolo.CSQ
             mfa_obbligatoria = False
             is_superuser = False
+
         assert ruolo_richiede_mfa(FakeUser()) is False
 
-    def test_crp_non_richiede_mfa(self):
+    @pytest.mark.parametrize("ruolo_capo", [Ruolo.CRP, Ruolo.PGV])
+    def test_capo_reparto_e_pattuglia_richiedono_mfa(self, ruolo_capo):
         class FakeUser:
-            ruolo = Ruolo.CRP
+            ruolo = ruolo_capo
             mfa_obbligatoria = False
             is_superuser = False
-        assert ruolo_richiede_mfa(FakeUser()) is False
+
+        assert ruolo_richiede_mfa(FakeUser()) is True
 
     def test_flag_mfa_obbligatoria_forza_indipendentemente_dal_ruolo(self):
         class FakeUser:
             ruolo = Ruolo.CSQ
             mfa_obbligatoria = True
             is_superuser = False
+
         assert ruolo_richiede_mfa(FakeUser()) is True
 
     def test_superuser_richiede_mfa(self):
@@ -94,12 +104,14 @@ class TestRuoloRichiedeMfa:
             ruolo = Ruolo.CSQ
             mfa_obbligatoria = False
             is_superuser = True
+
         assert ruolo_richiede_mfa(FakeUser()) is True
 
 
 # ---------------------------------------------------------------------------
 # Test middleware (via client HTTP)
 # ---------------------------------------------------------------------------
+
 
 def _attiva_totp(user) -> None:
     import json
@@ -129,8 +141,8 @@ class TestMFAEnforcementMiddleware:
         assert b"verifica in due passaggi" in response.content.lower()
         assert "/profilo/sicurezza" in response.content.decode()
 
-    @pytest.mark.parametrize("utente", ["utente_segreteria", "utente_iabr"])
-    def test_ruoli_estesi_senza_mfa_ricevono_403(self, client, utente, request):
+    @pytest.mark.parametrize("utente", ["utente_segreteria", "utente_iabr", "utente_crp"])
+    def test_altri_ruoli_senza_mfa_ricevono_403(self, client, utente, request):
         client.force_login(request.getfixturevalue(utente))
         assert client.get("/admin/").status_code == 403
 
@@ -191,12 +203,14 @@ class TestAccessoAdminDjango:
 # Test PlanciaMFAAdapter.can_delete_authenticator
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.django_db
 class TestCanDeleteAuthenticator:
     def _crea_authenticator(self, user, tipo):
         import json
 
         from allauth.mfa.models import Authenticator
+
         return Authenticator(
             user=user,
             type=tipo,
@@ -205,15 +219,68 @@ class TestCanDeleteAuthenticator:
 
     def test_admin_non_puo_rimuovere_totp(self, utente_admin):
         from allauth.mfa.models import Authenticator
+
         auth = self._crea_authenticator(utente_admin, Authenticator.Type.TOTP)
         assert PlanciaMFAAdapter().can_delete_authenticator(auth) is False
 
     def test_admin_puo_rigenerare_recovery_codes(self, utente_admin):
         from allauth.mfa.models import Authenticator
+
         auth = self._crea_authenticator(utente_admin, Authenticator.Type.RECOVERY_CODES)
         assert PlanciaMFAAdapter().can_delete_authenticator(auth) is True
 
     def test_csq_puo_rimuovere_totp(self, utente_csq):
         from allauth.mfa.models import Authenticator
+
         auth = self._crea_authenticator(utente_csq, Authenticator.Type.TOTP)
         assert PlanciaMFAAdapter().can_delete_authenticator(auth) is True
+
+
+@pytest.mark.django_db
+class TestRiconfermaPerConfigurareLaMfa:
+    """La riconferma dell'identità si salta solo a chi non ha ancora nessuna credenziale."""
+
+    URL = "/_allauth/browser/v1/account/authenticators"
+
+    def _attiva_totp_via_api(self, client):
+        """Con un codice valido: allauth controlla prima il codice, poi l'identità."""
+        from allauth.mfa.totp.internal import auth as totp
+
+        segreto = client.get(f"{self.URL}/totp").json()["meta"]["secret"]
+        codice = totp.format_hotp_value(
+            totp.hotp_value(segreto, next(totp.yield_hotp_counters_from_time()))
+        )
+        return client.post(
+            f"{self.URL}/totp", data={"code": codice}, content_type="application/json"
+        )
+
+    def test_senza_credenziali_non_chiesta(self, client, utente_crp):
+        utente_crp.set_unusable_password()
+        utente_crp.save()
+        client.force_login(utente_crp)
+        assert self._attiva_totp_via_api(client).status_code == 200
+
+    def test_con_password_resta_obbligatoria(self, client, utente_crp):
+        client.force_login(utente_crp)
+        r = self._attiva_totp_via_api(client)
+        assert r.status_code == 401
+        assert "reauthenticate" in {f["id"] for f in r.json()["data"]["flows"]}
+
+    def test_con_mfa_gia_attiva_resta_obbligatoria(self, client, utente_crp):
+        utente_crp.set_unusable_password()
+        utente_crp.save()
+        _attiva_totp(utente_crp)
+        client.force_login(utente_crp)
+        r = client.post(f"{self.URL}/recovery-codes", data={}, content_type="application/json")
+        assert r.status_code == 401
+        assert "mfa_reauthenticate" in {f["id"] for f in r.json()["data"]["flows"]}
+
+    def test_in_impersonazione_resta_obbligatoria(self, client, utente_admin, utente_crp):
+        """Chi impersona non deve poter registrare la propria MFA sull'account altrui."""
+        utente_crp.set_unusable_password()
+        utente_crp.save()
+        _attiva_totp(utente_admin)
+        client.force_login(utente_admin)
+        r = client.post(f"/api/v1/utenti/{utente_crp.pk}/impersona")
+        assert r.status_code == 200, r.content
+        assert self._attiva_totp_via_api(client).status_code == 401

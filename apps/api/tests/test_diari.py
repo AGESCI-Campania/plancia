@@ -3,6 +3,7 @@
 Riprende i casi dei test delle viste web (`apps/diaries/tests/`) e degli endpoint PWA
 (`apps/diaries/tests/test_api.py`) sulle regole condivise.
 """
+
 from __future__ import annotations
 
 import io
@@ -51,8 +52,14 @@ def _socio(org, codice: str, categoria: str, nome: str, **extra):
     from apps.org.models import Socio
 
     return Socio.objects.create(
-        codice_socio=codice, nome=nome, cognome="Nuovo", email=f"{codice}@test.it",
-        categoria=categoria, zona=org["zona"], gruppo=org["gruppo"], **extra,
+        codice_socio=codice,
+        nome=nome,
+        cognome="Nuovo",
+        email=f"{codice}@test.it",
+        categoria=categoria,
+        zona=org["zona"],
+        gruppo=org["gruppo"],
+        **extra,
     )
 
 
@@ -72,14 +79,25 @@ def _png(lato: int = 2000) -> SimpleUploadedFile:
 
 
 ANAGRAFICA = {
-    "squadriglia_nome": "Pantere", "tipo_diario": "nuovo",
-    "crp_nome": "Mario", "crp_cognome": "Rossi", "crp_email": "m@test.it", "crp_cell": "1",
-    "csq_nome": "Luigi", "csq_cognome": "Bianchi", "csq_email": "l@test.it", "csq_cell": "2",
-    "specialita": "Campismo", "partecipa_evento": True,
+    "squadriglia_nome": "Pantere",
+    "tipo_diario": "nuovo",
+    "crp_nome": "Mario",
+    "crp_cognome": "Rossi",
+    "crp_email": "m@test.it",
+    "crp_cell": "1",
+    "csq_nome": "Luigi",
+    "csq_cognome": "Bianchi",
+    "csq_email": "l@test.it",
+    "csq_cell": "2",
+    "specialita": "Campismo",
+    "partecipa_evento": True,
 }
 RELAZIONE = {
-    "sintesi_impresa_1": "a", "sintesi_impresa_2": "b", "sintesi_missione": "c",
-    "considerazioni": "d", "specialita_conquistata": True,
+    "sintesi_impresa_1": "a",
+    "sintesi_impresa_2": "b",
+    "sintesi_missione": "c",
+    "considerazioni": "d",
+    "specialita_conquistata": True,
 }
 
 
@@ -87,10 +105,19 @@ RELAZIONE = {
 # Lista
 # ---------------------------------------------------------------------------
 
-@pytest.mark.parametrize("ruolo,vede", [
-    ("admin", True), ("segreteria", True), ("incaricato_eg", True), ("crp", True),
-    ("csq", True), ("estraneo", False), ("pgv", False),
-])
+
+@pytest.mark.parametrize(
+    "ruolo,vede",
+    [
+        ("admin", True),
+        ("segreteria", True),
+        ("incaricato_eg", True),
+        ("crp", True),
+        ("csq", True),
+        ("estraneo", False),
+        ("pgv", False),
+    ],
+)
 def test_lista_visibilita_per_ruolo(client_di, diario, ruolo, vede):
     r = client_di(ruolo).get("/api/v1/diari")
     assert r.status_code == 200
@@ -130,24 +157,30 @@ def due_diari(diario, org, edizione, utenti):
     reparto = Reparto.objects.create(nome="Reparto Bis", gruppo=gruppo)
     sq = Squadriglia.objects.create(nome="Aquile", reparto=reparto)
     altro = Diario.objects.create(
-        edizione=edizione, squadriglia=sq, tipo=TipoDiario.RINNOVO, stato=StatoDiario.INVIATO,
+        edizione=edizione,
+        squadriglia=sq,
+        tipo=TipoDiario.RINNOVO,
+        stato=StatoDiario.INVIATO,
         crp=_socio(org, "710001", "capo", "Zeta"),
     )
     Anagrafica.objects.create(diario=altro, specialita="Nautica")
     return diario, altro
 
 
-@pytest.mark.parametrize("parametri,attesi", [
-    ("tipo=rinnovo", ["Aquile"]),
-    ("stato=inviato", ["Aquile"]),
-    ("stato=inviato,in_compilazione", ["Aquile", "Tigri"]),
-    ("specialita=Nautica", ["Aquile"]),
-    ("q=zeta", ["Aquile"]),
-    ("q=csq test", ["Tigri"]),
-    ("q=tigr", ["Tigri"]),
-    ("ordina=-squadriglia", ["Tigri", "Aquile"]),
-    ("ordina=squadriglia", ["Aquile", "Tigri"]),
-])
+@pytest.mark.parametrize(
+    "parametri,attesi",
+    [
+        ("tipo=rinnovo", ["Aquile"]),
+        ("stato=inviato", ["Aquile"]),
+        ("stato=inviato,in_compilazione", ["Aquile", "Tigri"]),
+        ("specialita=Nautica", ["Aquile"]),
+        ("q=zeta", ["Aquile"]),
+        ("q=csq test", ["Tigri"]),
+        ("q=tigr", ["Tigri"]),
+        ("ordina=-squadriglia", ["Tigri", "Aquile"]),
+        ("ordina=squadriglia", ["Aquile", "Tigri"]),
+    ],
+)
 def test_lista_filtri(client_di, due_diari, parametri, attesi):
     r = client_di("segreteria").get(f"/api/v1/diari?{parametri}")
     assert r.status_code == 200
@@ -161,8 +194,11 @@ def test_lista_filtri_per_id_e_edizione(client_di, due_diari, edizione):
     tigri, aquile = due_diari
     c = client_di("admin")
     rep = aquile.squadriglia.reparto
-    for parametro, valore in (("zona_id", rep.gruppo.zona_id), ("gruppo_id", rep.gruppo_id),
-                              ("reparto_id", rep.pk)):
+    for parametro, valore in (
+        ("zona_id", rep.gruppo.zona_id),
+        ("gruppo_id", rep.gruppo_id),
+        ("reparto_id", rep.pk),
+    ):
         r = c.get(f"/api/v1/diari?{parametro}={valore}")
         assert [d["id"] for d in r.json()["items"]] == [aquile.pk]
     assert c.get(f"/api/v1/diari?edizione_id={edizione.pk}").json()["count"] == 2
@@ -197,10 +233,19 @@ def test_filtri_solo_sui_diari_visibili(client_di, due_diari):
 # Dettaglio e permessi calcolati
 # ---------------------------------------------------------------------------
 
-@pytest.mark.parametrize("ruolo,atteso", [
-    ("admin", 200), ("segreteria", 200), ("incaricato_eg", 200), ("crp", 200), ("csq", 200),
-    ("estraneo", 403), ("pgv", 403),
-])
+
+@pytest.mark.parametrize(
+    "ruolo,atteso",
+    [
+        ("admin", 200),
+        ("segreteria", 200),
+        ("incaricato_eg", 200),
+        ("crp", 200),
+        ("csq", 200),
+        ("estraneo", 403),
+        ("pgv", 403),
+    ],
+)
 def test_dettaglio_per_ruolo(client_di, diario, ruolo, atteso):
     assert client_di(ruolo).get(_url(diario)).status_code == atteso
 
@@ -294,6 +339,7 @@ def test_stato_leggero_e_permessi(client_di, diario):
 # Moduli 1–5: GET + PUT versionato
 # ---------------------------------------------------------------------------
 
+
 def test_anagrafica_get_vuota_e_put(client_di, diario):
     c = client_di("csq")
     r = c.get(_url(diario, "/anagrafica"))
@@ -309,7 +355,9 @@ def test_anagrafica_get_vuota_e_put(client_di, diario):
 
 def test_anagrafica_conflitto_409(client_di, diario):
     Anagrafica.objects.create(diario=diario, version=3)
-    r = client_di("csq").put(_url(diario, "/anagrafica"), **json_body({"version": 2, "data": ANAGRAFICA}))
+    r = client_di("csq").put(
+        _url(diario, "/anagrafica"), **json_body({"version": 2, "data": ANAGRAFICA})
+    )
     assert r.status_code == 409 and r.json() == {"error": "conflict", "server_version": 3}
 
 
@@ -321,12 +369,21 @@ def test_put_modulo_transita_non_iniziato(client_di, diario):
     assert diario.stato == StatoDiario.IN_COMPILAZIONE
 
 
-@pytest.mark.parametrize("ruolo,atteso", [
-    ("csq", 200), ("admin", 200), ("crp", 403), ("estraneo", 403), ("pgv", 403), ("anonimo", 401),
-])
+@pytest.mark.parametrize(
+    "ruolo,atteso",
+    [
+        ("csq", 200),
+        ("admin", 200),
+        ("crp", 403),
+        ("estraneo", 403),
+        ("pgv", 403),
+        ("anonimo", 401),
+    ],
+)
 def test_put_modulo_permessi(client_di, diario, ruolo, atteso):
-    r = client_di(ruolo).put(_url(diario, "/presentazione"),
-                             **json_body({"version": 0, "data": {"membri": []}}))
+    r = client_di(ruolo).put(
+        _url(diario, "/presentazione"), **json_body({"version": 0, "data": {"membri": []}})
+    )
     assert r.status_code == atteso
 
 
@@ -358,7 +415,8 @@ def test_put_idempotente_con_chiave(client_di, diario):
 def test_impresa_get_e_put_con_posti_e_specialita(client_di, diario):
     c = client_di("csq")
     data = {
-        "titolo": "Ponte", "posti_azione": [{"chi": "Anna", "cosa": "Foto"}],
+        "titolo": "Ponte",
+        "posti_azione": [{"chi": "Anna", "cosa": "Foto"}],
         "specialita": [{"chi": "Anna", "nome": "Fotografo", "stato": "conquistata"}],
         "brevetti": [{"chi": "Bea", "nome": "Pioniere", "stato": "in_cammino"}],
     }
@@ -397,6 +455,7 @@ def test_salvataggio_incrementa_version(client_di, diario):
 # Modulo 6 — Relazione finale
 # ---------------------------------------------------------------------------
 
+
 def test_relazione_mai_al_csq(client_di, diario):
     RelazioneFinale.objects.create(diario=diario)
     assert client_di("csq").get(_url(diario, "/relazione-finale")).status_code == 403
@@ -417,8 +476,10 @@ def test_relazione_crp_solo_in_relazione_finale(client_di, diario):
     r = c.put(_url(diario, "/relazione-finale"), **json_body({"version": 0, "data": RELAZIONE}))
     assert r.status_code == 409 and r.json()["server_version"] == 1
     # Compatibilità app mobile: senza version nessun controllo
-    r = c.put(_url(diario, "/relazione-finale"),
-              **json_body({"data": {**RELAZIONE, "specialita_conquistata": None}}))
+    r = c.put(
+        _url(diario, "/relazione-finale"),
+        **json_body({"data": {**RELAZIONE, "specialita_conquistata": None}}),
+    )
     assert r.status_code == 200 and r.json()["data"]["specialita_conquistata"] is None
     assert client_di("crp").get(_url(diario)).json()["relazione_finale"]["sintesi_impresa_1"] == "a"
 
@@ -432,6 +493,7 @@ def test_relazione_staff_e_estraneo(client_di, diario):
 # ---------------------------------------------------------------------------
 # Allegati
 # ---------------------------------------------------------------------------
+
 
 def _carica(c, diario, modulo="impresa_1", file=None, **extra):
     return c.post(_url(diario, "/allegati"), {"modulo": modulo, "file": file or _png()}, **extra)
@@ -464,9 +526,17 @@ def test_upload_con_drive_accoda_task(client_di, diario):
     delay.assert_called_once_with(r.json()["id"])
 
 
-@pytest.mark.parametrize("ruolo,atteso", [
-    ("csq", 201), ("segreteria", 201), ("crp", 403), ("estraneo", 403), ("pgv", 403), ("anonimo", 401),
-])
+@pytest.mark.parametrize(
+    "ruolo,atteso",
+    [
+        ("csq", 201),
+        ("segreteria", 201),
+        ("crp", 403),
+        ("estraneo", 403),
+        ("pgv", 403),
+        ("anonimo", 401),
+    ],
+)
 def test_upload_permessi(client_di, diario, ruolo, atteso):
     assert _carica(client_di(ruolo), diario).status_code == atteso
 
@@ -542,6 +612,7 @@ def test_elimina_allegato_per_stato(client_di, diario):
 # PDF
 # ---------------------------------------------------------------------------
 
+
 def test_pdf_mai_al_csq_e_solo_dopo_invio(client_di, diario):
     assert client_di("csq").get(_url(diario, "/pdf/stato")).status_code == 403
     assert client_di("crp").get(_url(diario, "/pdf/stato")).status_code == 422
@@ -579,8 +650,10 @@ def test_pdf_con_drive_avvio_e_lock(client_di, diario_drive):
     d = diario_drive
     c = client_di("incaricato_eg")
     assert c.get(_url(d, "/pdf/stato")).json()["stato"] == "da_generare"
-    with mock.patch.object(tasks.task_genera_pdf_diario, "delay") as delay, \
-            mock.patch("apps.exports.tasks._invia_mail_pdf") as mail:
+    with (
+        mock.patch.object(tasks.task_genera_pdf_diario, "delay") as delay,
+        mock.patch("apps.exports.tasks._invia_mail_pdf") as mail,
+    ):
         r = c.post(_url(d, "/pdf"))
         assert r.status_code == 202
         assert r.json()["stato"] == "in_generazione" and r.json()["avviato"] is True
@@ -606,8 +679,9 @@ def test_pdf_bloccato_durante_massivo(client_di, diario_drive):
 def test_pdf_da_cache_drive(client_di, diario_drive):
     from apps.storage_drive.models import DriveFile, TipoFile
 
-    DriveFile.objects.create(drive_file_id="pdf-1", nome="Tigri.pdf", tipo=TipoFile.PDF,
-                             diario=diario_drive)
+    DriveFile.objects.create(
+        drive_file_id="pdf-1", nome="Tigri.pdf", tipo=TipoFile.PDF, diario=diario_drive
+    )
     c = client_di("crp")
     assert c.get(_url(diario_drive, "/pdf/stato")).json()["stato"] == "pronto"
     with mock.patch("apps.diaries.service.scarica_da_drive", return_value=b"%PDF cache"):
@@ -625,6 +699,7 @@ def test_pdf_da_cache_drive(client_di, diario_drive):
 # Cambio referenti
 # ---------------------------------------------------------------------------
 
+
 @pytest.fixture
 def nuovi_soci(org):
     return {
@@ -634,20 +709,24 @@ def nuovi_soci(org):
     }
 
 
-@pytest.mark.parametrize("ruolo,stato,atteso", [
-    ("crp", StatoDiario.NON_INIZIATO, 200),
-    ("crp", StatoDiario.IN_COMPILAZIONE, 200),
-    ("crp", StatoDiario.RELAZIONE_FINALE, 403),
-    ("admin", StatoDiario.RELAZIONE_FINALE, 200),
-    ("segreteria", StatoDiario.INVIATO, 403),
-    ("csq", StatoDiario.IN_COMPILAZIONE, 403),
-    ("estraneo", StatoDiario.IN_COMPILAZIONE, 403),
-    ("anonimo", StatoDiario.IN_COMPILAZIONE, 401),
-])
+@pytest.mark.parametrize(
+    "ruolo,stato,atteso",
+    [
+        ("crp", StatoDiario.NON_INIZIATO, 200),
+        ("crp", StatoDiario.IN_COMPILAZIONE, 200),
+        ("crp", StatoDiario.RELAZIONE_FINALE, 403),
+        ("admin", StatoDiario.RELAZIONE_FINALE, 200),
+        ("segreteria", StatoDiario.INVIATO, 403),
+        ("csq", StatoDiario.IN_COMPILAZIONE, 403),
+        ("estraneo", StatoDiario.IN_COMPILAZIONE, 403),
+        ("anonimo", StatoDiario.IN_COMPILAZIONE, 401),
+    ],
+)
 def test_cambia_csq_permessi(client_di, diario, nuovi_soci, ruolo, stato, atteso):
     _stato(diario, stato)
-    r = client_di(ruolo).post(_url(diario, "/cambia-csq"),
-                              **json_body({"socio_id": nuovi_soci["ragazzo"].pk}))
+    r = client_di(ruolo).post(
+        _url(diario, "/cambia-csq"), **json_body({"socio_id": nuovi_soci["ragazzo"].pk})
+    )
     assert r.status_code == atteso
     diario.refresh_from_db()
     assert (diario.csq_id == nuovi_soci["ragazzo"].pk) is (atteso == 200)
@@ -663,11 +742,20 @@ def test_cambia_csq_risposta_e_validazione(client_di, diario, nuovi_soci, utenti
     assert "sostituisce" in r.json()["detail"]
 
 
-@pytest.mark.parametrize("ruolo,atteso", [
-    ("admin", 200), ("incaricato_eg", 200), ("crp", 403), ("csq", 403), ("anonimo", 401),
-])
+@pytest.mark.parametrize(
+    "ruolo,atteso",
+    [
+        ("admin", 200),
+        ("incaricato_eg", 200),
+        ("crp", 403),
+        ("csq", 403),
+        ("anonimo", 401),
+    ],
+)
 def test_cambia_crp(client_di, diario, nuovi_soci, ruolo, atteso):
-    r = client_di(ruolo).post(_url(diario, "/cambia-crp"), **json_body({"socio_id": nuovi_soci["capo"].pk}))
+    r = client_di(ruolo).post(
+        _url(diario, "/cambia-crp"), **json_body({"socio_id": nuovi_soci["capo"].pk})
+    )
     assert r.status_code == atteso
 
 
@@ -685,8 +773,9 @@ def test_cambia_crp_reparto(client_di, diario, org, edizione, nuovi_soci):
     from apps.editions.models import Edizione
 
     altra = Edizione.objects.create(anno=2097)
-    inviato = Diario.objects.create(edizione=altra, squadriglia=org["squadriglia"],
-                                    stato=StatoDiario.INVIATO, crp=diario.crp)
+    inviato = Diario.objects.create(
+        edizione=altra, squadriglia=org["squadriglia"], stato=StatoDiario.INVIATO, crp=diario.crp
+    )
     url = f"/api/v1/diari/reparti/{org['reparto'].pk}/cambia-crp"
     c = client_di("segreteria")
     r = c.get(url)
@@ -697,7 +786,10 @@ def test_cambia_crp_reparto(client_di, diario, org, edizione, nuovi_soci):
     inviato.refresh_from_db()
     assert diario.crp_id == nuovi_soci["capo"].pk and inviato.crp_id != nuovi_soci["capo"].pk
     assert client_di("crp").get(url).status_code == 403
-    assert client_di("crp").post(url, **json_body({"socio_id": nuovi_soci["capo"].pk})).status_code == 403
+    assert (
+        client_di("crp").post(url, **json_body({"socio_id": nuovi_soci["capo"].pk})).status_code
+        == 403
+    )
     assert client_di("anonimo").get(url).status_code == 401
     assert c.get("/api/v1/diari/reparti/999999/cambia-crp").status_code == 404
     r = c.post(url, **json_body({"socio_id": nuovi_soci["ragazzo"].pk}))
@@ -708,6 +800,7 @@ def test_cambia_crp_reparto(client_di, diario, org, edizione, nuovi_soci):
 # Regole condivise
 # ---------------------------------------------------------------------------
 
+
 def test_pwa_put_anagrafica_rinomina_cartelle_drive(client_di, diario):
     """Il rename della squadriglia da PWA/API rinomina anche le cartelle Drive (come il web)."""
     diario.edizione.drive_oauth_account = "drive@test.it"
@@ -715,9 +808,13 @@ def test_pwa_put_anagrafica_rinomina_cartelle_drive(client_di, diario):
     diario.drive_folder_allegati_id = "cartella-1"
     diario.save()
     servizio = mock.MagicMock()
-    with mock.patch("apps.storage_drive.service._get_credenziali"), \
-            mock.patch("apps.storage_drive.service._build_drive_service", return_value=servizio):
-        r = client_di("csq").put(_url(diario, "/anagrafica"), **json_body({"version": 0, "data": ANAGRAFICA}))
+    with (
+        mock.patch("apps.storage_drive.service._get_credenziali"),
+        mock.patch("apps.storage_drive.service._build_drive_service", return_value=servizio),
+    ):
+        r = client_di("csq").put(
+            _url(diario, "/anagrafica"), **json_body({"version": 0, "data": ANAGRAFICA})
+        )
     assert r.status_code == 200
     servizio.files.return_value.update.assert_called_once()
     assert servizio.files.return_value.update.call_args.kwargs["fileId"] == "cartella-1"

@@ -15,8 +15,14 @@ class RispostaTicketInline(admin.TabularInline):
 @admin.register(Ticket)
 class TicketAdmin(admin.ModelAdmin):
     list_display = (
-        "pk", "oggetto", "categoria", "stato", "aperto_da", "assegnato_a",
-        "diario", "creato_at",
+        "pk",
+        "oggetto",
+        "categoria",
+        "stato",
+        "aperto_da",
+        "assegnato_a",
+        "diario",
+        "creato_at",
     )
     list_filter = ("stato", "categoria")
     search_fields = ("oggetto", "aperto_da__email", "diario__squadriglia__nome")

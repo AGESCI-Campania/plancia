@@ -14,6 +14,7 @@ class MailTemplateAdmin(admin.ModelAdmin):
     @admin.display(description="Tag disponibili")
     def tag_help(self, obj):
         from django.utils.html import format_html
+
         tags = ", ".join(f"{{{{ {t} }}}}" for t in obj.tag_disponibili)
         return format_html("<code>{}</code>", tags) if tags else "—"
 

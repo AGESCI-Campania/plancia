@@ -1,5 +1,6 @@
 # apps/api/schemas/notifiche.py
 """Schemi del router `notifiche`: inviti, stato di consegna, attivazione account."""
+
 from __future__ import annotations
 
 from datetime import datetime

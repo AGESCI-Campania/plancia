@@ -1,4 +1,5 @@
 """Task Celery degli aggiornamenti (schedulato da Celery beat: `CELERY_BEAT_SCHEDULE`)."""
+
 from __future__ import annotations
 
 from celery import shared_task

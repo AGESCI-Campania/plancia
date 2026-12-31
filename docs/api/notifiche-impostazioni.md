@@ -18,7 +18,7 @@ Logica nei servizi: `apps/notifications/service.py` e `apps/siteconfig/services.
 | GET | `/notifiche/inviti/miei` | Capo Reparto | Diari propri dell'edizione attiva con l'ultimo invito al Capo Squadriglia e `reinviabile` |
 | POST | `/notifiche/inviti/{invito_id}/reinvia` | Staff; Capo Reparto solo per i Capi Squadriglia dei propri diari | Nuovo invito (stesso tipo), il precedente scade. 422 se già attivato |
 | GET | `/notifiche/inviti/{token}` | **Pubblico** | Dati per la pagina di attivazione: tipo, ruolo, stato, `attivabile`, `richiede_codice_socio`, `messaggio` (se scaduto/già usato), squadriglia ed edizione. Nessun dato personale |
-| POST | `/notifiche/inviti/{token}/attiva` | **Pubblico** (CSRF richiesto) | Corpo JSON (`{}` per gli inviti standard; `{"codice_socio", "email"}` per i Capi Squadriglia). Verifica scadenza/già usato, codice socio ed email (formato, non già registrata), aggiorna l'email, crea la Nomina mancante, attiva l'invito ed **effettua il login nella sessione** (cookie). Risposta: `detail`, `ruolo`, `diario_id` |
+| POST | `/notifiche/inviti/{token}/attiva` | **Pubblico** (CSRF richiesto) | Corpo JSON (`{}` per gli inviti standard; `{"codice_socio", "email"}` per i Capi Squadriglia). Verifica scadenza/già usato, codice socio ed email (formato, non già registrata), aggiorna l'email, crea la Nomina mancante, attiva l'invito ed **effettua il login nella sessione** (cookie). Niente login, e `login: false`, se l'account è superuser, ha già una password o la MFA, oppure ha il ruolo Admin, Segreteria o Incaricato EG. Risposta: `detail`, `ruolo`, `diario_id`, `login` |
 
 `{token}` è un UUID, `{invito_id}`/`{diario_id}` interi.
 
@@ -30,7 +30,7 @@ Logica nei servizi: `apps/notifications/service.py` e `apps/siteconfig/services.
 | PATCH | `/impostazioni/identita` | Staff | `titolo`, `sottotitolo` |
 | PATCH | `/impostazioni/footer` | Staff | `footer_testo` (HTML) |
 | PATCH | `/impostazioni/email` | Staff | Campi della sezione Posta elettronica; segreti vuoti/assenti = invariati; con Gmail OAuth attivo i campi SMTP manuali non vengono modificati. Validato con il form della sezione |
-| PATCH | `/impostazioni/sicurezza` | Staff | MFA ruoli estesi, parametri axes |
+| PATCH | `/impostazioni/sicurezza` | Staff | Parametri axes (la MFA non si configura) |
 | PATCH | `/impostazioni/allegati` | Staff | `allegati_max_px` |
 | PATCH | `/impostazioni/diagnostica` | Staff | `manutenzione`, `manutenzione_messaggio`, `debug_toolbar`, `debug_diagnostico` |
 | GET / PUT | `/impostazioni/manutenzione` | Staff | Stato `{"manutenzione", "messaggio"}` / `{"attiva": bool, "messaggio"?: str}` (`Impostazioni.manutenzione_messaggio`; vuoto = testo predefinito). In manutenzione `/api/v1/` risponde 503 a chi non è Admin (vedi [overview](overview.md#manutenzione)) |

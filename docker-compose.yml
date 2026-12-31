@@ -69,9 +69,17 @@ services:
 
   beat:
     <<: *app
-    command: uv run celery -A config beat -l info --schedule /tmp/celerybeat-schedule
+    command: uv run celery -A config beat -l info --schedule /tmp/celerybeat-schedule --enable-remote-control
     volumes:
       - ./logs:/app/logs
+    healthcheck:
+      # Beat risponde al ping solo se lo scheduler ha girato negli ultimi 10 minuti (il doppio
+      # del suo intervallo massimo): rileva anche uno scheduler bloccato, non solo un processo fermo
+      test: ["CMD-SHELL", "uv run celery -A config inspect ping -d celerybeat@$$(hostname) --timeout 10"]
+      interval: 60s
+      timeout: 30s
+      retries: 3
+      start_period: 60s
 
   nginx:
     # SPA costruita + proxy verso Django (frontend/Dockerfile, deploy/nginx/default.conf.template)
@@ -135,6 +143,12 @@ services:
     environment:
       MP_MAX_MESSAGES: 500
       MP_WEBROOT: /mailadmin
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]   # lo stesso dell'immagine: legge MP_WEBROOT
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     restart: unless-stopped
 
   flower:
@@ -145,6 +159,12 @@ services:
     depends_on:
       redis:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5555/celery/healthcheck', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
 
 volumes:
   plancia_db:

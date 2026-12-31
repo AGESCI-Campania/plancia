@@ -1,13 +1,16 @@
 # config/settings/base.py
-"""Impostazioni condivise. Override in dev.py / prod.py."""
+"""Impostazioni condivise. Override in dev.py / test.py / prod.py."""
+
 import subprocess
 import tomllib
 from pathlib import Path
 
 import environ
 from celery.schedules import crontab
+from django.utils.csp import CSP
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
+
 
 # --- Versione e commit (GET /api/v1/sito, pagina Aggiornamenti) -------------
 def _read_app_version() -> str:
@@ -25,7 +28,7 @@ def _read_app_commit() -> str:
         git_dir = BASE_DIR / ".git"
         head = (git_dir / "HEAD").read_text().strip()
         if head.startswith("ref: "):
-            ref_path = git_dir / head[5:]          # es. refs/heads/main
+            ref_path = git_dir / head[5:]  # es. refs/heads/main
             if ref_path.exists():
                 return ref_path.read_text().strip()[:7]
             # Prova packed-refs
@@ -35,14 +38,17 @@ def _read_app_commit() -> str:
                 for line in packed.read_text().splitlines():
                     if not line.startswith("#") and line.endswith(ref_name):
                         return line.split()[0][:7]
-        return head[:7]             # detached HEAD
+        return head[:7]  # detached HEAD
     except Exception:
         pass
     # Fallback: prova con il binario git se disponibile
     try:
         r = subprocess.run(
             ["git", "rev-parse", "--short", "HEAD"],
-            capture_output=True, text=True, cwd=BASE_DIR, timeout=3,
+            capture_output=True,
+            text=True,
+            cwd=BASE_DIR,
+            timeout=3,
         )
         return r.stdout.strip() or "?"
     except Exception:
@@ -95,6 +101,7 @@ THIRD_PARTY_APPS = [
     "hijack",  # solo helper/segnali/middleware per l'impersonazione via API (nessun URL)
     "anymail",
     "corsheaders",
+    "ninja",  # Swagger di /api/v1/docs dai file statici locali (la CSP blocca il CDN)
 ]
 
 LOCAL_APPS = [
@@ -118,7 +125,7 @@ INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
-    # Invia SECURE_CSP (definita in prod.py; vuota in dev = nessuna intestazione)
+    # Invia SECURE_CSP
     "django.middleware.csp.ContentSecurityPolicyMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "corsheaders.middleware.CorsMiddleware",
@@ -194,20 +201,20 @@ LOGIN_REDIRECT_URL = "/"
 ACCOUNT_LOGIN_METHODS = {"email", "username"}
 ACCOUNT_SIGNUP_FIELDS = ["email*", "username*", "password1*", "password2*"]
 ACCOUNT_EMAIL_VERIFICATION = "mandatory"
-_GOOGLE_CLIENT_ID     = env.str("SOCIAL_GOOGLE_CLIENT_ID", default="")
+_GOOGLE_CLIENT_ID = env.str("SOCIAL_GOOGLE_CLIENT_ID", default="")
 _GOOGLE_CLIENT_SECRET = env.str("SOCIAL_GOOGLE_CLIENT_SECRET", default="")
-_MS_CLIENT_ID         = env.str("SOCIAL_MICROSOFT_CLIENT_ID", default="")
-_MS_CLIENT_SECRET     = env.str("SOCIAL_MICROSOFT_CLIENT_SECRET", default="")
-_APPLE_CLIENT_ID      = env.str("SOCIAL_APPLE_CLIENT_ID", default="")
-_APPLE_TEAM_ID        = env.str("SOCIAL_APPLE_TEAM_ID", default="")
-_APPLE_KEY_ID         = env.str("SOCIAL_APPLE_KEY_ID", default="")
-_APPLE_PRIVATE_KEY    = env.str("SOCIAL_APPLE_PRIVATE_KEY", default="").replace("\\n", "\n")
-_SESTANTE_CLIENT_ID     = env.str("SOCIAL_SESTANTE_CLIENT_ID", default="")
+_MS_CLIENT_ID = env.str("SOCIAL_MICROSOFT_CLIENT_ID", default="")
+_MS_CLIENT_SECRET = env.str("SOCIAL_MICROSOFT_CLIENT_SECRET", default="")
+_APPLE_CLIENT_ID = env.str("SOCIAL_APPLE_CLIENT_ID", default="")
+_APPLE_TEAM_ID = env.str("SOCIAL_APPLE_TEAM_ID", default="")
+_APPLE_KEY_ID = env.str("SOCIAL_APPLE_KEY_ID", default="")
+_APPLE_PRIVATE_KEY = env.str("SOCIAL_APPLE_PRIVATE_KEY", default="").replace("\\n", "\n")
+_SESTANTE_CLIENT_ID = env.str("SOCIAL_SESTANTE_CLIENT_ID", default="")
 _SESTANTE_CLIENT_SECRET = env.str("SOCIAL_SESTANTE_CLIENT_SECRET", default="")
 
 # Senza "/" finale: allauth aggiunge "/.well-known/openid-configuration" e con la doppia
 # barra authentik risponde 404 (errore 500 al clic su "Accedi con SSO").
-_SESTANTE_SERVER_URL    = env.str(
+_SESTANTE_SERVER_URL = env.str(
     "SOCIAL_SESTANTE_SERVER_URL",
     default="https://auth.agescicampania.net/application/o/plancia/",
 ).rstrip("/")
@@ -239,8 +246,8 @@ if _APPLE_CLIENT_ID:
     SOCIALACCOUNT_PROVIDERS["apple"] = {
         "APP": {
             "client_id": _APPLE_CLIENT_ID,
-            "secret": _APPLE_KEY_ID,       # KEY_ID — usato come `kid` nell'header JWT
-            "key": _APPLE_TEAM_ID,         # TEAM_ID — usato come `iss` nel JWT
+            "secret": _APPLE_KEY_ID,  # KEY_ID — usato come `kid` nell'header JWT
+            "key": _APPLE_TEAM_ID,  # TEAM_ID — usato come `iss` nel JWT
             "settings": {
                 "certificate_key": _APPLE_PRIVATE_KEY,  # chiave privata PEM
             },
@@ -254,7 +261,7 @@ SESTANTE_APP = {
     "provider_id": "sestante",
     "name": "SSO AGESCI Campania",
     "client_id": _SESTANTE_CLIENT_ID,
-    "secret":    _SESTANTE_CLIENT_SECRET,
+    "secret": _SESTANTE_CLIENT_SECRET,
     "settings": {
         "server_url": _SESTANTE_SERVER_URL,
         # avatar: immagine del profilo (claim `picture` in userinfo, apps.accounts.avatar)
@@ -302,6 +309,25 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
+
+# --- Content-Security-Policy ------------------------------------------------
+# Uguale in sviluppo, test e produzione (linee guida § 6.1). Vale per le risposte di Django:
+# admin, pagine d'errore e di manutenzione (CSS inline), callback OAuth (solo redirect), API
+# JSON. La SPA ha la sua CSP, impostata da nginx (deploy/nginx/sicurezza-spa.inc). I proxy
+# Mailpit/Flower (solo Admin) hanno una CSP più larga (`apps.siteconfig.views.CSP_STRUMENTI`),
+# perché sono interfacce di terzi (deroga in CLAUDE.md).
+SECURE_CSP = {
+    "default-src": [CSP.SELF],
+    "script-src": [CSP.SELF],
+    "style-src": [CSP.SELF, CSP.UNSAFE_INLINE],
+    "img-src": [CSP.SELF, "data:", "https:"],
+    "font-src": [CSP.SELF, "data:"],
+    "connect-src": [CSP.SELF],
+    "object-src": [CSP.NONE],
+    "base-uri": [CSP.SELF],
+    "form-action": [CSP.SELF],
+    "frame-ancestors": [CSP.NONE],
+}
 
 # --- I18N / TZ --------------------------------------------------------------
 LANGUAGE_CODE = "it"

@@ -1,4 +1,5 @@
 """API utenti, profilo, ruoli, sessioni, impersonazione e autocompletamento Socio."""
+
 from __future__ import annotations
 
 import re
@@ -28,8 +29,15 @@ def _senza_rate_limit(monkeypatch):
 
 def test_me_campi_storici_e_nuovi(client_di, utenti):
     d = client_di("csq").get("/api/v1/me").json()
-    for campo in ("id", "email", "nome_completo", "ruolo", "ruoli_attivi",
-                  "is_staff_plancia", "is_superuser"):
+    for campo in (
+        "id",
+        "email",
+        "nome_completo",
+        "ruolo",
+        "ruoli_attivi",
+        "is_staff_plancia",
+        "is_superuser",
+    ):
         assert campo in d
     assert d["socio"]["codice_socio"] == "700005"
     assert d["socio"]["categoria"] == "ragazzo"
@@ -42,13 +50,16 @@ def test_me_campi_storici_e_nuovi(client_di, utenti):
     assert d["menu"]["puo_vedere_impostazioni"] is False
 
 
-@pytest.mark.parametrize(("ruolo", "utenti_", "impostazioni", "statistiche"), [
-    ("admin", True, True, True),
-    ("segreteria", True, False, True),
-    ("incaricato_eg", True, False, True),
-    ("pgv", False, False, False),
-    ("crp", False, False, False),
-])
+@pytest.mark.parametrize(
+    ("ruolo", "utenti_", "impostazioni", "statistiche"),
+    [
+        ("admin", True, True, True),
+        ("segreteria", True, False, True),
+        ("incaricato_eg", True, False, True),
+        ("pgv", False, False, False),
+        ("crp", False, False, False),
+    ],
+)
 def test_me_flag_menu(client_di, ruolo, utenti_, impostazioni, statistiche):
     menu = client_di(ruolo).get("/api/v1/me").json()["menu"]
     assert menu["puo_vedere_utenti"] is utenti_
@@ -115,7 +126,9 @@ def test_patch_me_email_non_csq(client_di, ruolo):
 
 
 def test_patch_me_nome_senza_socio(client_di, utenti):
-    r = client_di("admin").patch("/api/v1/me", **json_body({"first_name": " Andrea ", "last_name": "Bruno"}))
+    r = client_di("admin").patch(
+        "/api/v1/me", **json_body({"first_name": " Andrea ", "last_name": "Bruno"})
+    )
     assert r.status_code == 200
     assert r.json()["nome_completo"] == "Bruno Andrea"
     assert r.json()["puo_modificare_nome"] is True
@@ -124,7 +137,9 @@ def test_patch_me_nome_senza_socio(client_di, utenti):
 
 
 def test_patch_me_nome_solo_campo_inviato(client_di, utenti):
-    client_di("admin").patch("/api/v1/me", **json_body({"first_name": "Andrea Bruno", "last_name": ""}))
+    client_di("admin").patch(
+        "/api/v1/me", **json_body({"first_name": "Andrea Bruno", "last_name": ""})
+    )
     r = client_di("admin").patch("/api/v1/me", **json_body({"first_name": "Andrea"}))
     assert r.status_code == 200
     u = User.objects.get(pk=utenti["admin"].pk)
@@ -132,7 +147,9 @@ def test_patch_me_nome_solo_campo_inviato(client_di, utenti):
 
 
 def test_patch_me_nome_vuoto(client_di):
-    r = client_di("admin").patch("/api/v1/me", **json_body({"first_name": "  ", "last_name": "Bruno"}))
+    r = client_di("admin").patch(
+        "/api/v1/me", **json_body({"first_name": "  ", "last_name": "Bruno"})
+    )
     assert r.status_code == 422
     assert "first_name" in r.json()["errori"]
 
@@ -213,8 +230,9 @@ def test_cambia_ruolo_anonimo(client_di):
 def _sessione_allauth(user, session_key: str):
     from allauth.usersessions.models import UserSession
 
-    return UserSession.objects.create(user=user, ip="10.0.0.9", session_key=session_key,
-                                      user_agent="test")
+    return UserSession.objects.create(
+        user=user, ip="10.0.0.9", session_key=session_key, user_agent="test"
+    )
 
 
 def test_sessioni_e_termina_altre(client_di, utenti):
@@ -300,8 +318,10 @@ def test_segreteria_non_impersona_chi_ha_nomina_admin(client_di, utenti):
     Nomina.objects.create(utente=u, ruolo=Ruolo.ADMIN)
     r = client_di("segreteria").post(f"/api/v1/utenti/{u.pk}/impersona")
     assert r.status_code == 403
-    assert client_di("segreteria").post(
-        f"/api/v1/utenti/{utenti['admin'].pk}/impersona").status_code == 403
+    assert (
+        client_di("segreteria").post(f"/api/v1/utenti/{utenti['admin'].pk}/impersona").status_code
+        == 403
+    )
 
 
 def test_admin_impersona_segreteria(client_di, utenti):
@@ -396,7 +416,8 @@ def test_dettaglio_permessi(client_di, utenti):
 def test_nomina_pgv_da_incaricato(client_di, utenti):
     u = utenti["crp"]
     r = client_di("incaricato_eg").post(
-        f"/api/v1/utenti/{u.pk}/nomine", **json_body({"ruolo": "pgv", "scadenza": "2099-12-31"}))
+        f"/api/v1/utenti/{u.pk}/nomine", **json_body({"ruolo": "pgv", "scadenza": "2099-12-31"})
+    )
     assert r.status_code == 201, r.content
     assert r.json()["ruolo"]["chiave"] == "pgv"
     assert r.json()["scadenza"] == "2099-12-31"
@@ -405,13 +426,15 @@ def test_nomina_pgv_da_incaricato(client_di, utenti):
 
 def test_nomina_ruolo_non_consentito(client_di, utenti):
     r = client_di("incaricato_eg").post(
-        f"/api/v1/utenti/{utenti['crp'].pk}/nomine", **json_body({"ruolo": "segreteria"}))
+        f"/api/v1/utenti/{utenti['crp'].pk}/nomine", **json_body({"ruolo": "segreteria"})
+    )
     assert r.status_code == 403
 
 
 def test_nomina_categoria_incompatibile(client_di, utenti):
     r = client_di("admin").post(
-        f"/api/v1/utenti/{utenti['csq'].pk}/nomine", **json_body({"ruolo": "crp"}))
+        f"/api/v1/utenti/{utenti['csq'].pk}/nomine", **json_body({"ruolo": "crp"})
+    )
     assert r.status_code == 422
 
 
@@ -419,8 +442,8 @@ def test_nomina_esclusivita_csq(client_di, utenti, edizione):
     u = utenti["csq"]
     Nomina.objects.create(utente=u, ruolo=Ruolo.PGV, edizione=edizione)
     r = client_di("admin").post(
-        f"/api/v1/utenti/{u.pk}/nomine",
-        **json_body({"ruolo": "csq", "edizione_id": edizione.pk}))
+        f"/api/v1/utenti/{u.pk}/nomine", **json_body({"ruolo": "csq", "edizione_id": edizione.pk})
+    )
     assert r.status_code == 422
     assert "stessa edizione" in r.json()["errori"]["__all__"][0]
 
@@ -435,7 +458,8 @@ def test_nomina_dati_non_validi(client_di, utenti):
 @pytest.mark.parametrize("ruolo", NON_STAFF)
 def test_nomina_non_staff(client_di, utenti, ruolo):
     r = client_di(ruolo).post(
-        f"/api/v1/utenti/{utenti['estraneo'].pk}/nomine", **json_body({"ruolo": "csq"}))
+        f"/api/v1/utenti/{utenti['estraneo'].pk}/nomine", **json_body({"ruolo": "csq"})
+    )
     assert r.status_code == 403
 
 
@@ -457,21 +481,39 @@ def test_revoca_nomina_regole(client_di, utenti):
     seg = utenti["segreteria"]
     n_seg = Nomina.objects.get(utente=seg, ruolo=Ruolo.SEGRETERIA)
     # l'Incaricato non può revocare la Segreteria
-    assert client_di("incaricato_eg").post(
-        f"/api/v1/utenti/{seg.pk}/nomine/{n_seg.pk}/revoca").status_code == 403
+    assert (
+        client_di("incaricato_eg")
+        .post(f"/api/v1/utenti/{seg.pk}/nomine/{n_seg.pk}/revoca")
+        .status_code
+        == 403
+    )
     # nomina da Sestante
     sso = Nomina.objects.create(utente=utenti["crp"], ruolo=Ruolo.SEGRETERIA, da_sso=True)
-    assert client_di("admin").post(
-        f"/api/v1/utenti/{utenti['crp'].pk}/nomine/{sso.pk}/revoca").status_code == 422
+    assert (
+        client_di("admin")
+        .post(f"/api/v1/utenti/{utenti['crp'].pk}/nomine/{sso.pk}/revoca")
+        .status_code
+        == 422
+    )
     # propria nomina
     n_admin = Nomina.objects.get(utente=utenti["admin"])
-    assert client_di("admin").post(
-        f"/api/v1/utenti/{utenti['admin'].pk}/nomine/{n_admin.pk}/revoca").status_code == 422
+    assert (
+        client_di("admin")
+        .post(f"/api/v1/utenti/{utenti['admin'].pk}/nomine/{n_admin.pk}/revoca")
+        .status_code
+        == 422
+    )
     # nomina di un altro utente rispetto al percorso
-    assert client_di("admin").post(
-        f"/api/v1/utenti/{utenti['crp'].pk}/nomine/{n_seg.pk}/revoca").status_code == 404
-    assert client_di("crp").post(
-        f"/api/v1/utenti/{seg.pk}/nomine/{n_seg.pk}/revoca").status_code == 403
+    assert (
+        client_di("admin")
+        .post(f"/api/v1/utenti/{utenti['crp'].pk}/nomine/{n_seg.pk}/revoca")
+        .status_code
+        == 404
+    )
+    assert (
+        client_di("crp").post(f"/api/v1/utenti/{seg.pk}/nomine/{n_seg.pk}/revoca").status_code
+        == 403
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -480,10 +522,17 @@ def test_revoca_nomina_regole(client_di, utenti):
 
 
 def test_crea_staff_segreteria_crea_incaricato(client_di, mailoutbox):
-    r = client_di("segreteria").post("/api/v1/utenti/staff", **json_body({
-        "email": "Nuovo.Iabr@Test.it", "first_name": "Nuovo", "last_name": "Iabr",
-        "ruolo": "incaricato_eg",
-    }))
+    r = client_di("segreteria").post(
+        "/api/v1/utenti/staff",
+        **json_body(
+            {
+                "email": "Nuovo.Iabr@Test.it",
+                "first_name": "Nuovo",
+                "last_name": "Iabr",
+                "ruolo": "incaricato_eg",
+            }
+        ),
+    )
     assert r.status_code == 201, r.content
     d = r.json()
     assert d["creato"] is True
@@ -502,10 +551,14 @@ def test_crea_staff_segreteria_crea_incaricato(client_di, mailoutbox):
     assert m, corpo
     # La chiave è valida per il reset headless (pagina /password/reset/{key} della SPA)
     anonimo = Client()
-    r = anonimo.get("/_allauth/browser/v1/auth/password/reset", HTTP_X_PASSWORD_RESET_KEY=m.group(1))
+    r = anonimo.get(
+        "/_allauth/browser/v1/auth/password/reset", HTTP_X_PASSWORD_RESET_KEY=m.group(1)
+    )
     assert r.status_code == 200, r.content
-    r = anonimo.post("/_allauth/browser/v1/auth/password/reset", **json_body(
-        {"key": m.group(1), "password": "Nuova-Password-Lunga-42"}))
+    r = anonimo.post(
+        "/_allauth/browser/v1/auth/password/reset",
+        **json_body({"key": m.group(1), "password": "Nuova-Password-Lunga-42"}),
+    )
     assert r.status_code in (200, 401), r.content  # 401: password impostata, serve il login
     u.refresh_from_db()
     assert u.check_password("Nuova-Password-Lunga-42")
@@ -518,9 +571,15 @@ def test_crea_staff_errore_email_segnalato(client_di, caplog):
         "allauth.account.internal.flows.password_reset.request_password_reset",
         side_effect=RuntimeError("smtp giù"),
     ):
-        r = client_di("admin").post("/api/v1/utenti/staff", **json_body({
-            "email": "senza.mail@test.it", "ruolo": "incaricato_eg",
-        }))
+        r = client_di("admin").post(
+            "/api/v1/utenti/staff",
+            **json_body(
+                {
+                    "email": "senza.mail@test.it",
+                    "ruolo": "incaricato_eg",
+                }
+            ),
+        )
     assert r.status_code == 201, r.content
     assert "Non è stato possibile inviare" in r.json()["detail"]
     assert "smtp giù" in caplog.text
@@ -528,29 +587,62 @@ def test_crea_staff_errore_email_segnalato(client_di, caplog):
 
 def test_crea_staff_regole(client_di, utenti):
     c = client_di("segreteria")
-    assert c.post("/api/v1/utenti/staff", **json_body(
-        {"email": "x@test.it", "ruolo": "segreteria"})).status_code == 422
-    assert c.post("/api/v1/utenti/staff", **json_body(
-        {"email": "", "ruolo": "incaricato_eg"})).status_code == 422
+    assert (
+        c.post(
+            "/api/v1/utenti/staff", **json_body({"email": "x@test.it", "ruolo": "segreteria"})
+        ).status_code
+        == 422
+    )
+    assert (
+        c.post(
+            "/api/v1/utenti/staff", **json_body({"email": "", "ruolo": "incaricato_eg"})
+        ).status_code
+        == 422
+    )
     # utente già esistente con ruoli attivi
-    assert client_di("admin").post("/api/v1/utenti/staff", **json_body(
-        {"email": "crp@test.it", "ruolo": "incaricato_eg"})).status_code == 422
-    assert client_di("incaricato_eg").post("/api/v1/utenti/staff", **json_body(
-        {"email": "y@test.it", "ruolo": "incaricato_eg"})).status_code == 422
-    assert client_di("crp").post("/api/v1/utenti/staff", **json_body(
-        {"email": "y@test.it", "ruolo": "incaricato_eg"})).status_code == 403
-    assert client_di("anonimo").post("/api/v1/utenti/staff", **json_body(
-        {"email": "y@test.it", "ruolo": "incaricato_eg"})).status_code == 401
+    assert (
+        client_di("admin")
+        .post(
+            "/api/v1/utenti/staff", **json_body({"email": "crp@test.it", "ruolo": "incaricato_eg"})
+        )
+        .status_code
+        == 422
+    )
+    assert (
+        client_di("incaricato_eg")
+        .post("/api/v1/utenti/staff", **json_body({"email": "y@test.it", "ruolo": "incaricato_eg"}))
+        .status_code
+        == 422
+    )
+    assert (
+        client_di("crp")
+        .post("/api/v1/utenti/staff", **json_body({"email": "y@test.it", "ruolo": "incaricato_eg"}))
+        .status_code
+        == 403
+    )
+    assert (
+        client_di("anonimo")
+        .post("/api/v1/utenti/staff", **json_body({"email": "y@test.it", "ruolo": "incaricato_eg"}))
+        .status_code
+        == 401
+    )
 
 
 def test_crea_da_socio(client_di, org):
     from apps.org.models import Socio
 
-    s = Socio.objects.create(codice_socio="800001", nome="Nuovo", cognome="Capo",
-                             email="nuovo.capo@test.it", categoria="capo",
-                             zona=org["zona"], gruppo=org["gruppo"])
-    r = client_di("incaricato_eg").post("/api/v1/utenti/da-socio",
-                                        **json_body({"socio_id": s.pk, "ruolo": "crp"}))
+    s = Socio.objects.create(
+        codice_socio="800001",
+        nome="Nuovo",
+        cognome="Capo",
+        email="nuovo.capo@test.it",
+        categoria="capo",
+        zona=org["zona"],
+        gruppo=org["gruppo"],
+    )
+    r = client_di("incaricato_eg").post(
+        "/api/v1/utenti/da-socio", **json_body({"socio_id": s.pk, "ruolo": "crp"})
+    )
     assert r.status_code == 201, r.content
     d = r.json()
     assert d["creato"] is True
@@ -564,16 +656,32 @@ def test_crea_da_socio_regole(client_di, utenti):
     capo = utenti["pgv"].socio
     c = client_di("incaricato_eg")
     # socio ragazzo: non è un capo
-    assert c.post("/api/v1/utenti/da-socio", **json_body(
-        {"socio_id": ragazzo.pk, "ruolo": "crp"})).status_code == 422
+    assert (
+        c.post(
+            "/api/v1/utenti/da-socio", **json_body({"socio_id": ragazzo.pk, "ruolo": "crp"})
+        ).status_code
+        == 422
+    )
     # ruolo non assegnabile dall'Incaricato
-    assert c.post("/api/v1/utenti/da-socio", **json_body(
-        {"socio_id": capo.pk, "ruolo": "segreteria"})).status_code == 403
+    assert (
+        c.post(
+            "/api/v1/utenti/da-socio", **json_body({"socio_id": capo.pk, "ruolo": "segreteria"})
+        ).status_code
+        == 403
+    )
     # capo come Capo Squadriglia: categoria incompatibile
-    assert c.post("/api/v1/utenti/da-socio", **json_body(
-        {"socio_id": capo.pk, "ruolo": "csq"})).status_code == 422
-    assert client_di("crp").post("/api/v1/utenti/da-socio", **json_body(
-        {"socio_id": capo.pk, "ruolo": "crp"})).status_code == 403
+    assert (
+        c.post(
+            "/api/v1/utenti/da-socio", **json_body({"socio_id": capo.pk, "ruolo": "csq"})
+        ).status_code
+        == 422
+    )
+    assert (
+        client_di("crp")
+        .post("/api/v1/utenti/da-socio", **json_body({"socio_id": capo.pk, "ruolo": "crp"}))
+        .status_code
+        == 403
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -631,8 +739,9 @@ def test_impersona_con_csrf_come_la_spa(utenti):
 
 
 def test_impersona_rifiutata_con_session_token(client_di, utenti):
-    r = client_di("admin").post(f"/api/v1/utenti/{utenti['crp'].pk}/impersona",
-                                HTTP_X_SESSION_TOKEN="qualcosa")
+    r = client_di("admin").post(
+        f"/api/v1/utenti/{utenti['crp'].pk}/impersona", HTTP_X_SESSION_TOKEN="qualcosa"
+    )
     assert r.status_code in (401, 422)
 
 
@@ -642,16 +751,18 @@ def test_impersona_rifiutata_con_session_token(client_di, utenti):
 
 
 def _staff_senza_socio(email: str = "sso@test.it") -> User:
-    return User.objects.create_user(username=email, email=email, first_name="Andrea Bruno",
-                                    ruolo=Ruolo.SEGRETERIA)
+    return User.objects.create_user(
+        username=email, email=email, first_name="Andrea Bruno", ruolo=Ruolo.SEGRETERIA
+    )
 
 
 @pytest.mark.parametrize("ruolo", ["admin", "segreteria"])
 def test_modifica_nome_altro_utente(client_di, ruolo):
     target = _staff_senza_socio()
     assert client_di(ruolo).get(f"/api/v1/utenti/{target.pk}").json()["puo_modificare_nome"] is True
-    r = client_di(ruolo).patch(f"/api/v1/utenti/{target.pk}",
-                               **json_body({"first_name": "Andrea", "last_name": "Bruno"}))
+    r = client_di(ruolo).patch(
+        f"/api/v1/utenti/{target.pk}", **json_body({"first_name": "Andrea", "last_name": "Bruno"})
+    )
     assert r.status_code == 200
     assert r.json()["nome_completo"] == "Bruno Andrea"
     target.refresh_from_db()
@@ -660,17 +771,26 @@ def test_modifica_nome_altro_utente(client_di, ruolo):
 
 def test_incaricato_non_modifica_nome(client_di):
     target = _staff_senza_socio()
-    r = client_di("incaricato_eg").patch(f"/api/v1/utenti/{target.pk}", **json_body({"first_name": "X"}))
+    r = client_di("incaricato_eg").patch(
+        f"/api/v1/utenti/{target.pk}", **json_body({"first_name": "X"})
+    )
     assert r.status_code == 403
 
 
 def test_segreteria_non_modifica_nome_admin(client_di, utenti):
     admin = utenti["admin"]
-    assert client_di("segreteria").get(f"/api/v1/utenti/{admin.pk}").json()["puo_modificare_nome"] is False
-    r = client_di("segreteria").patch(f"/api/v1/utenti/{admin.pk}", **json_body({"first_name": "X"}))
+    assert (
+        client_di("segreteria").get(f"/api/v1/utenti/{admin.pk}").json()["puo_modificare_nome"]
+        is False
+    )
+    r = client_di("segreteria").patch(
+        f"/api/v1/utenti/{admin.pk}", **json_body({"first_name": "X"})
+    )
     assert r.status_code == 403
 
 
 def test_modifica_nome_utente_con_socio(client_di, utenti):
-    r = client_di("admin").patch(f"/api/v1/utenti/{utenti['crp'].pk}", **json_body({"first_name": "X"}))
+    r = client_di("admin").patch(
+        f"/api/v1/utenti/{utenti['crp'].pk}", **json_body({"first_name": "X"})
+    )
     assert r.status_code == 403

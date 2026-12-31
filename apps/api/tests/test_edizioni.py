@@ -1,4 +1,5 @@
 """API edizioni: home, CRUD, stato, dilazioni, pubblicazione esiti, Excel ed export diari."""
+
 from __future__ import annotations
 
 from unittest import mock
@@ -19,18 +20,28 @@ def _senza_rate_limit():
     with mock.patch("apps.siteconfig.middleware._rate_limit_check", return_value=(True, 0)):
         yield
 
+
 STAFF = ("admin", "segreteria", "incaricato_eg")
 NON_STAFF = ("pgv", "crp", "csq")
 
 
 # --- Lettura ------------------------------------------------------------------
 
+
 def test_lista_e_dettaglio_compatibili(client_di, edizione):
     c = client_di("csq")
     lista = c.get("/api/v1/edizioni").json()
     assert lista[0]["id"] == edizione.pk
-    for campo in ("anno", "stato", "stato_display", "scadenza_evento", "scadenza_assemblea",
-                  "data_evento_inizio", "data_evento_fine", "evento_comune"):
+    for campo in (
+        "anno",
+        "stato",
+        "stato_display",
+        "scadenza_evento",
+        "scadenza_assemblea",
+        "data_evento_inizio",
+        "data_evento_fine",
+        "evento_comune",
+    ):
         assert campo in lista[0]
     r = c.get(f"/api/v1/edizioni/{edizione.pk}")
     assert r.status_code == 200 and r.json()["anno"] == 2098
@@ -65,10 +76,14 @@ def test_attiva_per_ruolo_vede_solo_i_suoi_diari(client_di, edizione, diario):
     rie = client_di("crp").get("/api/v1/edizioni/attiva").json()["riepilogo"]
     assert rie["totale_diari"] == 1 and rie["stats_diari"] is None and rie["puo_gestire"] is False
     assert rie["puo_pubblicare_esiti"] is False
-    assert client_di("estraneo").get("/api/v1/edizioni/attiva").json()["riepilogo"][
-        "totale_diari"] == 0
-    assert client_di("pgv").get(f"/api/v1/edizioni/{edizione.pk}/riepilogo").json()[
-        "totale_diari"] == 0
+    assert (
+        client_di("estraneo").get("/api/v1/edizioni/attiva").json()["riepilogo"]["totale_diari"]
+        == 0
+    )
+    assert (
+        client_di("pgv").get(f"/api/v1/edizioni/{edizione.pk}/riepilogo").json()["totale_diari"]
+        == 0
+    )
 
 
 def test_attiva_assente(client_di, edizione):
@@ -79,11 +94,19 @@ def test_attiva_assente(client_di, edizione):
 
 # --- CRUD ---------------------------------------------------------------------
 
+
 @pytest.mark.parametrize("ruolo", STAFF)
 def test_crea_edizione_staff(client_di, utenti, ruolo):
-    r = client_di(ruolo).post("/api/v1/edizioni", **json_body({
-        "anno": 2097, "scadenza_evento": "2097-05-01", "evento_comune": "Napoli",
-    }))
+    r = client_di(ruolo).post(
+        "/api/v1/edizioni",
+        **json_body(
+            {
+                "anno": 2097,
+                "scadenza_evento": "2097-05-01",
+                "evento_comune": "Napoli",
+            }
+        ),
+    )
     assert r.status_code == 201, r.content
     assert r.json()["stato"] == StatoEdizione.BOZZA
     assert Edizione.objects.filter(anno=2097, evento_comune="Napoli").exists()
@@ -100,9 +123,16 @@ def test_crea_edizione_validazione(client_di, edizione):
     c = client_di("admin")
     r = c.post("/api/v1/edizioni", **json_body({"anno": 2098}))  # anno già usato
     assert r.status_code == 422 and "anno" in r.json()["errori"]
-    r = c.post("/api/v1/edizioni", **json_body({
-        "anno": 2096, "data_evento_inizio": "2096-05-10", "data_evento_fine": "2096-05-01",
-    }))
+    r = c.post(
+        "/api/v1/edizioni",
+        **json_body(
+            {
+                "anno": 2096,
+                "data_evento_inizio": "2096-05-10",
+                "data_evento_fine": "2096-05-01",
+            }
+        ),
+    )
     assert r.status_code == 422 and "data_evento_fine" in r.json()["errori"]
 
 
@@ -114,12 +144,16 @@ def test_modifica_parziale(client_di, edizione):
     edizione.refresh_from_db()
     assert edizione.evento_localita == "Base scout"
     assert edizione.anno == 2098 and edizione.stato == StatoEdizione.APERTA
-    assert client_di("crp").patch(
-        f"/api/v1/edizioni/{edizione.pk}", **json_body({"anno": 1})
-    ).status_code == 403
+    assert (
+        client_di("crp")
+        .patch(f"/api/v1/edizioni/{edizione.pk}", **json_body({"anno": 1}))
+        .status_code
+        == 403
+    )
 
 
 # --- Stato --------------------------------------------------------------------
+
 
 def test_transizioni_stato(client_di, utenti):
     ed = Edizione.objects.create(anno=2095)
@@ -135,12 +169,20 @@ def test_transizioni_stato(client_di, utenti):
 
 # --- Dilazioni ----------------------------------------------------------------
 
+
 def test_dilazione_crea_e_elenca(client_di, edizione, diario, utenti):
     c = client_di("segreteria")
     nuova = (timezone.now().date() + timezone.timedelta(days=90)).isoformat()
-    r = c.post(f"/api/v1/edizioni/{edizione.pk}/dilazioni", **json_body({
-        "diario_id": diario.pk, "nuova_scadenza": nuova, "motivazione": "Malattia",
-    }))
+    r = c.post(
+        f"/api/v1/edizioni/{edizione.pk}/dilazioni",
+        **json_body(
+            {
+                "diario_id": diario.pk,
+                "nuova_scadenza": nuova,
+                "motivazione": "Malattia",
+            }
+        ),
+    )
     assert r.status_code == 201, r.content
     d = Dilazione.objects.get()
     assert d.concessa_da == utenti["segreteria"]
@@ -154,24 +196,56 @@ def test_dilazione_crea_e_elenca(client_di, edizione, diario, utenti):
 def test_dilazione_regole(client_di, edizione, diario):
     c = client_di("admin")
     url = f"/api/v1/edizioni/{edizione.pk}/dilazioni"
-    assert c.post(url, **json_body({"diario_id": diario.pk, "nuova_scadenza": "2099-01-01",
-                                    "motivazione": ""})).status_code == 422
-    assert client_di("crp").post(url, **json_body({
-        "diario_id": diario.pk, "nuova_scadenza": "2099-01-01", "motivazione": "x",
-    })).status_code == 403
+    assert (
+        c.post(
+            url,
+            **json_body(
+                {"diario_id": diario.pk, "nuova_scadenza": "2099-01-01", "motivazione": ""}
+            ),
+        ).status_code
+        == 422
+    )
+    assert (
+        client_di("crp")
+        .post(
+            url,
+            **json_body(
+                {
+                    "diario_id": diario.pk,
+                    "nuova_scadenza": "2099-01-01",
+                    "motivazione": "x",
+                }
+            ),
+        )
+        .status_code
+        == 403
+    )
     altra = Edizione.objects.create(anno=2094)
-    assert c.post(f"/api/v1/edizioni/{altra.pk}/dilazioni", **json_body({
-        "diario_id": diario.pk, "nuova_scadenza": "2099-01-01", "motivazione": "x",
-    })).status_code == 404
+    assert (
+        c.post(
+            f"/api/v1/edizioni/{altra.pk}/dilazioni",
+            **json_body(
+                {
+                    "diario_id": diario.pk,
+                    "nuova_scadenza": "2099-01-01",
+                    "motivazione": "x",
+                }
+            ),
+        ).status_code
+        == 404
+    )
     diario.stato = StatoDiario.INVIATO
     diario.save()
-    r = c.post(url, **json_body({"diario_id": diario.pk, "nuova_scadenza": "2099-01-01",
-                                  "motivazione": "x"}))
+    r = c.post(
+        url,
+        **json_body({"diario_id": diario.pk, "nuova_scadenza": "2099-01-01", "motivazione": "x"}),
+    )
     assert r.status_code == 422
     assert not Dilazione.objects.exists()
 
 
 # --- Esiti ----------------------------------------------------------------------
+
 
 def _diario_valutato(diario, utenti):
     from apps.evaluations.actions import valuta_direttamente
@@ -204,6 +278,7 @@ def test_esiti_excel(client_di, edizione, diario):
 
 # --- Export diari -----------------------------------------------------------------
 
+
 @pytest.mark.parametrize("formato", ["xlsx", "ods", "csv"])
 def test_export_diari_sincrono(client_di, edizione, diario, formato):
     r = client_di("admin").get(f"/api/v1/edizioni/{edizione.pk}/export-diari?formato={formato}")
@@ -226,5 +301,6 @@ def test_export_diari_asincrono(client_di, edizione, diario, utenti, settings):
 
 def test_export_diari_non_staff(client_di, edizione):
     assert client_di("crp").get(f"/api/v1/edizioni/{edizione.pk}/export-diari").status_code == 403
-    assert client_di("anonimo").get(
-        f"/api/v1/edizioni/{edizione.pk}/export-diari").status_code == 401
+    assert (
+        client_di("anonimo").get(f"/api/v1/edizioni/{edizione.pk}/export-diari").status_code == 401
+    )

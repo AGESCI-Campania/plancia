@@ -3,6 +3,7 @@
 Le regole stanno in `apps.editions.services` (permessi staff, FSM, dilazioni, export) e in
 `apps.evaluations.actions` (pubblicazione degli esiti): qui solo traduzione HTTP.
 """
+
 from __future__ import annotations
 
 from django.forms.models import model_to_dict
@@ -34,8 +35,14 @@ _ERRORI_SCRITTURA = {**_ERRORI, 422: ErroreValidazioneSchema}
 _AZIONI_STATO = {"apri": "apri", "avvia-valutazione": "avvia_valutazione", "chiudi": "chiudi"}
 
 _CAMPI_FORM = (
-    "anno", "stato", "scadenza_evento", "scadenza_assemblea",
-    "data_evento_inizio", "data_evento_fine", "evento_comune", "evento_localita",
+    "anno",
+    "stato",
+    "scadenza_evento",
+    "scadenza_assemblea",
+    "data_evento_inizio",
+    "data_evento_fine",
+    "evento_comune",
+    "evento_localita",
 )
 
 
@@ -74,13 +81,16 @@ def _get_edizione(edizione_id: int):
 def _dati_form(payload: EdizioneInSchema, base: dict) -> dict:
     dati = dict(base)
     for campo, valore in payload.dict(exclude_unset=True).items():
-        dati[campo] = "" if valore is None and campo in ("evento_comune", "evento_localita") else valore
+        dati[campo] = (
+            "" if valore is None and campo in ("evento_comune", "evento_localita") else valore
+        )
     return dati
 
 
 # ---------------------------------------------------------------------------
 # Lettura
 # ---------------------------------------------------------------------------
+
 
 @router.get("", response=list[EdizioneSchema], summary="Lista edizioni")
 def list_edizioni(request):
@@ -90,7 +100,8 @@ def list_edizioni(request):
 
 
 @router.get(
-    "/attiva", response=EdizioneAttivaSchema,
+    "/attiva",
+    response=EdizioneAttivaSchema,
     summary="Edizione attiva (home): riepilogo per il ruolo attivo",
 )
 def edizione_attiva(request):
@@ -115,7 +126,8 @@ def get_edizione(request, edizione_id: int):
 
 
 @router.get(
-    "/{edizione_id}/riepilogo", response={200: RiepilogoEdizioneSchema, 404: ErroreSchema},
+    "/{edizione_id}/riepilogo",
+    response={200: RiepilogoEdizioneSchema, 404: ErroreSchema},
     summary="Riepilogo edizione per il ruolo attivo",
 )
 def riepilogo(request, edizione_id: int):
@@ -127,21 +139,26 @@ def riepilogo(request, edizione_id: int):
 # Gestione (staff)
 # ---------------------------------------------------------------------------
 
+
 @router.post(
-    "", response={201: EdizioneSchema, **_ERRORI_SCRITTURA}, summary="Crea edizione",
+    "",
+    response={201: EdizioneSchema, **_ERRORI_SCRITTURA},
+    summary="Crea edizione",
 )
 def crea_edizione(request, payload: EdizioneInSchema):
     from apps.editions.models import StatoEdizione
     from apps.editions.services import salva_edizione
 
     richiedi_staff(request.auth)
-    dati = _dati_form(payload, {"stato": StatoEdizione.BOZZA, "evento_comune": "",
-                                "evento_localita": ""})
+    dati = _dati_form(
+        payload, {"stato": StatoEdizione.BOZZA, "evento_comune": "", "evento_localita": ""}
+    )
     return Status(201, _edizione_schema(salva_edizione(request.auth, dati)))
 
 
 @router.patch(
-    "/{edizione_id}", response={200: EdizioneSchema, **_ERRORI_SCRITTURA},
+    "/{edizione_id}",
+    response={200: EdizioneSchema, **_ERRORI_SCRITTURA},
     summary="Modifica edizione",
 )
 def modifica_edizione(request, edizione_id: int, payload: EdizioneInSchema):
@@ -154,7 +171,8 @@ def modifica_edizione(request, edizione_id: int, payload: EdizioneInSchema):
 
 
 @router.post(
-    "/{edizione_id}/azioni/{azione}", response={200: EdizioneSchema, **_ERRORI_SCRITTURA},
+    "/{edizione_id}/azioni/{azione}",
+    response={200: EdizioneSchema, **_ERRORI_SCRITTURA},
     summary="Cambia stato dell'edizione (apri, avvia-valutazione, chiudi)",
 )
 def cambia_stato(request, edizione_id: int, azione: str):
@@ -173,6 +191,7 @@ def cambia_stato(request, edizione_id: int, azione: str):
 # Dilazioni (staff)
 # ---------------------------------------------------------------------------
 
+
 def _dilazione_schema(d) -> DilazioneSchema:
     return DilazioneSchema(
         id=d.pk,
@@ -186,7 +205,8 @@ def _dilazione_schema(d) -> DilazioneSchema:
 
 
 @router.get(
-    "/{edizione_id}/dilazioni", response={200: list[DilazioneSchema], **_ERRORI},
+    "/{edizione_id}/dilazioni",
+    response={200: list[DilazioneSchema], **_ERRORI},
     summary="Dilazioni concesse nell'edizione",
 )
 @paginate(LimitOffsetPagination)
@@ -204,7 +224,8 @@ def list_dilazioni(request, edizione_id: int, diario_id: int | None = Query(None
 
 
 @router.post(
-    "/{edizione_id}/dilazioni", response={201: DilazioneSchema, **_ERRORI_SCRITTURA},
+    "/{edizione_id}/dilazioni",
+    response={201: DilazioneSchema, **_ERRORI_SCRITTURA},
     summary="Concedi una dilazione a un diario",
 )
 def crea_dilazione(request, edizione_id: int, payload: DilazioneInSchema):
@@ -216,9 +237,14 @@ def crea_dilazione(request, edizione_id: int, payload: DilazioneInSchema):
     richiedi_staff(request.auth)
     edizione = _get_edizione(edizione_id)
     diario = get_object_or_404(Diario, pk=payload.diario_id, edizione=edizione)
-    dilazione = concedi_dilazione(diario, request.auth, {
-        "nuova_scadenza": payload.nuova_scadenza, "motivazione": payload.motivazione,
-    })
+    dilazione = concedi_dilazione(
+        diario,
+        request.auth,
+        {
+            "nuova_scadenza": payload.nuova_scadenza,
+            "motivazione": payload.motivazione,
+        },
+    )
     return Status(201, _dilazione_schema(dilazione))
 
 
@@ -226,8 +252,10 @@ def crea_dilazione(request, edizione_id: int, payload: DilazioneInSchema):
 # Esiti
 # ---------------------------------------------------------------------------
 
+
 @router.post(
-    "/{edizione_id}/pubblica-esiti", response={200: PubblicaEsitiSchema, **_ERRORI_SCRITTURA},
+    "/{edizione_id}/pubblica-esiti",
+    response={200: PubblicaEsitiSchema, **_ERRORI_SCRITTURA},
     summary="Pubblica tutti gli esiti confermati dell'edizione",
 )
 def pubblica_esiti(request, edizione_id: int, scadenza: str | None = Query(None)):
@@ -247,7 +275,8 @@ def pubblica_esiti(request, edizione_id: int, scadenza: str | None = Query(None)
 
 
 @router.get(
-    "/{edizione_id}/esiti-excel", response=_ERRORI,
+    "/{edizione_id}/esiti-excel",
+    response=_ERRORI,
     summary="Scarica l'Excel degli esiti (xlsx)",
 )
 def esiti_excel(request, edizione_id: int):
@@ -258,7 +287,8 @@ def esiti_excel(request, edizione_id: int):
     edizione = _get_edizione(edizione_id)
     excel = genera_excel_edizione(edizione)
     response = HttpResponse(
-        excel, content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        excel,
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     )
     response["Content-Disposition"] = f'attachment; filename="{nome_excel_esiti(edizione)}"'
     response["Content-Length"] = len(excel)
@@ -266,7 +296,8 @@ def esiti_excel(request, edizione_id: int):
 
 
 @router.get(
-    "/{edizione_id}/export-diari", response={202: ExportAvviatoSchema, **_ERRORI},
+    "/{edizione_id}/export-diari",
+    response={202: ExportAvviatoSchema, **_ERRORI},
     summary="Export riassuntivo dei diari (xlsx, ods, csv)",
 )
 def export_diari(request, edizione_id: int, formato: str = Query("xlsx")):
@@ -278,12 +309,17 @@ def export_diari(request, edizione_id: int, formato: str = Query("xlsx")):
     edizione = _get_edizione(edizione_id)
     esito = esporta_diari(edizione, request.auth, formato)
     if esito.asincrono:
-        return Status(202, ExportAvviatoSchema(
-            detail=(f"L'export ({esito.formato.upper()}) di {esito.n_diari} diari è in "
-                    "preparazione. Riceverai il file via email appena pronto."),
-            formato=esito.formato,
-            diari=esito.n_diari,
-        ))
+        return Status(
+            202,
+            ExportAvviatoSchema(
+                detail=(
+                    f"L'export ({esito.formato.upper()}) di {esito.n_diari} diari è in "
+                    "preparazione. Riceverai il file via email appena pronto."
+                ),
+                formato=esito.formato,
+                diari=esito.n_diari,
+            ),
+        )
     response = HttpResponse(esito.contenuto, content_type=esito.content_type)
     response["Content-Disposition"] = f'attachment; filename="{esito.filename}"'
     response["Content-Length"] = len(esito.contenuto)

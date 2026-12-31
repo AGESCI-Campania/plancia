@@ -4,6 +4,7 @@
 - `disattiva`: la disattiva;
 - `stato`: stampa `attiva` oppure `disattiva` (exit code 0 in entrambi i casi).
 """
+
 from __future__ import annotations
 
 from django.core.management.base import BaseCommand
@@ -17,7 +18,8 @@ class Command(BaseCommand):
     def add_arguments(self, parser) -> None:
         parser.add_argument("azione", choices=["attiva", "disattiva", "stato"])
         parser.add_argument(
-            "--messaggio", default=None,
+            "--messaggio",
+            default=None,
             help="Messaggio mostrato agli utenti (solo con 'attiva'; vuoto = predefinito).",
         )
 

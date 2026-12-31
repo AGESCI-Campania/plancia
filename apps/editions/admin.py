@@ -16,8 +16,14 @@ class DilazioneInline(admin.TabularInline):
 @admin.register(Edizione)
 class EdizioneAdmin(admin.ModelAdmin):
     list_display = (
-        "anno", "stato", "scadenza_evento", "scadenza_assemblea",
-        "data_evento_inizio", "data_evento_fine", "evento_comune", "num_diari",
+        "anno",
+        "stato",
+        "scadenza_evento",
+        "scadenza_assemblea",
+        "data_evento_inizio",
+        "data_evento_fine",
+        "evento_comune",
+        "num_diari",
     )
     list_filter = ("stato",)
     search_fields = ("anno",)
@@ -25,13 +31,28 @@ class EdizioneAdmin(admin.ModelAdmin):
     fieldsets = (
         (None, {"fields": ("anno", "stato")}),
         ("Scadenze", {"fields": ("scadenza_evento", "scadenza_assemblea")}),
-        ("Evento Guidoncini Verdi", {
-            "fields": ("data_evento_inizio", "data_evento_fine", "evento_comune", "evento_localita"),
-        }),
-        ("Google Drive", {
-            "fields": ("drive_folder_allegati_id", "drive_folder_output_id", "drive_oauth_account"),
-            "classes": ("collapse",),
-        }),
+        (
+            "Evento Guidoncini Verdi",
+            {
+                "fields": (
+                    "data_evento_inizio",
+                    "data_evento_fine",
+                    "evento_comune",
+                    "evento_localita",
+                ),
+            },
+        ),
+        (
+            "Google Drive",
+            {
+                "fields": (
+                    "drive_folder_allegati_id",
+                    "drive_folder_output_id",
+                    "drive_oauth_account",
+                ),
+                "classes": ("collapse",),
+            },
+        ),
         ("Timestamp", {"fields": ("creato_at", "aggiornato_at"), "classes": ("collapse",)}),
     )
     actions = ["apri_edizioni", "avvia_valutazione_edizioni", "chiudi_edizioni"]

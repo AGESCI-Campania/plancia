@@ -30,6 +30,7 @@ class DriveCredenziali(models.Model):
     @property
     def scaduto(self) -> bool:
         from django.utils import timezone
+
         if not self.expires_at:
             return False
         expires = self.expires_at

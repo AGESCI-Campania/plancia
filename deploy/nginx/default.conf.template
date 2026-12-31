@@ -49,6 +49,7 @@ server {
 
     # Immagini dei template email: le uniche pubbliche di media/ (le altre sono file temporanei).
     location /media/mail_images/ {
+        include /etc/nginx/conf.d/sicurezza-spa.inc;
         alias /srv/media/mail_images/;
         expires 30d;
     }
@@ -56,28 +57,33 @@ server {
     # --- SPA ---------------------------------------------------------------------
     # File con hash nel nome: in cache per sempre.
     location /assets/ {
+        include /etc/nginx/conf.d/sicurezza-spa.inc;
         expires 1y;
         add_header Cache-Control "public, immutable";
         try_files $uri =404;
     }
     # Service worker, manifest e index.html: sempre ricontrollati (aggiornamento della PWA).
     location ~ ^/(sw\.js|workbox-[^/]+\.js|index\.html)$ {
+        include /etc/nginx/conf.d/sicurezza-spa.inc;
         add_header Cache-Control "no-cache";
         try_files $uri =404;
     }
     location = /manifest.webmanifest {
+        include /etc/nginx/conf.d/sicurezza-spa.inc;
         types { application/manifest+json webmanifest; }
         add_header Cache-Control "no-cache";
         try_files $uri =404;
     }
     # Deep link della SPA: qualunque altro percorso torna a index.html (router lato client).
     location / {
+        include /etc/nginx/conf.d/sicurezza-spa.inc;
         add_header Cache-Control "no-cache";
         try_files $uri $uri/ /index.html;
     }
 
     error_page 502 503 504 /errore-servizio.html;
     location = /errore-servizio.html {
+        include /etc/nginx/conf.d/sicurezza-spa.inc;
         internal;
     }
 }

@@ -44,6 +44,7 @@ class TestNomina:
 
 class _FakeUser:
     """Stub utente per test senza DB."""
+
     def __init__(self, ruolo, pk=None):
         self.ruolo = ruolo
         self.pk = pk or id(self)
@@ -76,6 +77,7 @@ class TestImpersonazione:
     def test_segreteria_non_puo_impersonare_utente_con_nomina_admin(self):
         """Anche se l'utente ha ruolo attivo CSQ, la Segreteria non può impersonarlo
         se ha una nomina Admin attiva (il rango massimo conta)."""
+
         class _FakeUserMultiRuolo:
             def __init__(self, ruolo_attivo, ruoli_extra):
                 self.ruolo = ruolo_attivo
@@ -108,6 +110,7 @@ class TestImpersonazione:
 class TestNominaMultiRuolo:
     def _crea_zona_gruppo(self):
         from apps.org.models import Gruppo, Zona
+
         zona = Zona.objects.create(nome="TestZona")
         gruppo = Gruppo.objects.create(nome="TestGruppo", zona=zona)
         return zona, gruppo
@@ -119,8 +122,12 @@ class TestNominaMultiRuolo:
 
         zona, gruppo = self._crea_zona_gruppo()
         socio_capo = Socio.objects.create(
-            codice_socio="10001", nome="Mario", cognome="Rossi",
-            gruppo=gruppo, zona=zona, categoria="capo"
+            codice_socio="10001",
+            nome="Mario",
+            cognome="Rossi",
+            gruppo=gruppo,
+            zona=zona,
+            categoria="capo",
         )
         admin = django_user_model.objects.create_superuser(
             username="admin_t1", email="admin_t1@test.it", password="x"
@@ -142,8 +149,12 @@ class TestNominaMultiRuolo:
 
         zona, gruppo = self._crea_zona_gruppo()
         socio_capo = Socio.objects.create(
-            codice_socio="10002", nome="Luigi", cognome="Verdi",
-            gruppo=gruppo, zona=zona, categoria="capo"
+            codice_socio="10002",
+            nome="Luigi",
+            cognome="Verdi",
+            gruppo=gruppo,
+            zona=zona,
+            categoria="capo",
         )
         admin = django_user_model.objects.create_superuser(
             username="admin_t2", email="admin_t2@test.it", password="x"
@@ -201,8 +212,12 @@ class TestNominaMultiRuolo:
         edizione = Edizione.objects.create(anno=2099, stato="aperta")
 
         socio_capo = Socio.objects.create(
-            codice_socio="10004", nome="Pino", cognome="Neri",
-            gruppo=gruppo, zona=zona, categoria="capo"
+            codice_socio="10004",
+            nome="Pino",
+            cognome="Neri",
+            gruppo=gruppo,
+            zona=zona,
+            categoria="capo",
         )
         utente_capo = django_user_model.objects.create_user(
             username="u4", email="u4@test.it", password="x"

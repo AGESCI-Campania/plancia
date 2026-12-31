@@ -14,8 +14,8 @@
 # --id N             id della richiesta dal web, riportato nel file di stato
 # --log FILE         copia anche qui tutto l'output (le ultime righe finiscono nel file di stato)
 #
-# Il repo resta in "detached HEAD" sul tag installato (deroga al § 3 di INTEGRAZIONE.md del
-# frontend, vedi docs/piano-plancia-3.md). Eseguire come proprietario del repo (agesci), mai root.
+# Il repo resta in "detached HEAD" sul tag installato (§ 3 di INTEGRAZIONE.md del frontend).
+# Eseguire come proprietario del repo (agesci), mai root.
 set -euo pipefail
 
 RADICE="${PLANCIA_RADICE:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
@@ -36,7 +36,7 @@ STATO_FILE=""
 ID_RICHIESTA="null"
 LOG_FILE=""
 
-uso() { sed -n '2,19p' "$RADICE/scripts/aggiorna.sh" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+uso() { sed -n '2,18p' "$RADICE/scripts/aggiorna.sh" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
 while [[ $# -gt 0 ]]; do
 	case "$1" in
 		--si) CONFERMA=false; shift ;;
@@ -119,6 +119,18 @@ novita() {
 		dentro { print }
 	' <<<"$registro"
 }
+# Ricarica le funzioni dopo un checkout: da lì valgono quelle della versione appena estratta
+# (unit systemd, SERVIZI_SALUTE coerente con il compose). Bash conserva le funzioni che il file
+# nuovo non definisce più. Prima si prova in un processo a parte: un file mancante o difettoso
+# non deve interrompere l'aggiornamento né il ritorno indietro, si tengono le funzioni già caricate.
+ricarica_funzioni() {
+	if bash -euo pipefail -c 'source scripts/_comune.sh; source scripts/_plancia.sh' >/dev/null 2>&1; then
+		source scripts/_comune.sh
+		source scripts/_plancia.sh
+	else
+		avviso "Non riesco a ricaricare le funzioni di scripts/: uso quelle già caricate."
+	fi
+}
 # Migrazioni registrate nel database: servono a capire se l'aggiornamento lo ha cambiato.
 migrazioni() {
 	# shellcheck disable=SC2016  # variabili espanse nel container db
@@ -200,12 +212,15 @@ find backups -maxdepth 1 -name 'plancia-db-*.sql.gz' | sort -r | tail -n +11 | x
 MIGRAZIONI_PRIMA="$(migrazioni)"
 
 # --- La versione nuova ---------------------------------------------------------------------------
+# Prima del checkout: l'elenco delle immagini in uso è quello della versione installata
+conserva_immagini
 stato download "Passo al codice della $VERSIONE" 35
 git -c advice.detachedHead=false checkout --quiet "$VERSIONE"
+ricarica_funzioni
 stato build "Costruzione delle immagini (qualche minuto)" 45
-conserva_immagini
 if ! costruisci_immagini --pull; then
 	git -c advice.detachedHead=false checkout --quiet "$PRIMA"
+	ricarica_funzioni
 	ripristina_immagini || true
 	togli_manutenzione
 	fallisci "La costruzione della $VERSIONE non è riuscita: resto alla $NOME_PRIMA."
@@ -219,7 +234,7 @@ if servizi_sani 600 "${SERVIZI_SALUTE[@]}"; then
 	docker image prune -f >/dev/null || true
 	# Unit systemd: idempotenti, senza sudo stampano il comando per l'amministratore
 	installa_servizio_systemd plancia "$UNIT_PROXY"
-	installa_backup_systemd
+	installa_timer_systemd plancia-backup "backup di Plancia" "*-*-* 02:30" scripts/backup.sh plancia.service
 	installa_aggiornamenti_systemd
 	info "Fatto: Plancia è alla versione $VERSIONE. Backup del database: $BACKUP"
 	stato fine "Plancia è alla versione $VERSIONE." 100 completato
@@ -233,6 +248,7 @@ docker compose logs --tail 40 web || true
 CAMBIATO=false
 [[ "$(migrazioni)" != "$MIGRAZIONI_PRIMA" ]] && CAMBIATO=true
 git -c advice.detachedHead=false checkout --quiet "$PRIMA"
+ricarica_funzioni
 if $CAMBIATO; then
 	# Immagini della versione precedente (coerenti con il codice appena ripristinato), servizi
 	# Django fermi (senza riavvii continui) e nginx acceso: la SPA si carica e i percorsi di
@@ -242,7 +258,7 @@ if $CAMBIATO; then
 		|| avviso "Non riesco a ripristinare le immagini della $NOME_PRIMA: costruirle con docker compose build web nginx."
 	docker compose --profile flower stop web worker beat flower || true
 	docker compose up -d --no-deps nginx || true
-	messaggio="La $VERSIONE ha già cambiato il database: prima di riavviare la $NOME_PRIMA ripristinare il backup $BACKUP (vedi README.md, «Aggiornamento non riuscito con il database cambiato»). Plancia resta in manutenzione."
+	messaggio="La $VERSIONE ha già cambiato il database: prima di riavviare la $NOME_PRIMA ripristinare il backup $BACKUP (vedi docs/installazione.md, «Aggiornamento non riuscito con il database cambiato»). Plancia resta in manutenzione."
 	avviso "$messaggio"
 	stato fine "$messaggio" "" fallito
 	exit 1

@@ -38,7 +38,7 @@ class Squadriglia(models.Model):
 
 
 class Categoria(models.TextChoices):
-    CAPO = "capo", "Capo"        # da Co.Ca.: tutti i ruoli tranne CSQ
+    CAPO = "capo", "Capo"  # da Co.Ca.: tutti i ruoli tranne CSQ
     RAGAZZO = "ragazzo", "Ragazzo"  # da tracciato ragazzi: solo CSQ
 
 
@@ -59,7 +59,9 @@ class Socio(models.Model):
     """
 
     codice_socio = models.CharField(
-        max_length=8, unique=True, validators=[codice_socio_validator],
+        max_length=8,
+        unique=True,
+        validators=[codice_socio_validator],
         help_text="Numerico 4-8 cifre (ufficiale) oppure tmpNNNNN (provvisorio).",
     )
     provvisorio = models.BooleanField(
@@ -68,7 +70,9 @@ class Socio(models.Model):
     )
     nome = models.CharField(max_length=120)
     cognome = models.CharField(max_length=120)
-    email = models.EmailField(blank=True)  # i ragazzi nascono senza email (aggiunta da import Evento)
+    email = models.EmailField(
+        blank=True
+    )  # i ragazzi nascono senza email (aggiunta da import Evento)
     categoria = models.CharField(max_length=10, choices=Categoria.choices)
 
     gruppo = models.ForeignKey(Gruppo, on_delete=models.PROTECT, related_name="soci")
@@ -100,8 +104,7 @@ class Socio(models.Model):
         Adatto all'uso sequenziale nei management command di import.
         """
         last = (
-            cls.objects
-            .filter(codice_socio__startswith="tmp")
+            cls.objects.filter(codice_socio__startswith="tmp")
             .order_by("-codice_socio")
             .values_list("codice_socio", flat=True)
             .first()

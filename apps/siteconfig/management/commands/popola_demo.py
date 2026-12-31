@@ -8,12 +8,13 @@ del manuale (`frontend/scripts/schermate-manuale.ts`).
 
 Idempotente: rieseguito non duplica nulla; aggiorna le password degli utenti demo e lascia
 com'è lo stato dei diari già creati (con `--ricrea` li cancella e li ricrea da capo).
-Lo staff (Admin, Segreteria, Incaricato EG) ha il TOTP già configurato: in sviluppo si entra
+Tutti tranne i Capi Squadriglia hanno il TOTP già configurato: in sviluppo si entra
 con il codice di bypass `MFA_TOTP_INSECURE_BYPASS_CODE` (`000000`, `config/settings/dev.py`).
 
 Niente dati reali: nomi, codici socio (99xxxx) ed email (@example.org) sono inventati.
 Rifiuta di girare con DEBUG=False se non si passa `--consenti-senza-debug`.
 """
+
 from __future__ import annotations
 
 import io
@@ -39,14 +40,59 @@ ZONE = {
 
 # (squadriglia, reparto, codice socio del Capo Squadriglia, nome, cognome, tipo, stato, specialità)
 SQUADRIGLIE = [
-    ("Pantere", "Orsa Maggiore", "990101", "Giulia", "Esposito", "nuovo", "in_compilazione", "Campismo"),
-    ("Aquile", "Orsa Maggiore", "990102", "Marco", "Russo", "nuovo", "relazione_finale", "Esplorazione"),
+    (
+        "Pantere",
+        "Orsa Maggiore",
+        "990101",
+        "Giulia",
+        "Esposito",
+        "nuovo",
+        "in_compilazione",
+        "Campismo",
+    ),
+    (
+        "Aquile",
+        "Orsa Maggiore",
+        "990102",
+        "Marco",
+        "Russo",
+        "nuovo",
+        "relazione_finale",
+        "Esplorazione",
+    ),
     ("Volpi", "Orsa Maggiore", "990103", "Sara", "Romano", "rinnovo", "approvato", "Natura"),
-    ("Gabbiani", "Orsa Maggiore", "990104", "Luca", "Ferrara", "rinnovo", "non_iniziato", "Nautica"),
+    (
+        "Gabbiani",
+        "Orsa Maggiore",
+        "990104",
+        "Luca",
+        "Ferrara",
+        "rinnovo",
+        "non_iniziato",
+        "Nautica",
+    ),
     ("Castori", "Stella Polare", "990105", "Chiara", "Colombo", "nuovo", "inviato", "Artigianato"),
-    ("Falchi", "Stella Polare", "990106", "Davide", "Ricci", "nuovo", "in_valutazione", "Pronto Intervento"),
+    (
+        "Falchi",
+        "Stella Polare",
+        "990106",
+        "Davide",
+        "Ricci",
+        "nuovo",
+        "in_valutazione",
+        "Pronto Intervento",
+    ),
     ("Lupi", "Aquila Reale", "990107", "Martina", "Marino", "nuovo", "in_revisione", "Alpinismo"),
-    ("Cervi", "Aquila Reale", "990108", "Andrea", "Greco", "rinnovo", "maggiori_info", "Espressione"),
+    (
+        "Cervi",
+        "Aquila Reale",
+        "990108",
+        "Andrea",
+        "Greco",
+        "rinnovo",
+        "maggiori_info",
+        "Espressione",
+    ),
 ]
 
 # Capi: (chiave, codice socio, nome, cognome, gruppo, ruolo, reparto di cui è Capo Reparto)
@@ -60,7 +106,12 @@ CAPI = [
 ]
 
 STATI_CON_RELAZIONE = {
-    "relazione_finale", "inviato", "in_valutazione", "in_revisione", "approvato", "maggiori_info",
+    "relazione_finale",
+    "inviato",
+    "in_valutazione",
+    "in_revisione",
+    "approvato",
+    "maggiori_info",
 }
 STATI_INVIATI = {"inviato", "in_valutazione", "in_revisione", "approvato", "maggiori_info"}
 
@@ -70,26 +121,35 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser) -> None:
         parser.add_argument(
-            "--password", default=None,
+            "--password",
+            default=None,
             help=f"Password degli utenti demo (oppure variabile d'ambiente {PASSWORD_ENV}).",
         )
-        parser.add_argument("--anno", type=int, default=None, help="Anno dell'edizione (default: anno prossimo).")
+        parser.add_argument(
+            "--anno", type=int, default=None, help="Anno dell'edizione (default: anno prossimo)."
+        )
         parser.add_argument("--ricrea", action="store_true", help="Cancella e ricrea i diari demo.")
         parser.add_argument(
-            "--disattiva-rate-limit", action="store_true",
+            "--disattiva-rate-limit",
+            action="store_true",
             help="Disattiva il rate limit dell'API (utile per gli script Playwright).",
         )
         parser.add_argument(
-            "--consenti-senza-debug", action="store_true",
+            "--consenti-senza-debug",
+            action="store_true",
             help="Permette l'esecuzione con DEBUG=False (sconsigliato: mai in produzione).",
         )
 
     def handle(self, *args, **opzioni) -> None:
         if not settings.DEBUG and not opzioni["consenti_senza_debug"]:
-            raise CommandError("popola_demo crea utenti con password nota: solo in sviluppo (DEBUG=True).")
+            raise CommandError(
+                "popola_demo crea utenti con password nota: solo in sviluppo (DEBUG=True)."
+            )
         password = opzioni["password"] or os.environ.get(PASSWORD_ENV, "")
         if len(password) < 8:
-            raise CommandError(f"Serve una password di almeno 8 caratteri (--password o {PASSWORD_ENV}).")
+            raise CommandError(
+                f"Serve una password di almeno 8 caratteri (--password o {PASSWORD_ENV})."
+            )
         anno = opzioni["anno"] or timezone.now().year + 1
 
         with transaction.atomic():
@@ -109,8 +169,12 @@ class Command(BaseCommand):
             if opzioni["disattiva_rate_limit"]:
                 self._disattiva_rate_limit()
 
-        self.stdout.write(self.style.SUCCESS(f"Dati demo pronti: edizione {anno}, {len(diari)} diari."))
-        self.stdout.write("Utenti (stessa password per tutti; staff con TOTP: codice 000000 in sviluppo):")
+        self.stdout.write(
+            self.style.SUCCESS(f"Dati demo pronti: edizione {anno}, {len(diari)} diari.")
+        )
+        self.stdout.write(
+            "Utenti (stessa password per tutti; TOTP tranne ai Capi Squadriglia: codice 000000 in sviluppo):"
+        )
         for chiave in ("admin", "segreteria", "incaricato", "pgv", "crp", "csq"):
             u = utenti[chiave]
             accesso = u.username if chiave == "csq" else u.email
@@ -145,7 +209,9 @@ class Command(BaseCommand):
             for nome_gruppo, nomi_reparti in gruppi.items():
                 gruppo, _ = Gruppo.objects.get_or_create(nome=nome_gruppo, zona=zona)
                 for nome in nomi_reparti:
-                    reparti[nome], _ = Reparto.objects.get_or_create(nome=f"Reparto {nome}", gruppo=gruppo)
+                    reparti[nome], _ = Reparto.objects.get_or_create(
+                        nome=f"Reparto {nome}", gruppo=gruppo
+                    )
         return reparti
 
     def _socio(self, codice: str, nome: str, cognome: str, categoria: str, gruppo, email: str = ""):
@@ -154,8 +220,13 @@ class Command(BaseCommand):
         socio, _ = Socio.objects.update_or_create(
             codice_socio=codice,
             defaults={
-                "nome": nome, "cognome": cognome, "categoria": categoria, "email": email,
-                "gruppo": gruppo, "zona": gruppo.zona, "cellulare": f"333 {codice[-4:]}000",
+                "nome": nome,
+                "cognome": cognome,
+                "categoria": categoria,
+                "email": email,
+                "gruppo": gruppo,
+                "zona": gruppo.zona,
+                "cellulare": f"333 {codice[-4:]}000",
             },
         )
         return socio
@@ -172,8 +243,8 @@ class Command(BaseCommand):
             soci_capi[chiave] = socio
             utenti[chiave] = self._utente_socio(socio, ruolo, email)
             self._nomina(utenti[chiave], ruolo)
-        for chiave in ("admin", "segreteria", "incaricato"):
-            self._totp(utenti[chiave])
+        for utente in utenti.values():  # tutti ruoli con MFA obbligatoria
+            self._totp(utente)
         return utenti, soci_capi
 
     def _soci_csq(self, reparti: dict) -> dict:
@@ -191,8 +262,13 @@ class Command(BaseCommand):
         utente, _ = User.objects.update_or_create(
             email=email,
             defaults={
-                "username": email, "first_name": nome, "last_name": cognome, "ruolo": ruolo,
-                "is_active": True, "is_staff": ruolo == "admin", "is_superuser": ruolo == "admin",
+                "username": email,
+                "first_name": nome,
+                "last_name": cognome,
+                "ruolo": ruolo,
+                "is_active": True,
+                "is_staff": ruolo == "admin",
+                "is_superuser": ruolo == "admin",
             },
         )
         self._credenziali(utente)
@@ -206,8 +282,12 @@ class Command(BaseCommand):
         utente, _ = User.objects.update_or_create(
             username=socio.codice_socio,
             defaults={
-                "email": email, "first_name": socio.nome, "last_name": socio.cognome,
-                "ruolo": ruolo, "socio": socio, "is_active": True,
+                "email": email,
+                "first_name": socio.nome,
+                "last_name": socio.cognome,
+                "ruolo": ruolo,
+                "socio": socio,
+                "is_active": True,
             },
         )
         self._credenziali(utente)
@@ -227,7 +307,9 @@ class Command(BaseCommand):
         from apps.accounts.models import Nomina
 
         Nomina.objects.get_or_create(
-            utente=utente, ruolo=ruolo, attiva=True,
+            utente=utente,
+            ruolo=ruolo,
+            attiva=True,
             defaults={"socio": utente.socio, "edizione": edizione},
         )
 
@@ -235,7 +317,9 @@ class Command(BaseCommand):
         from allauth.mfa.models import Authenticator
 
         Authenticator.objects.get_or_create(
-            user=utente, type=Authenticator.Type.TOTP, defaults={"data": {"secret": "JBSWY3DPEHPK3PXP"}}
+            user=utente,
+            type=Authenticator.Type.TOTP,
+            defaults={"data": {"secret": "JBSWY3DPEHPK3PXP"}},
         )
 
     # --- Diari --------------------------------------------------------------------
@@ -256,9 +340,13 @@ class Command(BaseCommand):
         for nome, rep, _cod, _n, _c, tipo, stato, specialita in SQUADRIGLIE:
             squadriglia, _ = Squadriglia.objects.get_or_create(nome=nome, reparto=reparti[rep])
             diario, creato = Diario.objects.get_or_create(
-                edizione=edizione, squadriglia=squadriglia,
+                edizione=edizione,
+                squadriglia=squadriglia,
                 defaults={
-                    "csq": soci_csq[nome], "crp": crp_di[rep], "tipo": tipo, "stato": stato,
+                    "csq": soci_csq[nome],
+                    "crp": crp_di[rep],
+                    "tipo": tipo,
+                    "stato": stato,
                     "scadenza_riferimento": ScadenzaRiferimento.PRIMA,
                 },
             )
@@ -274,7 +362,8 @@ class Command(BaseCommand):
         if stato == "non_iniziato":
             self._anagrafica(diario, specialita)  # precompilata dall'import squadriglie
             Dilazione.objects.create(
-                diario=diario, nuova_scadenza=diario.edizione.scadenza_evento + timedelta(days=14),
+                diario=diario,
+                nuova_scadenza=diario.edizione.scadenza_evento + timedelta(days=14),
                 motivazione="Campo estivo del reparto durante la prima scadenza.",
                 concessa_da=utenti["segreteria"],
             )
@@ -300,9 +389,16 @@ class Command(BaseCommand):
         Anagrafica.objects.update_or_create(
             diario=diario,
             defaults={
-                "crp_nome": crp.nome, "crp_cognome": crp.cognome, "crp_email": crp.email,
-                "crp_cell": crp.cellulare, "csq_nome": csq.nome, "csq_cognome": csq.cognome,
-                "csq_email": "", "csq_cell": "", "specialita": specialita, "partecipa_evento": True,
+                "crp_nome": crp.nome,
+                "crp_cognome": crp.cognome,
+                "crp_email": crp.email,
+                "crp_cell": crp.cellulare,
+                "csq_nome": csq.nome,
+                "csq_cognome": csq.cognome,
+                "csq_email": "",
+                "csq_cell": "",
+                "specialita": specialita,
+                "partecipa_evento": True,
                 "desc_prima_impresa": "Costruire un rifugio per il campo di primavera.",
                 "desc_seconda_impresa": "Organizzare un'uscita di orientamento per il reparto.",
                 "tecniche": "Pionieristica, topografia, cucina trapper.",
@@ -314,11 +410,13 @@ class Command(BaseCommand):
 
         pres, _ = Presentazione.objects.update_or_create(
             diario=diario,
-            defaults={"cosa_sappiamo_fare": (
-                "Siamo una squadriglia affiatata: ci piace stare all'aperto, montare tende e "
-                "cucinare al campo. Sappiamo leggere la carta topografica e usare la bussola; "
-                "due di noi suonano la chitarra e animano i fuochi di bivacco."
-            )},
+            defaults={
+                "cosa_sappiamo_fare": (
+                    "Siamo una squadriglia affiatata: ci piace stare all'aperto, montare tende e "
+                    "cucinare al campo. Sappiamo leggere la carta topografica e usare la bussola; "
+                    "due di noi suonano la chitarra e animano i fuochi di bivacco."
+                )
+            },
         )
         pres.membri.all().delete()
         csq = diario.csq
@@ -338,31 +436,50 @@ class Command(BaseCommand):
         anno = diario.edizione.anno - 1
         titoli = {1: "Un rifugio nel bosco", 2: "Caccia al tesoro con la bussola"}
         impresa, _ = Impresa.objects.update_or_create(
-            diario=diario, numero=numero,
+            diario=diario,
+            numero=numero,
             defaults={
                 "titolo": titoli[numero],
                 "data_inizio": date(anno, 10 + numero, 5),
                 "data_fine": date(anno, 10 + numero, 26),
                 "perche": "Volevamo un posto nostro dove ritrovarci durante le uscite e mettere "
-                          "alla prova le tecniche di pionieristica imparate al campo estivo.",
+                "alla prova le tecniche di pionieristica imparate al campo estivo.",
                 "come": "Abbiamo progettato il lavoro in tre riunioni, chiesto consiglio a un "
-                        "falegname e diviso i posti d'azione secondo le competenze di ciascuno.",
+                "falegname e diviso i posti d'azione secondo le competenze di ciascuno.",
                 "cosa": "In tre uscite abbiamo costruito la struttura con pali e legature, "
-                        "coperto il tetto con teli impermeabili e preparato un angolo cucina.",
+                "coperto il tetto con teli impermeabili e preparato un angolo cucina.",
                 "link_esterno": "https://example.org/video-impresa",
             },
         )
         impresa.posti_azione.all().delete()
         impresa.esiti_specialita.all().delete()
-        for chi, cosa in [("Tommaso Bruno", "Progettista"), ("Alice Rinaldi", "Cambusiera"),
-                          ("Pietro Caruso", "Fotografo")]:
+        for chi, cosa in [
+            ("Tommaso Bruno", "Progettista"),
+            ("Alice Rinaldi", "Cambusiera"),
+            ("Pietro Caruso", "Fotografo"),
+        ]:
             PostoAzione.objects.create(impresa=impresa, chi=chi, cosa=cosa)
-        EsitoSpecialita.objects.create(impresa=impresa, tipo="specialita", chi="Alice Rinaldi",
-                                       nome="Cuoco", stato="conquistata")
-        EsitoSpecialita.objects.create(impresa=impresa, tipo="specialita", chi="Pietro Caruso",
-                                       nome="Fotografo", stato="in_cammino")
-        EsitoSpecialita.objects.create(impresa=impresa, tipo="brevetto", chi="Tommaso Bruno",
-                                       nome="Pioniere", stato="in_cammino")
+        EsitoSpecialita.objects.create(
+            impresa=impresa,
+            tipo="specialita",
+            chi="Alice Rinaldi",
+            nome="Cuoco",
+            stato="conquistata",
+        )
+        EsitoSpecialita.objects.create(
+            impresa=impresa,
+            tipo="specialita",
+            chi="Pietro Caruso",
+            nome="Fotografo",
+            stato="in_cammino",
+        )
+        EsitoSpecialita.objects.create(
+            impresa=impresa,
+            tipo="brevetto",
+            chi="Tommaso Bruno",
+            nome="Pioniere",
+            stato="in_cammino",
+        )
         self._foto(diario, f"impresa_{numero}", 3 if numero == 1 else 1, utenti)
 
     def _missione(self, diario, utenti) -> None:
@@ -389,13 +506,17 @@ class Command(BaseCommand):
             diario=diario,
             defaults={
                 "sintesi_impresa_1": "Impresa ben progettata e realizzata in tempi rispettati; "
-                                     "tutti hanno avuto un posto d'azione.",
+                "tutti hanno avuto un posto d'azione.",
                 "sintesi_impresa_2": "Buona organizzazione, qualche difficoltà nella preparazione "
-                                     "dei percorsi." if completa else "",
+                "dei percorsi."
+                if completa
+                else "",
                 "sintesi_missione": "Missione svolta con impegno e spirito di adattamento."
-                                    if completa else "",
+                if completa
+                else "",
                 "considerazioni": "Le competenze acquisite sono state messe a servizio del reparto."
-                                  if completa else "",
+                if completa
+                else "",
                 "specialita_conquistata": True if completa else None,
             },
         )
@@ -403,13 +524,24 @@ class Command(BaseCommand):
     def _foto(self, diario, modulo: str, quante: int, utenti) -> None:
         from apps.diaries.models import Allegato
 
-        colori = [((61, 142, 51), (190, 220, 120)), ((30, 90, 160), (150, 200, 240)),
-                  ((170, 90, 30), (250, 210, 140))]
+        colori = [
+            ((61, 142, 51), (190, 220, 120)),
+            ((30, 90, 160), (150, 200, 240)),
+            ((170, 90, 30), (250, 210, 140)),
+        ]
         for i in range(quante):
-            contenuto = _immagine_demo(*colori[i % len(colori)], f"{diario.squadriglia.nome} · {i + 1}")
+            contenuto = _immagine_demo(
+                *colori[i % len(colori)], f"{diario.squadriglia.nome} · {i + 1}"
+            )
             nome = f"{modulo}_{i + 1}.jpg"
-            allegato = Allegato(diario=diario, modulo=modulo, nome=nome, mime="image/jpeg",
-                                dimensione=len(contenuto), caricato_da=utenti["csq"])
+            allegato = Allegato(
+                diario=diario,
+                modulo=modulo,
+                nome=nome,
+                mime="image/jpeg",
+                dimensione=len(contenuto),
+                caricato_da=utenti["csq"],
+            )
             allegato.file.save(nome, ContentFile(contenuto), save=False)
             allegato.save()
 
@@ -427,10 +559,13 @@ class Command(BaseCommand):
                 val.save()
         elif stato in ("approvato", "maggiori_info"):
             Valutazione.objects.create(
-                diario=diario, stato=StatoValutazione.CONFERMATA, valutatore=incaricato,
+                diario=diario,
+                stato=StatoValutazione.CONFERMATA,
+                valutatore=incaricato,
                 confermata_da=incaricato,
                 esito="approvata" if stato == "approvato" else "maggiori_info",
-                note="Complimenti alla squadriglia!" if stato == "approvato"
+                note="Complimenti alla squadriglia!"
+                if stato == "approvato"
                 else "Aggiungete qualche foto della missione e la descrizione dei posti d'azione.",
             )
             if stato == "approvato":
@@ -451,16 +586,27 @@ class Command(BaseCommand):
                 crp = diario.crp.utente
                 attivato = crp == utenti["crp"]
                 Invito.objects.create(
-                    diario=diario, utente=crp, ruolo_target="crp", tipo=TipoInvito.STANDARD,
+                    diario=diario,
+                    utente=crp,
+                    ruolo_target="crp",
+                    tipo=TipoInvito.STANDARD,
                     stato=StatoInvito.ATTIVATO if attivato else StatoInvito.INVIATO,
-                    attivato_at=adesso if attivato else None, delivery_status=DeliveryStatus.CONSEGNATO,
+                    attivato_at=adesso if attivato else None,
+                    delivery_status=DeliveryStatus.CONSEGNATO,
                 )
             if not Invito.objects.filter(diario=diario, ruolo_target="csq").exists():
                 nome = diario.squadriglia.nome
-                utente = utenti["csq"] if nome == "Pantere" else crea_o_ottieni_utente_per_socio(soci_csq[nome], "csq")
+                utente = (
+                    utenti["csq"]
+                    if nome == "Pantere"
+                    else crea_o_ottieni_utente_per_socio(soci_csq[nome], "csq")
+                )
                 attivato = nome == "Pantere"
                 Invito.objects.create(
-                    diario=diario, utente=utente, ruolo_target="csq", tipo=TipoInvito.CODICE_SOCIO,
+                    diario=diario,
+                    utente=utente,
+                    ruolo_target="csq",
+                    tipo=TipoInvito.CODICE_SOCIO,
                     stato=StatoInvito.ATTIVATO if attivato else StatoInvito.INVIATO,
                     attivato_at=adesso if attivato else None,
                     token=TOKEN_INVITO_DEMO if nome == "Gabbiani" else uuid.uuid4(),
@@ -474,20 +620,25 @@ class Command(BaseCommand):
         t1, creato = Ticket.objects.get_or_create(
             oggetto="Non riesco a caricare le foto della missione",
             defaults={
-                "aperto_da": utenti["csq"], "diario": pantere, "categoria": "tecnico",
+                "aperto_da": utenti["csq"],
+                "diario": pantere,
+                "categoria": "tecnico",
                 "corpo": "Quando scelgo le foto dal telefono resta tutto fermo. Come posso fare?",
             },
         )
         if creato:
             RispostaTicket.objects.create(
-                ticket=t1, autore=utenti["segreteria"],
+                ticket=t1,
+                autore=utenti["segreteria"],
                 testo="Ciao! Prova ad aggiornare l'app dal pulsante Aggiorna in fondo alla pagina "
-                      "e riprova: le foto restano sul telefono finché non vengono inviate.",
+                "e riprova: le foto restano sul telefono finché non vengono inviate.",
             )
         t2, _ = Ticket.objects.get_or_create(
             oggetto="Richiesta di dilazione per la squadriglia Gabbiani",
             defaults={
-                "aperto_da": utenti["crp"], "categoria": "dilazione", "stato": "in_lavorazione",
+                "aperto_da": utenti["crp"],
+                "categoria": "dilazione",
+                "stato": "in_lavorazione",
                 "assegnato_a": utenti["segreteria"],
                 "diario": next(d for d in diari if d.squadriglia.nome == "Gabbiani"),
                 "corpo": "La squadriglia è al campo invernale fino a fine aprile: chiediamo due settimane in più.",
@@ -505,24 +656,39 @@ class Command(BaseCommand):
 
         log, creato = LogImportazione.objects.get_or_create(
             file_nome="squadriglie_iscritte_demo.csv",
-            defaults={"tipo": "squadriglie", "edizione": edizione, "creato_da": autore,
-                      "totale": len(SQUADRIGLIE) + 2, "ok": len(SQUADRIGLIE), "scartati": 1,
-                      "da_riconciliare": 1},
+            defaults={
+                "tipo": "squadriglie",
+                "edizione": edizione,
+                "creato_da": autore,
+                "totale": len(SQUADRIGLIE) + 2,
+                "ok": len(SQUADRIGLIE),
+                "scartati": 1,
+                "da_riconciliare": 1,
+            },
         )
         if creato:
             for i, (sq, rep, codice, *_rest) in enumerate(SQUADRIGLIE, start=1):
                 RigaImportazione.objects.create(
-                    log=log, numero=i, stato_match=StatoMatch.OK,
+                    log=log,
+                    numero=i,
+                    stato_match=StatoMatch.OK,
                     dati_grezzi={"squadriglia": sq, "reparto": rep, "codice_socio_csq": codice},
                 )
             RigaImportazione.objects.create(
-                log=log, numero=len(SQUADRIGLIE) + 1, stato_match=StatoMatch.DA_RICONCILIARE,
+                log=log,
+                numero=len(SQUADRIGLIE) + 1,
+                stato_match=StatoMatch.DA_RICONCILIARE,
                 note="Capo Reparto non trovato per email: creato provvisorio",
-                dati_grezzi={"squadriglia": "Delfini", "reparto": "Stella Polare",
-                             "email_crp": f"capo.nuovo@{DOMINIO}"},
+                dati_grezzi={
+                    "squadriglia": "Delfini",
+                    "reparto": "Stella Polare",
+                    "email_crp": f"capo.nuovo@{DOMINIO}",
+                },
             )
             RigaImportazione.objects.create(
-                log=log, numero=len(SQUADRIGLIE) + 2, stato_match=StatoMatch.SCARTATA,
+                log=log,
+                numero=len(SQUADRIGLIE) + 2,
+                stato_match=StatoMatch.SCARTATA,
                 note="Codice socio del Capo Squadriglia mancante",
                 dati_grezzi={"squadriglia": "Koala", "reparto": "Aquila Reale"},
             )
@@ -551,10 +717,15 @@ def _immagine_demo(colore1: tuple, colore2: tuple, testo: str) -> bytes:
     disegno = ImageDraw.Draw(img)
     for y in range(altezza):
         t = y / altezza
-        disegno.line([(0, y), (larghezza, y)], fill=tuple(int(colore2[i] * (1 - t) + colore1[i] * t) for i in range(3)))
+        disegno.line(
+            [(0, y), (larghezza, y)],
+            fill=tuple(int(colore2[i] * (1 - t) + colore1[i] * t) for i in range(3)),
+        )
     disegno.ellipse((700, 80, 860, 240), fill=(255, 235, 150))
-    disegno.polygon([(0, 768), (0, 520), (260, 380), (520, 560), (760, 420), (1024, 600), (1024, 768)],
-                    fill=tuple(max(c - 40, 0) for c in colore1))
+    disegno.polygon(
+        [(0, 768), (0, 520), (260, 380), (520, 560), (760, 420), (1024, 600), (1024, 768)],
+        fill=tuple(max(c - 40, 0) for c in colore1),
+    )
     disegno.polygon([(380, 620), (470, 470), (560, 620)], fill=(120, 70, 30))
     disegno.rectangle((0, 690, larghezza, 768), fill=(0, 0, 0))
     disegno.text((150, 712), f"Foto demo - {testo}", fill=(255, 255, 255), font_size=32)

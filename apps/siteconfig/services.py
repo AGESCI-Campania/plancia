@@ -4,6 +4,7 @@
 Sezioni del form, pagine statiche, template email, email di test, Gmail SMTP OAuth (PKCE),
 cache PDF e generazione massiva, sblocco IP (axes), progresso dei task Celery.
 """
+
 from __future__ import annotations
 
 import base64
@@ -31,6 +32,7 @@ CAMPI_SEGRETI = ("smtp_password", "email_provider_api_key", "email_provider_webh
 # ---------------------------------------------------------------------------
 # Sezioni del form Impostazioni
 # ---------------------------------------------------------------------------
+
 
 def _sorgente_template(nome: str) -> str:
     """Testo sorgente di un template su file (TemplateDoesNotExist se manca)."""
@@ -122,6 +124,7 @@ def ordina_footer_link(ids: list[int]) -> None:
 # Pagine statiche
 # ---------------------------------------------------------------------------
 
+
 def _slug_valido(slug: str) -> SlugPagina:
     from django.http import Http404
 
@@ -135,14 +138,17 @@ def pagina_pubblica(slug: str) -> PaginaStatica:
     """Pagina per la lettura pubblica; se non esiste, una pagina vuota non salvata."""
     etichetta = _slug_valido(slug).label
     return PaginaStatica.objects.filter(slug=slug).first() or PaginaStatica(
-        slug=slug, titolo=etichetta, contenuto="<p>Contenuto non ancora disponibile.</p>",
+        slug=slug,
+        titolo=etichetta,
+        contenuto="<p>Contenuto non ancora disponibile.</p>",
     )
 
 
 def pagina_per_modifica(slug: str) -> PaginaStatica:
     etichetta = _slug_valido(slug).label
     return PaginaStatica.objects.get_or_create(
-        slug=slug, defaults={"titolo": etichetta, "contenuto": ""},
+        slug=slug,
+        defaults={"titolo": etichetta, "contenuto": ""},
     )[0]
 
 
@@ -164,6 +170,7 @@ def importa_pagina_predefinita(slug: str) -> PaginaStatica:
 # ---------------------------------------------------------------------------
 # Template email
 # ---------------------------------------------------------------------------
+
 
 def chiave_template_valida(chiave: str) -> str:
     from django.http import Http404
@@ -193,8 +200,10 @@ def importa_mail_template(chiave: str) -> tuple[MailTemplate, bool]:
     except TemplateDoesNotExist:
         corpo, trovato = "", False
     tpl = MailTemplate.objects.create(
-        chiave=chiave, oggetto=chiave.replace("_", " ").capitalize(),
-        corpo_html=corpo, attivo=True,
+        chiave=chiave,
+        oggetto=chiave.replace("_", " ").capitalize(),
+        corpo_html=corpo,
+        attivo=True,
     )
     return tpl, trovato
 
@@ -208,8 +217,10 @@ def copia_mail_template(chiave: str, target_chiave: str) -> MailTemplate:
     if MailTemplate.objects.filter(chiave=target_chiave).exists():
         raise ValidationError({"target_chiave": [f"Il template «{target_chiave}» esiste già."]})
     return MailTemplate.objects.create(
-        chiave=target_chiave, oggetto=source.oggetto,
-        corpo_html=source.corpo_html, attivo=source.attivo,
+        chiave=target_chiave,
+        oggetto=source.oggetto,
+        corpo_html=source.corpo_html,
+        attivo=source.attivo,
     )
 
 
@@ -240,6 +251,7 @@ def salva_immagine_mail(upload) -> str:
 # ---------------------------------------------------------------------------
 # Email di test
 # ---------------------------------------------------------------------------
+
 
 def invia_email_test(backend_tipo: str, destinatario: str) -> str:
     """Invia un'email di test via SMTP o provider transazionale; restituisce l'etichetta.
@@ -378,6 +390,7 @@ def scollega_gmail() -> None:
 # Cache PDF e generazione massiva
 # ---------------------------------------------------------------------------
 
+
 def chiave_task_massivo(edizione_pk: int) -> str:
     return f"pdf_massivo_task_id:{edizione_pk}"
 
@@ -420,6 +433,7 @@ def invalida_cache_pdf(edizione_pk: int | None = None) -> int:
 # ---------------------------------------------------------------------------
 # Task Celery e axes
 # ---------------------------------------------------------------------------
+
 
 def progresso_task(task_id: str) -> dict[str, Any]:
     """Stato e avanzamento di un task Celery dal result backend."""

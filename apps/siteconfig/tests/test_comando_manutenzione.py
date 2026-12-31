@@ -1,4 +1,5 @@
 """Comando `manage.py manutenzione attiva|disattiva|stato` (usato da scripts/aggiorna.sh)."""
+
 from __future__ import annotations
 
 from io import StringIO

@@ -5,10 +5,9 @@ from django.contrib.auth import get_user_model
 
 User = get_user_model()
 
-# Ruoli sempre soggetti a MFA, indipendentemente dalle impostazioni.
-RUOLI_MFA_SEMPRE = {"admin"}
-# Ruoli soggetti a MFA solo se l'impostazione mfa_obbligatoria_ruoli_estesi è True.
-RUOLI_MFA_ESTESI = {"segreteria", "incaricato_eg"}
+# Ruoli con MFA obbligatoria: tutti quelli che vedono dati di altri minorenni (linee guida § 8).
+# Resta fuori solo il Capo Squadriglia, che vede il proprio diario.
+RUOLI_CON_MFA = {"admin", "segreteria", "incaricato_eg", "pgv", "crp"}
 
 # Provider id di Sestante (SSO AGESCI Campania), uguale su tutte le piattaforme.
 PROVIDER_SESTANTE = "sestante"
@@ -116,23 +115,13 @@ def mfa_da_configurare(request, user) -> bool:
 
 
 def ruolo_richiede_mfa(user) -> bool:
-    """Restituisce True se il ruolo impone la MFA.
-
-    Admin: sempre obbligatoria.
-    Segreteria e Incaricati EG: obbligatoria solo se Impostazioni.mfa_obbligatoria_ruoli_estesi=True.
-    """
-    ruolo = getattr(user, "ruolo", None)
-    if ruolo in RUOLI_MFA_SEMPRE or getattr(user, "is_superuser", False):
-        return True
-    if getattr(user, "mfa_obbligatoria", False):
-        return True
-    if ruolo in RUOLI_MFA_ESTESI:
-        try:
-            from apps.siteconfig.models import Impostazioni
-            return Impostazioni.get().mfa_obbligatoria_ruoli_estesi
-        except Exception:
-            return True  # fallback sicuro
-    return False
+    """True se la MFA è obbligatoria: per il ruolo attivo (`RUOLI_CON_MFA`), per i superuser o
+    per il flag `mfa_obbligatoria` del singolo utente. Non si può disattivare da Impostazioni."""
+    return (
+        getattr(user, "ruolo", None) in RUOLI_CON_MFA
+        or getattr(user, "is_superuser", False)
+        or getattr(user, "mfa_obbligatoria", False)
+    )
 
 
 class PlanciaAccountAdapter(DefaultAccountAdapter):
@@ -144,8 +133,28 @@ class PlanciaAccountAdapter(DefaultAccountAdapter):
         "account/email/email_confirmation": "email_confirmation",
     }
 
+    def is_reauthentication_required(self, *, app: str) -> bool:
+        """Prima configurazione della MFA per chi non ha ancora credenziali (es. Capo Reparto
+        entrato dal link dell'invito, senza password): allauth chiederebbe di riconfermare
+        l'identità, ma non c'è niente con cui farlo e la MFA obbligatoria lo lascerebbe chiuso
+        fuori. Appena ha una password o la MFA vale di nuovo la regola di allauth."""
+        from allauth.mfa.models import Authenticator
+
+        user = self.request.user
+        if (
+            app == "allauth.mfa"
+            and user.is_authenticated
+            # Mai per chi sta impersonando: registrerebbe la propria MFA sull'account altrui
+            and not getattr(user, "is_hijacked", False)
+            and not user.has_usable_password()
+            and not Authenticator.objects.filter(user=user).exists()
+        ):
+            return False
+        return super().is_reauthentication_required(app=app)
+
     def format_email_subject(self, subject):
         from apps.siteconfig.models import Impostazioni
+
         titolo = Impostazioni.get().titolo
         return f"[{titolo}] {subject}"
 
@@ -160,6 +169,7 @@ class PlanciaAccountAdapter(DefaultAccountAdapter):
                 oggetto, corpo_html = render_mail(plancia_key, plancia_ctx)
                 from django.core.mail import EmailMultiAlternatives
                 from django.utils.html import strip_tags
+
                 msg = EmailMultiAlternatives(
                     subject=oggetto,
                     body=strip_tags(corpo_html),
@@ -175,6 +185,7 @@ class PlanciaAccountAdapter(DefaultAccountAdapter):
 
     def _build_context(self, chiave: str, allauth_ctx: dict) -> dict:
         from apps.siteconfig.models import Impostazioni
+
         user = allauth_ctx.get("user")
         ctx = {
             "nome": getattr(user, "first_name", "") if user else "",
@@ -211,6 +222,7 @@ class PlanciaMFAAdapter(DefaultMFAAdapter):
         # Il bypass è attivo solo durante la pipeline di login (prima che Django
         # autentichi l'utente nella sessione), non nelle view MFA post-login.
         from allauth.core import context as allauth_context
+
         request = allauth_context.request
         if (
             request is not None
@@ -239,7 +251,9 @@ class PlanciaSocialAccountAdapter(DefaultSocialAccountAdapter):
         user = super().populate_user(request, sociallogin, data)
         if sociallogin.account.provider == PROVIDER_SESTANTE:
             nome = (data.get("name") or data.get("first_name") or "").strip()
-            user.first_name = nome[: getattr(User._meta.get_field("first_name"), "max_length", None)]
+            user.first_name = nome[
+                : getattr(User._meta.get_field("first_name"), "max_length", None)
+            ]
             user.last_name = ""
         return user
 
@@ -283,7 +297,9 @@ class PlanciaSocialAccountAdapter(DefaultSocialAccountAdapter):
         """Nuovi utenti da Sestante: ruoli globali dal claim groups e immagine del profilo."""
         from apps.accounts.avatar import allinea_avatar, estrai_picture
 
-        if sociallogin.account.provider == PROVIDER_SESTANTE and not hasattr(sociallogin, "picture_sestante"):
+        if sociallogin.account.provider == PROVIDER_SESTANTE and not hasattr(
+            sociallogin, "picture_sestante"
+        ):
             sociallogin.picture_sestante = estrai_picture(sociallogin.account.extra_data)
         user = super().save_user(request, sociallogin, form=form)
         if sociallogin.account.provider == PROVIDER_SESTANTE:

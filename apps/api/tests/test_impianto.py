@@ -1,4 +1,5 @@
 """Impianto comune dell'API: gestori di errore e fixture per ruolo."""
+
 import pytest
 
 from apps.api.tests.conftest import RUOLI_TEST
@@ -36,6 +37,20 @@ def test_mfa_obbligatoria_anche_sulle_api(client_di, utenti, settings):
     r = c.get("/api/v1/utenti")
     assert r.status_code == 403
     assert r.json()["mfa_da_configurare"] is True
+
+
+@pytest.mark.parametrize("ruolo", ["segreteria", "incaricato_eg", "pgv", "crp"])
+def test_mfa_obbligatoria_per_chi_vede_dati_di_minorenni(client_di, utenti, ruolo):
+    from allauth.mfa.models import Authenticator
+
+    Authenticator.objects.filter(user=utenti[ruolo]).delete()
+    r = client_di(ruolo).get("/api/v1/diari")
+    assert r.status_code == 403
+    assert r.json()["mfa_da_configurare"] is True
+
+
+def test_capo_squadriglia_senza_mfa_usa_le_api(client_di):
+    assert client_di("csq").get("/api/v1/diari").status_code == 200
 
 
 def test_mfa_configurata_api_libere(client_di, settings):

@@ -1,4 +1,5 @@
 """Form di validazione delle impostazioni (usati dai servizi e dall'API, nessuna resa HTML)."""
+
 from django import forms
 
 from apps.notifications.models import MailTemplate
@@ -12,6 +13,7 @@ from apps.siteconfig.models import (
 # ---------------------------------------------------------------------------
 # Form per sezione — ogni sezione ha la propria form isolata
 # ---------------------------------------------------------------------------
+
 
 class IdentitaForm(forms.ModelForm):
     class Meta:
@@ -36,10 +38,19 @@ class EmailForm(forms.ModelForm):
     class Meta:
         model = Impostazioni
         fields = [
-            "email_mode", "from_name", "from_email",
-            "email_backend_standard", "email_backend_massivo",
-            "smtp_host", "smtp_port", "smtp_user", "smtp_password", "smtp_use_tls",
-            "email_provider", "email_provider_api_key", "email_provider_webhook_secret",
+            "email_mode",
+            "from_name",
+            "from_email",
+            "email_backend_standard",
+            "email_backend_massivo",
+            "smtp_host",
+            "smtp_port",
+            "smtp_user",
+            "smtp_password",
+            "smtp_use_tls",
+            "email_provider",
+            "email_provider_api_key",
+            "email_provider_webhook_secret",
         ]
 
     def __init__(self, *args, **kwargs):
@@ -65,9 +76,18 @@ class EmailForm(forms.ModelForm):
         # Con Gmail OAuth attivo, smtp_host non è renderizzato nell'HTML e non è necessario
         # (Gmail OAuth sostituisce host/user/password per smtp.gmail.com).
         gmail_oauth_attivo = bool(self.instance and self.instance.smtp_use_gmail_oauth)
-        if mode == "reale" and provider == EmailProvider.SMTP and not cd.get("smtp_host") and not gmail_oauth_attivo:
+        if (
+            mode == "reale"
+            and provider == EmailProvider.SMTP
+            and not cd.get("smtp_host")
+            and not gmail_oauth_attivo
+        ):
             self.add_error("smtp_host", "SMTP host obbligatorio per l'invio reale via SMTP.")
-        if mode == "reale" and provider != EmailProvider.SMTP and not cd.get("email_provider_api_key"):
+        if (
+            mode == "reale"
+            and provider != EmailProvider.SMTP
+            and not cd.get("email_provider_api_key")
+        ):
             self.add_error(
                 "email_provider_api_key",
                 "API key obbligatoria per l'invio reale con provider transazionale.",
@@ -77,17 +97,24 @@ class EmailForm(forms.ModelForm):
 
 # Campi SMTP manuali da escludere dal salvataggio quando Gmail OAuth è attivo
 # (quei campi non vengono renderizzati nell'HTML, arriverebbero vuoti nel POST)
-CAMPI_SMTP_MANUALI = frozenset({
-    "smtp_host", "smtp_port", "smtp_user", "smtp_password", "smtp_use_tls",
-})
+CAMPI_SMTP_MANUALI = frozenset(
+    {
+        "smtp_host",
+        "smtp_port",
+        "smtp_user",
+        "smtp_password",
+        "smtp_use_tls",
+    }
+)
 
 
 class SicurezzaForm(forms.ModelForm):
     class Meta:
         model = Impostazioni
         fields = [
-            "mfa_obbligatoria_ruoli_estesi",
-            "axes_failure_limit", "axes_cooloff_minutes", "axes_use_attempt_expiration",
+            "axes_failure_limit",
+            "axes_cooloff_minutes",
+            "axes_use_attempt_expiration",
         ]
 
 
@@ -118,6 +145,7 @@ SEZIONE_FORM: dict[str, type[forms.ModelForm]] = {
 # Form accessori (invariati)
 # ---------------------------------------------------------------------------
 
+
 class FooterLinkForm(forms.ModelForm):
     class Meta:
         model = FooterLink
@@ -138,7 +166,6 @@ class FooterLinkForm(forms.ModelForm):
         if tipo and not url:
             self.add_error("url", "Inserire l'URL per questo link.")
         return cd
-
 
 
 class MailTemplateForm(forms.ModelForm):

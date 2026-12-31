@@ -2,6 +2,7 @@
 
 Usata dal comando `manage.py manutenzione` (e quindi da `scripts/aggiorna.sh`) e da `GET /api/v1/sito`.
 """
+
 from __future__ import annotations
 
 MESSAGGIO_PREDEFINITO = "Servizio in manutenzione. Riprovare più tardi."
@@ -11,9 +12,7 @@ def manutenzione_attiva() -> bool:
     """Legge il flag direttamente dal database (non dalla cache): serve agli script."""
     from apps.siteconfig.models import Impostazioni
 
-    return bool(
-        Impostazioni.objects.filter(pk=1).values_list("manutenzione", flat=True).first()
-    )
+    return bool(Impostazioni.objects.filter(pk=1).values_list("manutenzione", flat=True).first())
 
 
 def imposta_manutenzione(attiva: bool, messaggio: str | None = None) -> None:

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Scheda "Sicurezza": MFA per i ruoli estesi, protezione dai tentativi di accesso (axes), IP bloccati. */
+/** Scheda "Sicurezza": protezione dai tentativi di accesso (axes), IP bloccati. */
 import { onMounted, reactive } from 'vue'
 
 import { api } from '@/api/http'
@@ -18,7 +18,6 @@ const emit = defineEmits<{ aggiornate: [Impostazioni] }>()
 
 const s = props.dati.sicurezza
 const modulo = reactive({
-  mfa_obbligatoria_ruoli_estesi: s.mfa_obbligatoria_ruoli_estesi,
   axes_failure_limit: String(s.axes_failure_limit),
   axes_cooloff_minutes: String(s.axes_cooloff_minutes),
   axes_use_attempt_expiration: s.axes_use_attempt_expiration,
@@ -58,11 +57,10 @@ async function sbloccaTutti(): Promise<void> {
     <div class="card-body">
       <h2 id="titolo-sicurezza" class="h5 mb-4"><IconaBs nome="shield-lock" class="me-2" />Sicurezza</h2>
       <h3 class="h6 mb-4">Verifica in due passaggi (MFA)</h3>
-      <ImpostazioniInterruttore
-        v-model="modulo.mfa_obbligatoria_ruoli_estesi"
-        etichetta="MFA obbligatoria per Segreteria e Incaricati EG"
-        descrizione="Se disattivato, solo gli Admin sono obbligati ad attivare la MFA. Segreteria e Incaricati EG possono accedere senza."
-      />
+      <p class="fg-2 mb-5">
+        Obbligatoria per tutti i ruoli tranne il Capo Squadriglia, perché danno accesso a dati di minorenni.
+        Chi entra con SSO AGESCI Campania la fa già lì.
+      </p>
       <h3 class="h6 border-top pt-5 mb-4">Protezione dai tentativi di accesso</h3>
       <div class="row">
         <div class="md:col-4">

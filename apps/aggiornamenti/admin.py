@@ -11,8 +11,15 @@ class ReleaseGitHubAdmin(admin.ModelAdmin):
 
 @admin.register(RichiestaAggiornamento)
 class RichiestaAggiornamentoAdmin(admin.ModelAdmin):
-    list_display = ("pk", "versione", "versione_partenza", "richiesta_da_email", "richiesta_at",
-                    "stato", "completato_at")
+    list_display = (
+        "pk",
+        "versione",
+        "versione_partenza",
+        "richiesta_da_email",
+        "richiesta_at",
+        "stato",
+        "completato_at",
+    )
     list_filter = ("stato",)
     readonly_fields = [f.name for f in RichiestaAggiornamento._meta.fields]
 

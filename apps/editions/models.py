@@ -33,9 +33,7 @@ class Edizione(models.Model):
     data_evento_fine = models.DateField(
         null=True, blank=True, verbose_name="fine evento Guidoncini Verdi"
     )
-    evento_comune = models.CharField(
-        max_length=120, blank=True, verbose_name="comune"
-    )
+    evento_comune = models.CharField(max_length=120, blank=True, verbose_name="comune")
     evento_localita = models.CharField(
         max_length=200, blank=True, verbose_name="località (opzionale)"
     )
@@ -117,9 +115,7 @@ class Edizione(models.Model):
 class Dilazione(models.Model):
     """Proroga individuale concessa a una squadriglia per una edizione. Vedi docs sez. 7."""
 
-    diario = models.ForeignKey(
-        "diaries.Diario", on_delete=models.CASCADE, related_name="dilazioni"
-    )
+    diario = models.ForeignKey("diaries.Diario", on_delete=models.CASCADE, related_name="dilazioni")
     nuova_scadenza = models.DateField(verbose_name="nuova scadenza")
     motivazione = models.TextField()
     concessa_da = models.ForeignKey(

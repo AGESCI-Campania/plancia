@@ -4,6 +4,7 @@
 I router sollevano le eccezioni di dominio (`apps.evaluations.actions`) o di Django senza
 tradurle a mano: i gestori registrati in `api.py` le convertono nel codice HTTP giusto.
 """
+
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
@@ -30,8 +31,10 @@ class ErroreValidazioneSchema(Schema):
 
 def messaggi_validazione(exc: ValidationError) -> dict[str, list[str]]:
     if hasattr(exc, "error_dict"):
-        return {campo: [str(m) for e in errori for m in e.messages]
-                for campo, errori in exc.error_dict.items()}
+        return {
+            campo: [str(m) for e in errori for m in e.messages]
+            for campo, errori in exc.error_dict.items()
+        }
     return {"__all__": [str(m) for m in exc.messages]}
 
 
@@ -44,10 +47,14 @@ def registra_gestori(api: NinjaAPI) -> None:
 
     @api.exception_handler(MfaDaConfigurare)
     def _mfa_da_configurare(request, exc):
-        return _risposta(request, 403, {
-            "detail": "Il tuo ruolo richiede la verifica in due passaggi: configurala per continuare.",
-            "mfa_da_configurare": True,
-        })
+        return _risposta(
+            request,
+            403,
+            {
+                "detail": "Il tuo ruolo richiede la verifica in due passaggi: configurala per continuare.",
+                "mfa_da_configurare": True,
+            },
+        )
 
     @api.exception_handler(PermessoNegato)
     def _permesso_negato(request, exc):
@@ -68,5 +75,6 @@ def registra_gestori(api: NinjaAPI) -> None:
 
     @api.exception_handler(ValidationError)
     def _validazione(request, exc):
-        return _risposta(request, 422, {"detail": "Dati non validi.",
-                                        "errori": messaggi_validazione(exc)})
+        return _risposta(
+            request, 422, {"detail": "Dati non validi.", "errori": messaggi_validazione(exc)}
+        )

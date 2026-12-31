@@ -2,6 +2,7 @@
 
 Usato dal router API `/statistiche`.
 """
+
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
@@ -23,12 +24,13 @@ def edizione_di_riferimento(edizione_pk=None) -> Edizione | None:
     if edizione_pk:
         try:
             edizione = edizioni.filter(pk=int(edizione_pk)).first()
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             edizione = None
     if not edizione:
-        edizione = edizioni.filter(
-            stato__in=[StatoEdizione.APERTA, StatoEdizione.IN_VALUTAZIONE]
-        ).first() or edizioni.first()
+        edizione = (
+            edizioni.filter(stato__in=[StatoEdizione.APERTA, StatoEdizione.IN_VALUTAZIONE]).first()
+            or edizioni.first()
+        )
     return edizione
 
 
@@ -49,15 +51,17 @@ def stats_per_zona(edizione: Edizione) -> list[dict[str, Any]]:
         non_approvati = diari.filter(
             valutazione__esito=EsitoValutazione.NON_APPROVATA, pubblicato_at__isnull=False
         ).count()
-        risultati.append({
-            "zona": zona,
-            "totale": totale,
-            "approvati": approvati,
-            "non_approvati": non_approvati,
-            "maggiori_info": diari.filter(stato=StatoDiario.MAGGIORI_INFO).count(),
-            "pubblicati": diari.filter(pubblicato_at__isnull=False).count(),
-            "percentuale_approvati": round(approvati / totale * 100) if totale else 0,
-        })
+        risultati.append(
+            {
+                "zona": zona,
+                "totale": totale,
+                "approvati": approvati,
+                "non_approvati": non_approvati,
+                "maggiori_info": diari.filter(stato=StatoDiario.MAGGIORI_INFO).count(),
+                "pubblicati": diari.filter(pubblicato_at__isnull=False).count(),
+                "percentuale_approvati": round(approvati / totale * 100) if totale else 0,
+            }
+        )
     return risultati
 
 
@@ -69,8 +73,10 @@ def stats_globali(edizione: Edizione) -> dict[str, int]:
         "totale": diari.count(),
         "inviati": diari.filter(
             stato__in=[
-                StatoDiario.INVIATO, StatoDiario.IN_VALUTAZIONE,
-                StatoDiario.IN_REVISIONE, StatoDiario.APPROVATO,
+                StatoDiario.INVIATO,
+                StatoDiario.IN_VALUTAZIONE,
+                StatoDiario.IN_REVISIONE,
+                StatoDiario.APPROVATO,
                 StatoDiario.NON_APPROVATO,
             ]
         ).count(),

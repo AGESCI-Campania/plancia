@@ -55,9 +55,9 @@ generati da OpenAPI (`openapi-typescript`); autocomplete Socio come componente V
   comando `manage.py manutenzione attiva|disattiva|stato`, backup, `docker compose build`/`up -d --wait`,
   rollback) mantenendo `_comune.sh`/`_plancia.sh`, `controlla_var_nuove`, unit systemd. Opzioni
   `--si` (non interattivo) e `--stato-file <path>` (avanzamento in JSON per la pagina web).
-  Il repo sul server resta in **detached HEAD sul tag** (scelta del 2026-11-16): deroga al § 3 di
-  `INTEGRAZIONE.md` del frontend (`git pull --ff-only` + `--dopo-pull`), da far approvare e
-  applicare all'utente in quel repo (testo proposto sotto). Il riavvio resta
+  Il repo sul server resta in **detached HEAD sul tag** (scelta del 2026-11-16): nata come
+  deroga, dalla v1.2.0 del frontend è una delle due modalità ammesse dal § 3 di `INTEGRAZIONE.md`
+  (copia temporanea dello script e ricarica di `_comune.sh`/`_plancia.sh` dopo il checkout). Il riavvio resta
   `docker compose up -d --wait` (niente `sudo systemctl restart`: `agesci` non è sudoer).
 - **Aggiornamento dal web (solo Admin)**:
   - task Celery beat giornaliero: GitHub Releases API (`repos/<org>/plancia/releases/latest`, senza
@@ -69,7 +69,7 @@ generati da OpenAPI (`openapi-typescript`); autocomplete Socio come componente V
     i container girano con l'uid/gid di `agesci` (vedi Fase 1), quindi nessun problema di permessi;
     **mai `docker.sock` nel container**;
   - host: system unit `plancia-aggiorna.path` → `plancia-aggiorna.service` (`User=agesci`,
-    in `/etc/systemd/system/`, sul modello di `installa_backup_systemd` di `_plancia.sh`) che valida la richiesta (formato tag, tag esistente), la sposta in
+    in `/etc/systemd/system/`, con lo stesso schema di `installa_timer_systemd` di `_comune.sh`) che valida la richiesta (formato tag, tag esistente), la sposta in
     `in-corso.json` e lancia `scripts/aggiorna.sh --si vX.Y.Z --stato-file …`; log in
     `aggiornamenti/log/`; una sola esecuzione alla volta (lock). Installate da una funzione di
     **`_plancia.sh`** (`installa_servizio_systemd` di `_comune.sh` genera solo la unit d'avvio e
@@ -84,7 +84,8 @@ generati da OpenAPI (`openapi-typescript`); autocomplete Socio come componente V
 
 ### Proposta di modifica a `INTEGRAZIONE.md` § 3 (repo `agesci-campania-web-frontend`)
 
-Da applicare a cura dell'utente (un agente di Plancia non modifica quel repo). Sostituire i punti 1–2
+**Superata**: il § 3 del contratto v1.2.0 ammette il passaggio al tag. Testo proposto allora, per
+memoria: sostituire i punti 1–2
 di `scripts/aggiorna.sh` con:
 
 > 1. Rifiuta di procedere se ci sono modifiche locali non committate (il server rispecchia git).

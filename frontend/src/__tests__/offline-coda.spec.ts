@@ -89,6 +89,19 @@ describe('trasportoOffline', () => {
     expect(await db.coda.count()).toBe(0)
   })
 
+  it('con la MFA da configurare la modifica resta in attesa, un altro 403 la rifiuta', async () => {
+    rete = 'off'
+    await coda.trasportoOffline.scrivi(scrittura(3, 'a'))
+    rete = 'on'
+    risposte = [{ status: 403, body: { detail: 'MFA', mfa_da_configurare: true } }]
+    await coda.sincronizzaCoda()
+    expect((await db.coda.toArray())[0]!.stato).toBe('attesa')
+
+    risposte = [{ status: 403, body: { detail: 'Non consentito' } }]
+    await coda.sincronizzaCoda()
+    expect((await db.coda.toArray())[0]!.stato).toBe('rifiutata')
+  })
+
   it('i rifiuti non transitori arrivano alla pagina (non vanno in coda)', async () => {
     risposte = [{ status: 409, body: { error: 'conflict' } }]
     await expect(coda.trasportoOffline.scrivi(scrittura(3, 'a'))).rejects.toBeInstanceOf(ErroreApi)

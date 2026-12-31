@@ -1,4 +1,5 @@
 """Dati pubblici del sito: leggibili anche prima del login e durante la manutenzione."""
+
 from __future__ import annotations
 
 from django.conf import settings
@@ -28,8 +29,11 @@ def sito(request):
         "footer": {
             "testo": dati.footer_renderizzato(imp),
             "links": [
-                {"tipo": link.tipo, "url": link.url,
-                 "etichetta": link.etichetta or link.get_tipo_display()}
+                {
+                    "tipo": link.tipo,
+                    "url": link.url,
+                    "etichetta": link.etichetta or link.get_tipo_display(),
+                }
                 for link in imp.footer_links.all()
             ],
             "manuale_url": dati.MANUALE_URL,
@@ -43,8 +47,12 @@ def sito(request):
     }
 
 
-@router.get("/pagine/{slug}", response={200: PaginaSchema, 404: ErroreSchema}, auth=None,
-            summary="Contenuto di una pagina statica (privacy, termini)")
+@router.get(
+    "/pagine/{slug}",
+    response={200: PaginaSchema, 404: ErroreSchema},
+    auth=None,
+    summary="Contenuto di una pagina statica (privacy, termini)",
+)
 def pagina(request, slug: str):
     from apps.siteconfig.sito import pagina_statica
 

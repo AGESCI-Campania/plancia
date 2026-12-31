@@ -1,4 +1,5 @@
 """Chiave del rate limit API: per sessione esistente, altrimenti per IP reale."""
+
 import pytest
 from django.contrib.sessions.backends.db import SessionStore
 from django.test import RequestFactory, override_settings
@@ -19,7 +20,8 @@ def test_sessione_esistente_conta_per_sessione():
 
 def test_cookie_inventato_conta_per_ip_reale():
     r = RequestFactory().get(
-        "/api/v1/me", REMOTE_ADDR="10.0.0.1",
+        "/api/v1/me",
+        REMOTE_ADDR="10.0.0.1",
         HTTP_X_FORWARDED_FOR="1.2.3.4, 203.0.113.7, 10.0.0.2",  # falso, client reale, Caddy
     )
     r.COOKIES["sessionid"] = "inventato"

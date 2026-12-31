@@ -4,6 +4,7 @@ Tutto riservato allo staff (Admin, Segreteria, Incaricati EG). La callback
 OAuth resta la vista Django `/drive/oauth/callback/` (registrata presso Google) e reindirizza
 alla SPA. Le chiamate a Google stanno in `apps.storage_drive.service` / `.oauth`.
 """
+
 from __future__ import annotations
 
 import logging
@@ -49,7 +50,8 @@ def _errore_google(exc: Exception) -> HttpError:
 
 
 @router.post(
-    "/oauth", response={200: OAuthUrlSchema, **_ERRORI, 422: ErroreSchema},
+    "/oauth",
+    response={200: OAuthUrlSchema, **_ERRORI, 422: ErroreSchema},
     summary="Avvia il collegamento OAuth a Google Drive",
 )
 def avvia_oauth(request, payload: OAuthAvvioInSchema | None = None):
@@ -70,8 +72,11 @@ def avvia_oauth(request, payload: OAuthAvvioInSchema | None = None):
     return OAuthUrlSchema(url=avvia_oauth_drive(request, edizione_id or ""))
 
 
-@router.get("/stato", response={200: StatoDriveSchema, 403: ErroreSchema},
-            summary="Stato del collegamento a Google Drive")
+@router.get(
+    "/stato",
+    response={200: StatoDriveSchema, 403: ErroreSchema},
+    summary="Stato del collegamento a Google Drive",
+)
 def stato(request):
     """Client OAuth configurato e account Drive collegati (nessun token esposto)."""
     from apps.storage_drive.models import DriveCredenziali
@@ -81,8 +86,9 @@ def stato(request):
     return StatoDriveSchema(
         oauth_configurato=oauth_configurato(),
         account=[
-            AccountDriveSchema(email=c.account_email, token_scaduto=c.scaduto,
-                               aggiornato_at=c.aggiornato_at)
+            AccountDriveSchema(
+                email=c.account_email, token_scaduto=c.scaduto, aggiornato_at=c.aggiornato_at
+            )
             for c in DriveCredenziali.objects.order_by("account_email")
         ],
     )
@@ -92,10 +98,15 @@ def stato(request):
 # Picker cartelle
 # ---------------------------------------------------------------------------
 
-@router.get("/cartelle", response={200: list[CartellaSchema], **_ERRORI_GOOGLE},
-            summary="Cerca cartelle Drive dell'account")
-def elenca_cartelle(request, account: str = Query(...), q: str = Query(""),
-                    parent_id: str | None = Query(None)):
+
+@router.get(
+    "/cartelle",
+    response={200: list[CartellaSchema], **_ERRORI_GOOGLE},
+    summary="Cerca cartelle Drive dell'account",
+)
+def elenca_cartelle(
+    request, account: str = Query(...), q: str = Query(""), parent_id: str | None = Query(None)
+):
     """Prime 20 cartelle dell'account il cui nome contiene `q`; con `parent_id` solo le
     sottocartelle di quella cartella."""
     from apps.storage_drive.service import elenca_cartelle as _elenca
@@ -109,8 +120,9 @@ def elenca_cartelle(request, account: str = Query(...), q: str = Query(""),
     return [CartellaSchema(id=c["id"], nome=c.get("name", "")) for c in cartelle]
 
 
-@router.post("/cartelle", response={201: CartellaSchema, **_ERRORI_GOOGLE},
-             summary="Crea una cartella Drive")
+@router.post(
+    "/cartelle", response={201: CartellaSchema, **_ERRORI_GOOGLE}, summary="Crea una cartella Drive"
+)
 def crea_cartella(request, payload: CartellaCreaInSchema):
     from django.core.exceptions import ValidationError
 
@@ -128,8 +140,11 @@ def crea_cartella(request, payload: CartellaCreaInSchema):
     return Status(201, CartellaSchema(id=folder_id, nome=nome))
 
 
-@router.get("/cartelle/{folder_id}", response={200: CartellaInfoSchema, **_ERRORI_GOOGLE},
-            summary="Nome e link di una cartella Drive")
+@router.get(
+    "/cartelle/{folder_id}",
+    response={200: CartellaInfoSchema, **_ERRORI_GOOGLE},
+    summary="Nome e link di una cartella Drive",
+)
 def info_cartella(request, folder_id: str, account: str = Query(...)):
     from apps.storage_drive.service import info_cartella as _info
 
@@ -146,14 +161,15 @@ def info_cartella(request, folder_id: str, account: str = Query(...)):
 # Cartelle dell'edizione
 # ---------------------------------------------------------------------------
 
+
 def _drive_edizione_schema(e) -> DriveEdizioneSchema:
     from apps.storage_drive.models import DriveCredenziali
 
     return DriveEdizioneSchema(
         edizione_id=e.pk,
         account=e.drive_oauth_account,
-        account_collegato=bool(e.drive_oauth_account) and DriveCredenziali.objects.filter(
-            account_email=e.drive_oauth_account).exists(),
+        account_collegato=bool(e.drive_oauth_account)
+        and DriveCredenziali.objects.filter(account_email=e.drive_oauth_account).exists(),
         drive_folder_allegati_id=e.drive_folder_allegati_id,
         drive_folder_output_id=e.drive_folder_output_id,
         cartella_diario_format=e.cartella_diario_format,
@@ -161,8 +177,11 @@ def _drive_edizione_schema(e) -> DriveEdizioneSchema:
     )
 
 
-@router.get("/edizioni/{edizione_id}", response={200: DriveEdizioneSchema, **_ERRORI},
-            summary="Configurazione Drive dell'edizione")
+@router.get(
+    "/edizioni/{edizione_id}",
+    response={200: DriveEdizioneSchema, **_ERRORI},
+    summary="Configurazione Drive dell'edizione",
+)
 def drive_edizione(request, edizione_id: int):
     from apps.editions.models import Edizione
 
@@ -171,8 +190,8 @@ def drive_edizione(request, edizione_id: int):
 
 
 @router.put(
-    "/edizioni/{edizione_id}", response={200: DriveEdizioneSchema, **_ERRORI,
-                                         422: ErroreValidazioneSchema},
+    "/edizioni/{edizione_id}",
+    response={200: DriveEdizioneSchema, **_ERRORI, 422: ErroreValidazioneSchema},
     summary="Salva cartelle Drive e formato nome (poi bloccati)",
 )
 def salva_drive_edizione(request, edizione_id: int, payload: DriveEdizioneInSchema):
@@ -184,7 +203,9 @@ def salva_drive_edizione(request, edizione_id: int, payload: DriveEdizioneInSche
     richiedi_staff(request.auth)
     edizione = get_object_or_404(Edizione, pk=edizione_id)
     configura_cartelle_edizione(
-        edizione, payload.drive_folder_allegati_id, payload.drive_folder_output_id,
+        edizione,
+        payload.drive_folder_allegati_id,
+        payload.drive_folder_output_id,
         payload.cartella_diario_format,
     )
     return _drive_edizione_schema(edizione)

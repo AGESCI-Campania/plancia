@@ -1,5 +1,6 @@
 # apps/evaluations/tests/test_flussi.py
 """Test dei due flussi di valutazione: diretto (Incaricato) e via Pattuglia GV."""
+
 from django.utils import timezone
 
 from apps.accounts.models import Ruolo, User
@@ -29,7 +30,9 @@ def _setup_diario_incaricato():
         scadenza_riferimento=ScadenzaRiferimento.PRIMA,
     )
     incaricato = User.objects.create_user(
-        username="incaricato", email="incaricato@test.it", password="pass",
+        username="incaricato",
+        email="incaricato@test.it",
+        password="pass",
         ruolo=Ruolo.INCARICATO_EG,
     )
     return diario, incaricato
@@ -78,5 +81,3 @@ class TestFlussoDirectoModello:
         assert val.esito == EsitoValutazione.NON_APPROVATA
         assert val.stato == StatoValutazione.CONFERMATA
         assert diario.stato == StatoDiario.NON_APPROVATO
-
-

@@ -6,6 +6,7 @@ e un provider transazionale configurato in Impostazioni.
 
 Webhook URL da configurare nel provider: /anymail/webhook/
 """
+
 import logging
 from importlib import import_module
 
@@ -21,6 +22,7 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 # Anymail signal handlers
 # ---------------------------------------------------------------------------
+
 
 def _invito_da_messaggio(message):
     """Restituisce il pk dell'Invito dal campo metadata del messaggio, se presente."""
@@ -81,22 +83,25 @@ def handle_tracking(sender, event, esp_response, **kwargs):
 
         invito.delivery_status = new_status
         description = (
-            getattr(event, "reject_reason", "") or
-            getattr(event, "description", "") or
-            getattr(event, "mta_response", "") or ""
+            getattr(event, "reject_reason", "")
+            or getattr(event, "description", "")
+            or getattr(event, "mta_response", "")
+            or ""
         )
         invito.delivery_error = str(description)[:500]
         invito.save(update_fields=["delivery_status", "delivery_error"])
     except Exception:
         logger.exception(
             "Errore aggiornamento delivery_status invito pk=%s message_id=%s",
-            invito_pk, getattr(event, "message_id", None),
+            invito_pk,
+            getattr(event, "message_id", None),
         )
 
 
 # ---------------------------------------------------------------------------
 # Webhook dispatcher view
 # ---------------------------------------------------------------------------
+
 
 @method_decorator(csrf_exempt, name="dispatch")
 class AnymailWebhookDispatchView(View):

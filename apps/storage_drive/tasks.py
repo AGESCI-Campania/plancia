@@ -1,5 +1,6 @@
 # apps/storage_drive/tasks.py
 """Task Celery per l'upload asincrono di file su Google Drive."""
+
 from celery import shared_task
 
 

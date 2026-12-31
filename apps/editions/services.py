@@ -4,6 +4,7 @@ Le regole (permessi staff, transizioni di stato, dilazioni, export) stanno qui e
 viste. Gli errori usano le eccezioni di `apps.evaluations.actions` (`PermessoNegato`,
 `StatoNonValido`) e `django.core.exceptions.ValidationError` per i dati non validi.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -110,11 +111,13 @@ def riepilogo_edizione(edizione: Edizione, user: User) -> dict[str, Any]:
         "filtri": {
             "zone": sorted({d.squadriglia.reparto.gruppo.zona.nome for d in diari}),
             "gruppi": sorted({d.squadriglia.reparto.gruppo.nome for d in diari}),
-            "specialita": sorted({
-                d.anagrafica.specialita
-                for d in diari
-                if hasattr(d, "anagrafica") and d.anagrafica.specialita
-            }),
+            "specialita": sorted(
+                {
+                    d.anagrafica.specialita
+                    for d in diari
+                    if hasattr(d, "anagrafica") and d.anagrafica.specialita
+                }
+            ),
         },
     }
 
@@ -126,7 +129,9 @@ def concedi_dilazione(diario: Diario, user: User, dati: dict[str, Any]) -> Dilaz
 
     richiedi_gestione(user)
     stati_prima_invio = (
-        StatoDiario.NON_INIZIATO, StatoDiario.IN_COMPILAZIONE, StatoDiario.RELAZIONE_FINALE,
+        StatoDiario.NON_INIZIATO,
+        StatoDiario.IN_COMPILAZIONE,
+        StatoDiario.RELAZIONE_FINALE,
     )
     if diario.stato not in stati_prima_invio:
         raise StatoNonValido("La dilazione si può concedere solo prima dell'invio del diario.")
@@ -177,8 +182,12 @@ def esporta_diari(edizione: Edizione, user: User, formato: str) -> EsitoExportDi
 
     contenuto, content_type, _ = genera_export_diari(qs, user, formato)
     return EsitoExportDiari(
-        asincrono=False, n_diari=n_diari, formato=formato, contenuto=contenuto,
-        content_type=content_type, filename=f"Export_diari_{edizione.anno}.{formato}",
+        asincrono=False,
+        n_diari=n_diari,
+        formato=formato,
+        contenuto=contenuto,
+        content_type=content_type,
+        filename=f"Export_diari_{edizione.anno}.{formato}",
     )
 
 

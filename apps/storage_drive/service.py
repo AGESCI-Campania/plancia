@@ -4,6 +4,7 @@
 Dipendenze opzionali: google-auth, google-api-python-client.
 Se non installate il servizio lancia ImportError con messaggio esplicativo.
 """
+
 from __future__ import annotations
 
 import contextlib
@@ -40,6 +41,7 @@ def _build_drive_service(credenziali: DriveCredenziali):
         expiry = creds.expiry
         if expiry is not None:
             from django.utils import timezone as tz
+
             if tz.is_naive(expiry):
                 expiry = tz.make_aware(expiry)
         credenziali.expires_at = expiry
@@ -50,11 +52,13 @@ def _build_drive_service(credenziali: DriveCredenziali):
 
 def _client_id() -> str:
     from django.conf import settings
+
     return getattr(settings, "GOOGLE_OAUTH_CLIENT_ID", "")
 
 
 def _client_secret() -> str:
     from django.conf import settings
+
     return getattr(settings, "GOOGLE_OAUTH_CLIENT_SECRET", "")
 
 
@@ -225,9 +229,7 @@ def carica_pdf_diario(diario) -> None:
     vecchio = DriveFile.objects.filter(diario=diario, tipo=TipoFile.PDF).first()
     if vecchio and vecchio.drive_file_id:
         with contextlib.suppress(Exception):  # già rimosso manualmente o permesso mancante
-            _build_drive_service(credenziali).files().delete(
-                fileId=vecchio.drive_file_id
-            ).execute()
+            _build_drive_service(credenziali).files().delete(fileId=vecchio.drive_file_id).execute()
 
     nome = f"Diario_{diario.squadriglia}_{edizione.anno}.pdf"
     meta = carica_file(credenziali, nome, pdf_bytes, "application/pdf", folder_id)
@@ -263,9 +265,7 @@ def carica_excel_edizione(edizione) -> None:
     vecchio = DriveFile.objects.filter(edizione=edizione, tipo=TipoFile.EXCEL).first()
     if vecchio and vecchio.drive_file_id:
         with contextlib.suppress(Exception):  # già rimosso manualmente o permesso mancante
-            _build_drive_service(credenziali).files().delete(
-                fileId=vecchio.drive_file_id
-            ).execute()
+            _build_drive_service(credenziali).files().delete(fileId=vecchio.drive_file_id).execute()
 
     nome = f"Esiti_GV_{edizione.anno}.xlsx"
     mime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"

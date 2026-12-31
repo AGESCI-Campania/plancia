@@ -3,6 +3,7 @@
 Riservato a Admin, Segreteria e Incaricati EG.
 Logica in `apps.imports.services`.
 """
+
 from __future__ import annotations
 
 from django.core.exceptions import ValidationError
@@ -43,8 +44,11 @@ def _log(log_id: int) -> LogImportazione:
     )
 
 
-@router.get("/tracciati", response={200: list[TracciatoSchema], **_ERRORI},
-            summary="Tracciati di import disponibili")
+@router.get(
+    "/tracciati",
+    response={200: list[TracciatoSchema], **_ERRORI},
+    summary="Tracciati di import disponibili",
+)
 def tracciati(request):
     _richiedi_staff(request)
     return [
@@ -53,8 +57,11 @@ def tracciati(request):
     ]
 
 
-@router.post("/lancia/{tracciato}", response={202: LancioImportSchema, **_ERRORI},
-             summary="Carica un file e avvia l'import del tracciato")
+@router.post(
+    "/lancia/{tracciato}",
+    response={202: LancioImportSchema, **_ERRORI},
+    summary="Carica un file e avvia l'import del tracciato",
+)
 def lancia(
     request,
     tracciato: str,
@@ -66,13 +73,19 @@ def lancia(
     producono un log nello storico, `risposte_eg` invia l'esito per email agli Admin."""
     _richiedi_staff(request)
     esito = services.lancia_import(tracciato, file, edizione_pk)
-    return Status(202, LancioImportSchema(
-        tracciato=esito.tracciato, task_id=esito.task_id, messaggio=esito.messaggio
-    ))
+    return Status(
+        202,
+        LancioImportSchema(
+            tracciato=esito.tracciato, task_id=esito.task_id, messaggio=esito.messaggio
+        ),
+    )
 
 
-@router.get("/log", response={200: list[LogImportazioneSchema], **_ERRORI},
-            summary="Storico delle importazioni")
+@router.get(
+    "/log",
+    response={200: list[LogImportazioneSchema], **_ERRORI},
+    summary="Storico delle importazioni",
+)
 @paginate(LimitOffsetPagination)
 def lista_log(request, tipo: str | None = None):
     _richiedi_staff(request)
@@ -82,15 +95,21 @@ def lista_log(request, tipo: str | None = None):
     return qs
 
 
-@router.get("/log/{log_id}", response={200: LogImportazioneDettaglioSchema, **_ERRORI},
-            summary="Dettaglio di un import: righe da riconciliare e scartate")
+@router.get(
+    "/log/{log_id}",
+    response={200: LogImportazioneDettaglioSchema, **_ERRORI},
+    summary="Dettaglio di un import: righe da riconciliare e scartate",
+)
 def dettaglio_log(request, log_id: int):
     _richiedi_staff(request)
     return _log(log_id)
 
 
-@router.get("/log/{log_id}/scarti.csv", response={200: None, **_ERRORI},
-            summary="Scarica le righe scartate (CSV UTF-8 con BOM)")
+@router.get(
+    "/log/{log_id}/scarti.csv",
+    response={200: None, **_ERRORI},
+    summary="Scarica le righe scartate (CSV UTF-8 con BOM)",
+)
 def scarti_csv(request, log_id: int):
     _richiedi_staff(request)
     log = get_object_or_404(LogImportazione, pk=log_id)
@@ -99,8 +118,11 @@ def scarti_csv(request, log_id: int):
     return response
 
 
-@router.post("/righe/{riga_id}/riconcilia", response={200: RiconciliaOut, **_ERRORI},
-             summary="Associa a mano una riga da riconciliare a un Socio capo")
+@router.post(
+    "/righe/{riga_id}/riconcilia",
+    response={200: RiconciliaOut, **_ERRORI},
+    summary="Associa a mano una riga da riconciliare a un Socio capo",
+)
 def riconcilia(request, riga_id: int, dati: RiconciliaIn):
     _richiedi_staff(request)
     from apps.org.models import Socio
@@ -113,17 +135,23 @@ def riconcilia(request, riga_id: int, dati: RiconciliaIn):
     riga.refresh_from_db()
     return {
         "messaggio": f"Riga {riga.numero} riconciliata con {socio}.",
-        "riga": riga, "log": _log(riga.log_id),
+        "riga": riga,
+        "log": _log(riga.log_id),
     }
 
 
-@router.post("/log/{log_id}/riprova", response={200: RiprovaOut, **_ERRORI},
-             summary="Riprova ad abbinare i Capi Reparto delle anomalie (import squadriglie)")
+@router.post(
+    "/log/{log_id}/riprova",
+    response={200: RiprovaOut, **_ERRORI},
+    summary="Riprova ad abbinare i Capi Reparto delle anomalie (import squadriglie)",
+)
 def riprova(request, log_id: int):
     _richiedi_staff(request)
     log = _log(log_id)
     risolte, aperte = services.riprova_anomalie(log)
     return {
         "messaggio": services.messaggio_riprova(risolte, aperte),
-        "risolte": risolte, "ancora_aperte": aperte, "log": _log(log_id),
+        "risolte": risolte,
+        "ancora_aperte": aperte,
+        "log": _log(log_id),
     }

@@ -1,4 +1,5 @@
 """Scrive lo schema OpenAPI di /api/v1 in un file (da lì `npm run api:tipi` genera i tipi TS)."""
+
 import json
 
 from django.core.management.base import BaseCommand

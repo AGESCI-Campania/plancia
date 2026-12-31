@@ -1,5 +1,6 @@
 """API impostazioni: sezioni, footer, pagine statiche, template email, test email, Gmail OAuth,
 log export, cache PDF, progresso task, axes, manutenzione."""
+
 from unittest import mock
 
 import pytest
@@ -42,6 +43,7 @@ def imp(db):
 
 # --- Lettura e sezioni ---------------------------------------------------------
 
+
 @pytest.mark.parametrize("ruolo", STAFF)
 def test_leggi_impostazioni_staff(client_di, imp, ruolo):
     r = client_di(ruolo).get(BASE)
@@ -76,13 +78,22 @@ def test_patch_identita(client_di, imp):
 
 
 def test_patch_sezione_vietata(client_di, imp):
-    assert client_di("crp").patch(f"{BASE}/identita", **json_body({"titolo": "X"})).status_code == 403
+    assert (
+        client_di("crp").patch(f"{BASE}/identita", **json_body({"titolo": "X"})).status_code == 403
+    )
 
 
 def test_patch_email_segreti_invariati(client_di, imp):
-    r = client_di("admin").patch(f"{BASE}/email", **json_body({
-        "from_email": "noreply@example.it", "smtp_password": "", "email_provider_api_key": None,
-    }))
+    r = client_di("admin").patch(
+        f"{BASE}/email",
+        **json_body(
+            {
+                "from_email": "noreply@example.it",
+                "smtp_password": "",
+                "email_provider_api_key": None,
+            }
+        ),
+    )
     assert r.status_code == 200
     imp.refresh_from_db()
     assert imp.from_email == "noreply@example.it"
@@ -95,9 +106,16 @@ def test_patch_email_segreti_invariati(client_di, imp):
 
 def test_patch_email_validazione_form(client_di, imp):
     """Stessi controlli del form web: invio reale via SMTP senza host → errore sul campo."""
-    r = client_di("admin").patch(f"{BASE}/email", **json_body({
-        "email_mode": "reale", "email_provider": "smtp", "smtp_host": "",
-    }))
+    r = client_di("admin").patch(
+        f"{BASE}/email",
+        **json_body(
+            {
+                "email_mode": "reale",
+                "email_provider": "smtp",
+                "smtp_host": "",
+            }
+        ),
+    )
     assert r.status_code == 422
     assert "smtp_host" in r.json()["errori"]
 
@@ -113,14 +131,18 @@ def test_patch_email_gmail_oauth_non_tocca_smtp(client_di, imp):
 
 def test_patch_sicurezza_e_allegati(client_di, imp):
     c = client_di("incaricato_eg")
-    r = c.patch(f"{BASE}/sicurezza", **json_body({"mfa_obbligatoria_ruoli_estesi": False}))
+    # La MFA non si disattiva più: il vecchio campo (SPA in cache) è ignorato
+    r = c.patch(
+        f"{BASE}/sicurezza",
+        **json_body({"mfa_obbligatoria_ruoli_estesi": False, "axes_cooloff_minutes": 45}),
+    )
     assert r.status_code == 200
-    assert r.json()["sicurezza"]["mfa_obbligatoria_ruoli_estesi"] is False
+    assert "mfa_obbligatoria_ruoli_estesi" not in r.json()["sicurezza"]
     assert r.json()["sicurezza"]["axes_failure_limit"] == 5
     assert c.patch(f"{BASE}/allegati", **json_body({"allegati_max_px": 800})).status_code == 200
     imp.refresh_from_db()
     assert imp.allegati_max_px == 800
-    assert imp.mfa_obbligatoria_ruoli_estesi is False
+    assert imp.axes_cooloff_minutes == 45
 
 
 def test_manutenzione(client_di, imp):
@@ -137,15 +159,19 @@ def test_manutenzione(client_di, imp):
 def test_patch_diagnostica(client_di, imp):
     r = client_di("admin").patch(f"{BASE}/diagnostica", **json_body({"debug_diagnostico": True}))
     assert r.json()["diagnostica"] == {
-        "manutenzione": False, "manutenzione_messaggio": "", "debug_toolbar": False,
+        "manutenzione": False,
+        "manutenzione_messaggio": "",
+        "debug_toolbar": False,
         "debug_diagnostico": True,
     }
 
 
 def test_messaggio_manutenzione(client_di, imp):
     c = client_di("admin")
-    r = c.patch(f"{BASE}/diagnostica",
-                **json_body({"manutenzione": True, "manutenzione_messaggio": "  Torniamo alle 18  "}))
+    r = c.patch(
+        f"{BASE}/diagnostica",
+        **json_body({"manutenzione": True, "manutenzione_messaggio": "  Torniamo alle 18  "}),
+    )
     assert r.status_code == 200
     assert r.json()["diagnostica"]["manutenzione_messaggio"] == "Torniamo alle 18"
     imp.refresh_from_db()
@@ -168,13 +194,13 @@ def test_patch_footer_testo(client_di, imp):
 
 # --- Footer link ---------------------------------------------------------------
 
+
 def test_footer_link_crud_e_ordine(client_di, imp):
     c = client_di("segreteria")
     r1 = c.post(f"{BASE}/footer/link", **json_body({"url": "https://a.it", "etichetta": "A"}))
     assert r1.status_code == 201
     assert r1.json()["tipo"] == "sito_web"  # dedotto come nel form web
-    r2 = c.post(f"{BASE}/footer/link",
-                **json_body({"tipo": "email", "url": "mailto:x@y.it"}))
+    r2 = c.post(f"{BASE}/footer/link", **json_body({"tipo": "email", "url": "mailto:x@y.it"}))
     a, b = r1.json()["id"], r2.json()["id"]
     assert [x["id"] for x in c.get(f"{BASE}/footer/link").json()] == [a, b]
 
@@ -196,17 +222,24 @@ def test_footer_link_validazione_e_massimo(client_di, imp):
     r = c.post(f"{BASE}/footer/link", **json_body({"tipo": "facebook", "url": ""}))
     assert r.status_code == 422 and "url" in r.json()["errori"]
     for i in range(4):
-        assert c.post(f"{BASE}/footer/link",
-                      **json_body({"url": f"https://{i}.it"})).status_code == 201
+        assert (
+            c.post(f"{BASE}/footer/link", **json_body({"url": f"https://{i}.it"})).status_code
+            == 201
+        )
     assert c.post(f"{BASE}/footer/link", **json_body({"url": "https://5.it"})).status_code == 422
 
 
 def test_footer_link_vietato(client_di, imp):
-    assert client_di("csq").post(f"{BASE}/footer/link",
-                                 **json_body({"url": "https://a.it"})).status_code == 403
+    assert (
+        client_di("csq")
+        .post(f"{BASE}/footer/link", **json_body({"url": "https://a.it"}))
+        .status_code
+        == 403
+    )
 
 
 # --- Pagine statiche -------------------------------------------------------------
+
 
 def test_pagina_pubblica_anonimo(client_di):
     r = client_di("anonimo").get(f"{BASE}/pagine/privacy")
@@ -229,13 +262,18 @@ def test_pagina_modifica_e_importa(client_di):
 
 
 def test_pagina_modifica_vietata(client_di):
-    assert client_di("crp").put(f"{BASE}/pagine/termini",
-                                **json_body({"titolo": "X"})).status_code == 403
-    assert client_di("anonimo").put(f"{BASE}/pagine/termini",
-                                    **json_body({"titolo": "X"})).status_code == 401
+    assert (
+        client_di("crp").put(f"{BASE}/pagine/termini", **json_body({"titolo": "X"})).status_code
+        == 403
+    )
+    assert (
+        client_di("anonimo").put(f"{BASE}/pagine/termini", **json_body({"titolo": "X"})).status_code
+        == 401
+    )
 
 
 # --- Template email ----------------------------------------------------------------
+
 
 def test_template_lista_dettaglio_salva(client_di):
     c = client_di("segreteria")
@@ -247,12 +285,18 @@ def test_template_lista_dettaglio_salva(client_di):
     assert r.status_code == 200 and "link_attivazione" in r.json()["tag_disponibili"]
     assert c.get(f"{BASE}/mail/chiave_falsa").status_code == 404
 
-    r = c.put(f"{BASE}/mail/invito_csq",
-              **json_body({"oggetto": "Ciao", "corpo_html": "<p>{{ nome }}</p>"}))
+    r = c.put(
+        f"{BASE}/mail/invito_csq",
+        **json_body({"oggetto": "Ciao", "corpo_html": "<p>{{ nome }}</p>"}),
+    )
     assert r.status_code == 200 and r.json()["esiste"] is True
     assert MailTemplate.objects.get(chiave="invito_csq").oggetto == "Ciao"
-    assert c.put(f"{BASE}/mail/invito_csq",
-                 **json_body({"oggetto": "", "corpo_html": "x"})).status_code == 422
+    assert (
+        c.put(
+            f"{BASE}/mail/invito_csq", **json_body({"oggetto": "", "corpo_html": "x"})
+        ).status_code
+        == 422
+    )
 
 
 def test_template_importa_copia_elimina(client_di):
@@ -262,10 +306,18 @@ def test_template_importa_copia_elimina(client_di):
     r = c.post(f"{BASE}/mail/invito_crp/copia", **json_body({"target_chiave": "invito_pgv"}))
     assert r.status_code == 201
     assert MailTemplate.objects.filter(chiave="invito_pgv").exists()
-    assert c.post(f"{BASE}/mail/invito_crp/copia",
-                  **json_body({"target_chiave": "invito_pgv"})).status_code == 422
-    assert c.post(f"{BASE}/mail/nessuno/copia",
-                  **json_body({"target_chiave": "invito_csq"})).status_code == 404
+    assert (
+        c.post(
+            f"{BASE}/mail/invito_crp/copia", **json_body({"target_chiave": "invito_pgv"})
+        ).status_code
+        == 422
+    )
+    assert (
+        c.post(
+            f"{BASE}/mail/nessuno/copia", **json_body({"target_chiave": "invito_csq"})
+        ).status_code
+        == 404
+    )
     # eliminazione solo Admin
     assert c.delete(f"{BASE}/mail/invito_pgv").status_code == 403
     assert client_di("admin").delete(f"{BASE}/mail/invito_pgv").status_code == 204
@@ -287,13 +339,19 @@ def test_upload_immagine_mail(client_di, settings, tmp_path):
     testo = SimpleUploadedFile("x.txt", b"ciao", content_type="text/plain")
     r = c.post(f"{BASE}/immagini-mail", {"file": testo})
     assert r.status_code == 422 and "file" in r.json()["errori"]
-    assert client_di("crp").post(
-        f"{BASE}/immagini-mail",
-        {"file": SimpleUploadedFile("f.png", b"x", content_type="image/png")},
-    ).status_code == 403
+    assert (
+        client_di("crp")
+        .post(
+            f"{BASE}/immagini-mail",
+            {"file": SimpleUploadedFile("f.png", b"x", content_type="image/png")},
+        )
+        .status_code
+        == 403
+    )
 
 
 # --- Email di test e Gmail OAuth --------------------------------------------------------
+
 
 def test_email_test(client_di, utenti):
     with mock.patch("apps.siteconfig.services.invia_email_test", return_value="SMTP") as m:
@@ -356,11 +414,15 @@ def test_gmail_disconnetti(client_di, imp):
 
 # --- Log export, cache PDF, task -------------------------------------------------------
 
+
 def test_log_export(client_di):
     from apps.exports.models import LogTaskExport
 
-    LogTaskExport.objects.create(tipo=LogTaskExport.Tipo.choices[0][0],
-                                 stato=LogTaskExport.Stato.choices[0][0], messaggio="ok")
+    LogTaskExport.objects.create(
+        tipo=LogTaskExport.Tipo.choices[0][0],
+        stato=LogTaskExport.Stato.choices[0][0],
+        messaggio="ok",
+    )
     r = client_di("segreteria").get(f"{BASE}/log-export")
     assert r.status_code == 200 and r.json()["count"] == 1
     assert client_di("crp").get(f"{BASE}/log-export").status_code == 403
@@ -370,8 +432,9 @@ def test_log_export(client_di):
 def pdf(diario):
     from apps.storage_drive.models import DriveFile, TipoFile
 
-    return DriveFile.objects.create(drive_file_id="drv-1", nome="tigri.pdf", tipo=TipoFile.PDF,
-                                    diario=diario)
+    return DriveFile.objects.create(
+        drive_file_id="drv-1", nome="tigri.pdf", tipo=TipoFile.PDF, diario=diario
+    )
 
 
 def test_cache_pdf_lista_e_invalida(client_di, edizione, pdf):
@@ -385,8 +448,9 @@ def test_cache_pdf_lista_e_invalida(client_di, edizione, pdf):
 
 
 def test_cache_pdf_invalida_edizione(client_di, edizione, pdf):
-    r = client_di("segreteria").post(f"{BASE}/cache-pdf/invalida",
-                                     **json_body({"edizione_id": edizione.pk}))
+    r = client_di("segreteria").post(
+        f"{BASE}/cache-pdf/invalida", **json_body({"edizione_id": edizione.pk})
+    )
     assert r.status_code == 200 and r.json()["eliminati"] == 1
 
 
@@ -406,18 +470,27 @@ def test_generazione_massiva_lock(client_di, edizione):
     cache.set(f"pdf_massivo_task_id:{edizione.pk}", "task-123")
     (ed,) = [e for e in c.get(f"{BASE}/cache-pdf").json() if e["id"] == edizione.pk]
     assert ed["generazione_in_corso"] is True and ed["task_id"] == "task-123"
-    assert c.post(f"{BASE}/cache-pdf/interrompi",
-                  **json_body({"edizione_id": edizione.pk})).status_code == 202
+    assert (
+        c.post(
+            f"{BASE}/cache-pdf/interrompi", **json_body({"edizione_id": edizione.pk})
+        ).status_code
+        == 202
+    )
     assert cache.get(cancel_key_massivo(edizione.pk))
-    assert c.post(f"{BASE}/cache-pdf/genera",
-                  **json_body({"edizione_id": 999999})).status_code == 404
+    assert (
+        c.post(f"{BASE}/cache-pdf/genera", **json_body({"edizione_id": 999999})).status_code == 404
+    )
 
 
 def test_cache_pdf_vietata(client_di, edizione):
     for ruolo in NON_STAFF:
         assert client_di(ruolo).get(f"{BASE}/cache-pdf").status_code == 403
-        assert client_di(ruolo).post(f"{BASE}/cache-pdf/genera",
-                                     **json_body({"edizione_id": edizione.pk})).status_code == 403
+        assert (
+            client_di(ruolo)
+            .post(f"{BASE}/cache-pdf/genera", **json_body({"edizione_id": edizione.pk}))
+            .status_code
+            == 403
+        )
 
 
 def test_progresso_task(client_di):
@@ -433,13 +506,20 @@ def test_progresso_task(client_di):
 
 # --- Axes --------------------------------------------------------------------------
 
+
 @pytest.fixture
 def tentativo(db):
     from axes.models import AccessAttempt
 
     return AccessAttempt.objects.create(
-        ip_address="10.0.0.1", username="x", failures_since_start=5,
-        user_agent="t", http_accept="*/*", path_info="/", get_data="", post_data="",
+        ip_address="10.0.0.1",
+        username="x",
+        failures_since_start=5,
+        user_agent="t",
+        http_accept="*/*",
+        path_info="/",
+        get_data="",
+        post_data="",
     )
 
 

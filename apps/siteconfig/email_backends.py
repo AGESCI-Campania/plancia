@@ -11,6 +11,7 @@ email_mode sovrascrive il routing:
   SIMULATO_PIU_INVIO → scrive su file E invia via backend configurato
   REALE             → usa il routing per tipo
 """
+
 from __future__ import annotations
 
 import base64
@@ -88,6 +89,7 @@ def build_anymail_settings(imp) -> dict:
 # ---------------------------------------------------------------------------
 # Gmail OAuth2 SMTP
 # ---------------------------------------------------------------------------
+
 
 def _get_gmail_access_token(creds) -> str:
     """Recupera o rinnova il token di accesso Gmail via OAuth2."""
@@ -194,6 +196,7 @@ class GmailOAuth2Backend(SmtpBackend):
 # Backend factory helpers
 # ---------------------------------------------------------------------------
 
+
 def _smtp_backend(imp, fail_silently: bool = False) -> BaseEmailBackend:
     """Restituisce il backend SMTP configurato (password o Gmail OAuth)."""
     if imp.smtp_use_gmail_oauth:
@@ -276,7 +279,10 @@ class _TeeBackend(BaseEmailBackend):
 # Routing pubblico
 # ---------------------------------------------------------------------------
 
-def get_connection_per_tipo(tipo: str = "standard", fail_silently: bool = False) -> BaseEmailBackend:
+
+def get_connection_per_tipo(
+    tipo: str = "standard", fail_silently: bool = False
+) -> BaseEmailBackend:
     """Restituisce una connessione mail per il tipo di invio.
 
     tipo: 'standard' | 'massivo'
@@ -303,10 +309,7 @@ def get_connection_per_tipo(tipo: str = "standard", fail_silently: bool = False)
         )
 
     # REALE o SIMULATO_PIU_INVIO
-    backend_key = (
-        imp.email_backend_massivo if tipo == "massivo"
-        else imp.email_backend_standard
-    )
+    backend_key = imp.email_backend_massivo if tipo == "massivo" else imp.email_backend_standard
     real = (
         _transazionale_backend(imp, fail_silently)
         if backend_key == BackendPosta.TRANSAZIONALE
@@ -328,6 +331,7 @@ def get_connection_per_tipo(tipo: str = "standard", fail_silently: bool = False)
 # Backend dei MAILERS — "default" (allauth, mail_admins, …), "standard", "massivo"
 # ---------------------------------------------------------------------------
 
+
 class PlanciaEmailBackend(BaseEmailBackend):
     """Legge email_mode e instrada a SMTP o provider transazionale secondo `tipo`.
 
@@ -335,8 +339,14 @@ class PlanciaEmailBackend(BaseEmailBackend):
     `msg.send(using="standard")`.
     """
 
-    def __init__(self, tipo: str = "standard", fail_silently: bool = False, *,
-                 alias: str | None = DEFAULT_MAILER_ALIAS, **kwargs):
+    def __init__(
+        self,
+        tipo: str = "standard",
+        fail_silently: bool = False,
+        *,
+        alias: str | None = DEFAULT_MAILER_ALIAS,
+        **kwargs,
+    ):
         self.tipo = tipo
         self.fail_silently = fail_silently
         super().__init__(alias=alias, **kwargs)

@@ -1,4 +1,5 @@
 """Test dell'integrazione SSO con Sestante (docs/guide/sso_sestante.md)."""
+
 import pytest
 from allauth.account.models import EmailAddress
 from allauth.core.exceptions import ImmediateHttpResponse
@@ -54,6 +55,7 @@ def _ruoli_sso_attivi(user) -> set[str]:
 # ---------------------------------------------------------------------------
 # Metodo di autenticazione della sessione
 # ---------------------------------------------------------------------------
+
 
 class TestSessioneDaSestante:
     def test_sessione_sso(self):
@@ -140,6 +142,7 @@ class TestCallbackSestante:
 # Sincronizzazione dei ruoli globali
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.django_db
 class TestSyncRuoliGlobali:
     def test_assegna_ruolo_globale(self):
@@ -182,7 +185,9 @@ class TestSyncRuoliGlobali:
         _sync_ruoli_globali(u, [])
         u.refresh_from_db()
         assert u.ruolo == Ruolo.ADMIN
-        assert Nomina.objects.filter(utente=u, ruolo=Ruolo.ADMIN, da_sso=False, attiva=True).exists()
+        assert Nomina.objects.filter(
+            utente=u, ruolo=Ruolo.ADMIN, da_sso=False, attiva=True
+        ).exists()
 
     def test_superutente_senza_gruppi_resta_admin(self):
         u = User.objects.create_superuser(username="su@test.it", email="su@test.it", password="x")
@@ -203,6 +208,7 @@ class TestSyncRuoliGlobali:
 # ---------------------------------------------------------------------------
 # Adapter: collegamento per email, rifiuti, provisioning
 # ---------------------------------------------------------------------------
+
 
 @pytest.mark.django_db
 class TestAdapterSestante:
@@ -279,11 +285,17 @@ class TestAdapterSestante:
 # Nome dai claim di Sestante
 # ---------------------------------------------------------------------------
 
+
 class TestNomeDaSestante:
     def test_nome_intero_senza_cognome_inventato(self):
         """authentik: given_name = nome intero, niente family_name."""
         sl = _sociallogin("andrea@test.it", [])
-        dati = {"email": "andrea@test.it", "name": "Andrea Bruno", "first_name": "Andrea Bruno", "last_name": None}
+        dati = {
+            "email": "andrea@test.it",
+            "name": "Andrea Bruno",
+            "first_name": "Andrea Bruno",
+            "last_name": None,
+        }
         user = PlanciaSocialAccountAdapter().populate_user(_richiesta(), sl, dati)
         assert (user.first_name, user.last_name) == ("Andrea Bruno", "")
         assert user.nome_completo == "Andrea Bruno"
@@ -300,6 +312,7 @@ class TestNomeDaSestante:
 # Configurazione effettiva del provider (config/settings/base.py)
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.django_db
 def test_provider_sestante_chiede_lo_scope_avatar(settings):
     """Gli scope che allauth chiede davvero: con il vecchio formato SERVERS `SCOPE` si perdeva."""
@@ -307,7 +320,9 @@ def test_provider_sestante_chiede_lo_scope_avatar(settings):
 
     from config.settings.base import SESTANTE_APP
 
-    settings.SOCIALACCOUNT_PROVIDERS = {"openid_connect": {"APPS": [{**SESTANTE_APP, "client_id": "id-test"}]}}
+    settings.SOCIALACCOUNT_PROVIDERS = {
+        "openid_connect": {"APPS": [{**SESTANTE_APP, "client_id": "id-test"}]}
+    }
     provider = get_adapter().get_provider(_richiesta(), "sestante")
     assert provider.get_scope() == ["openid", "profile", "email", "avatar"]
     assert provider.server_url == (

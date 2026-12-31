@@ -8,6 +8,7 @@ Eccezioni: `PermissionDenied` (permesso negato), `ValidationError` (dati non val
 per campo), `ValueError`/`PermissionError` da `roles.nomina` (lasciate passare: le viste le
 l'API le traduce in 422/403).
 """
+
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
@@ -181,7 +182,7 @@ def crea_utente_da_socio(attore: User, socio_pk: Any, ruolo: str) -> tuple[User,
         raise PermissionDenied(f"Non sei autorizzato ad assegnare il ruolo {Ruolo(ruolo).label}.")
     try:
         socio = Socio.objects.get(pk=socio_pk, categoria=Categoria.CAPO)
-    except (Socio.DoesNotExist, ValueError, TypeError):
+    except Socio.DoesNotExist, ValueError, TypeError:
         raise ValidationError({"socio_id": "Socio (capo) non trovato."}) from None
 
     from apps.notifications.service import crea_o_ottieni_utente_per_socio
@@ -232,7 +233,8 @@ def invia_link_password(utente: User, request: HttpRequest | None = None) -> boo
 
     try:
         EmailAddress.objects.update_or_create(
-            user=utente, email__iexact=utente.email,
+            user=utente,
+            email__iexact=utente.email,
             defaults={"email": utente.email, "verified": True, "primary": True},
         )
         with context.request_context(request):

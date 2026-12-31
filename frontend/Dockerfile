@@ -14,5 +14,5 @@ RUN npx vite build
 
 FROM nginx:1.30.6-alpine
 COPY deploy/nginx/default.conf.template /etc/nginx/templates/default.conf.template
-COPY deploy/nginx/proxy-django.inc /etc/nginx/conf.d/proxy-django.inc
+COPY deploy/nginx/proxy-django.inc deploy/nginx/sicurezza-spa.inc /etc/nginx/conf.d/
 COPY --from=build /src/frontend/dist /usr/share/nginx/html

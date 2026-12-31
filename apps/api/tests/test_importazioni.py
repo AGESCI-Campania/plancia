@@ -1,4 +1,5 @@
 """API importazioni: lancio, storico, dettaglio, scarti, riconciliazione, riprova."""
+
 from __future__ import annotations
 
 from types import SimpleNamespace
@@ -22,6 +23,7 @@ def _cache_pulita():
     yield
     cache.clear()
 
+
 STAFF = ("admin", "segreteria", "incaricato_eg")
 NON_STAFF = ("pgv", "crp", "csq")
 
@@ -36,6 +38,7 @@ def task_finti(monkeypatch, settings, tmp_path):
         def delay(*args, **kwargs):
             chiamate.append((nome, args, kwargs))
             return SimpleNamespace(id=f"task-{nome}")
+
         return delay
 
     from apps.imports import tasks
@@ -48,16 +51,26 @@ def task_finti(monkeypatch, settings, tmp_path):
 @pytest.fixture
 def log_squadriglie(db, edizione):
     log = LogImportazione.objects.create(
-        tipo=TipoImport.SQUADRIGLIE, file_nome="sq.csv", edizione=edizione,
-        totale=3, ok=1, scartati=1, da_riconciliare=1,
+        tipo=TipoImport.SQUADRIGLIE,
+        file_nome="sq.csv",
+        edizione=edizione,
+        totale=3,
+        ok=1,
+        scartati=1,
+        da_riconciliare=1,
     )
     RigaImportazione.objects.create(log=log, numero=1, stato_match=StatoMatch.OK)
     RigaImportazione.objects.create(
-        log=log, numero=2, stato_match=StatoMatch.SCARTATA, note="Codice mancante",
+        log=log,
+        numero=2,
+        stato_match=StatoMatch.SCARTATA,
+        note="Codice mancante",
         dati_grezzi={"Codice": "", "Squadriglia": "Lupi"},
     )
     RigaImportazione.objects.create(
-        log=log, numero=3, stato_match=StatoMatch.DA_RICONCILIARE,
+        log=log,
+        numero=3,
+        stato_match=StatoMatch.DA_RICONCILIARE,
         dati_grezzi={"Codice": "", "EmailReferente": "crp@test.it", "NomeReferente": "TEST, CRP"},
     )
     return log
@@ -84,8 +97,10 @@ def test_lancio_squadriglie_richiede_edizione(client_di, task_finti, edizione):
     r = c.post("/api/v1/importazioni/lancia/squadriglie", {"file": _file()})
     assert r.status_code == 422
     assert "edizione_pk" in r.json()["errori"]
-    r = c.post("/api/v1/importazioni/lancia/squadriglie",
-               {"file": _file(), "edizione_pk": str(edizione.pk)})
+    r = c.post(
+        "/api/v1/importazioni/lancia/squadriglie",
+        {"file": _file(), "edizione_pk": str(edizione.pk)},
+    )
     assert r.status_code == 202
     assert task_finti[-1][2]["edizione_pk"] == edizione.pk
 
@@ -110,9 +125,10 @@ def test_lancio_errori(client_di, task_finti):
 
 @pytest.mark.parametrize("ruolo", NON_STAFF)
 def test_lancio_vietato(client_di, task_finti, ruolo):
-    assert client_di(ruolo).post(
-        "/api/v1/importazioni/lancia/coca", {"file": _file()}
-    ).status_code == 403
+    assert (
+        client_di(ruolo).post("/api/v1/importazioni/lancia/coca", {"file": _file()}).status_code
+        == 403
+    )
     assert task_finti == []
 
 
@@ -151,9 +167,9 @@ def test_lista_e_dettaglio(client_di, log_squadriglie):
 def test_lista_vietata(client_di, log_squadriglie, ruolo):
     atteso = 401 if ruolo == "anonimo" else 403
     assert client_di(ruolo).get("/api/v1/importazioni/log").status_code == atteso
-    assert client_di(ruolo).get(
-        f"/api/v1/importazioni/log/{log_squadriglie.pk}"
-    ).status_code == atteso
+    assert (
+        client_di(ruolo).get(f"/api/v1/importazioni/log/{log_squadriglie.pk}").status_code == atteso
+    )
 
 
 def test_scarti_csv(client_di, log_squadriglie):
@@ -164,9 +180,12 @@ def test_scarti_csv(client_di, log_squadriglie):
     testo = r.content.decode("utf-8")
     assert testo.startswith("﻿#,Errore")
     assert "Codice mancante" in testo and "Lupi" in testo
-    assert client_di("crp").get(
-        f"/api/v1/importazioni/log/{log_squadriglie.pk}/scarti.csv"
-    ).status_code == 403
+    assert (
+        client_di("crp")
+        .get(f"/api/v1/importazioni/log/{log_squadriglie.pk}/scarti.csv")
+        .status_code
+        == 403
+    )
 
 
 # ── Riconciliazione e riprova ───────────────────────────────────────────────
@@ -193,20 +212,29 @@ def test_riconcilia_riga(client_di, log_squadriglie, utenti):
 def test_riconcilia_solo_capi(client_di, log_squadriglie, utenti):
     riga = log_squadriglie.righe.get(numero=3)
     c = client_di("admin")
-    r = c.post(f"/api/v1/importazioni/righe/{riga.pk}/riconcilia",
-               **json_body({"socio_pk": utenti["csq"].socio.pk}))
+    r = c.post(
+        f"/api/v1/importazioni/righe/{riga.pk}/riconcilia",
+        **json_body({"socio_pk": utenti["csq"].socio.pk}),
+    )
     assert r.status_code == 422 and "socio_pk" in r.json()["errori"]
-    r = c.post(f"/api/v1/importazioni/righe/{riga.pk}/riconcilia",
-               **json_body({"socio_pk": 999999}))
+    r = c.post(
+        f"/api/v1/importazioni/righe/{riga.pk}/riconcilia", **json_body({"socio_pk": 999999})
+    )
     assert r.status_code == 422
-    assert c.post("/api/v1/importazioni/righe/999999/riconcilia",
-                  **json_body({"socio_pk": 1})).status_code == 404
+    assert (
+        c.post(
+            "/api/v1/importazioni/righe/999999/riconcilia", **json_body({"socio_pk": 1})
+        ).status_code
+        == 404
+    )
 
 
 def test_riconcilia_vietata(client_di, log_squadriglie, utenti):
     riga = log_squadriglie.righe.get(numero=3)
-    r = client_di("crp").post(f"/api/v1/importazioni/righe/{riga.pk}/riconcilia",
-                              **json_body({"socio_pk": utenti["crp"].socio.pk}))
+    r = client_di("crp").post(
+        f"/api/v1/importazioni/righe/{riga.pk}/riconcilia",
+        **json_body({"socio_pk": utenti["crp"].socio.pk}),
+    )
     assert r.status_code == 403
     riga.refresh_from_db()
     assert riga.stato_match == StatoMatch.DA_RICONCILIARE
@@ -234,12 +262,16 @@ def test_riprova_non_risolta(client_di, log_squadriglie):
 
 def test_riprova_solo_squadriglie_e_permessi(client_di, log_squadriglie):
     altro = LogImportazione.objects.create(tipo=TipoImport.COCA, file_nome="c.csv")
-    assert client_di("admin").post(
-        f"/api/v1/importazioni/log/{altro.pk}/riprova"
-    ).status_code == 422
-    assert client_di("pgv").post(
-        f"/api/v1/importazioni/log/{log_squadriglie.pk}/riprova"
-    ).status_code == 403
-    assert client_di("anonimo").post(
-        f"/api/v1/importazioni/log/{log_squadriglie.pk}/riprova"
-    ).status_code == 401
+    assert (
+        client_di("admin").post(f"/api/v1/importazioni/log/{altro.pk}/riprova").status_code == 422
+    )
+    assert (
+        client_di("pgv").post(f"/api/v1/importazioni/log/{log_squadriglie.pk}/riprova").status_code
+        == 403
+    )
+    assert (
+        client_di("anonimo")
+        .post(f"/api/v1/importazioni/log/{log_squadriglie.pk}/riprova")
+        .status_code
+        == 401
+    )

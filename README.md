@@ -1,13 +1,16 @@
 # Plancia
 
+[![CI](https://github.com/AGESCI-Campania/plancia/actions/workflows/ci.yml/badge.svg)](https://github.com/AGESCI-Campania/plancia/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.14%2B-blue.svg)](https://www.python.org/)
 [![Django](https://img.shields.io/badge/Django-6.1%2B-092E20.svg?logo=django&logoColor=white)](https://www.djangoproject.com/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1.svg?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![uv](https://img.shields.io/badge/packaged%20with-uv-DE5FE9.svg?logo=uv&logoColor=white)](https://github.com/astral-sh/uv)
+[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 [![Vue](https://img.shields.io/badge/Vue-3.5-42b883.svg?logo=vuedotjs&logoColor=white)](https://vuejs.org/)
 [![Bootstrap](https://img.shields.io/badge/Bootstrap-6%20alpha-7952B3.svg?logo=bootstrap&logoColor=white)](https://getbootstrap.com/)
 [![django-ninja](https://img.shields.io/badge/API-django--ninja-009688.svg)](https://django-ninja.dev/)
-[![uv](https://img.shields.io/badge/packaged%20with-uv-DE5FE9.svg?logo=uv&logoColor=white)](https://github.com/astral-sh/uv)
-[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Linee guida](https://img.shields.io/badge/linee%20guida-v1.1-6F2C91.svg)](https://github.com/AGESCI-Campania/agesci-campania-linee-guida)
 
 Piattaforma di gestione dei **Guidoncini Verdi** — AGESCI Campania, Branca E/G.
 Le squadriglie compilano il *Diario di Bordo*, i capi lo integrano, gli Incaricati EG valutano e
@@ -15,6 +18,8 @@ pubblicano l'esito; output in PDF ed Excel, file su Google Drive. Dalla 3.0 l'in
 SPA Vue installabile come app (PWA), compilabile anche offline; il backend Django espone solo l'API.
 
 > Specifica completa: [`docs/Plancia_Progettazione.md`](docs/Plancia_Progettazione.md).
+> Installazione sul server: [`docs/installazione.md`](docs/installazione.md).
+> Manuale d'uso: [`docs/manuale/`](docs/manuale/index.md).
 > Guida per l'implementazione assistita: [`CLAUDE.md`](CLAUDE.md).
 
 ## Stack
@@ -33,7 +38,9 @@ Gestione dipendenze con **uv** e **npm**; ambiente opzionale con **mise**.
 - *(opzionale)* **mise** ([mise.jdx.dev](https://mise.jdx.dev)) per toolchain e task.
 
 ## Avvio rapido (sviluppo)
-Il database e Redis girano in Docker; **Django gira sull'host con `uv run`**.
+Il database e Redis girano in Docker; **Django gira sull'host con `uv run`**. Le porte dei servizi
+sono aperte solo su `127.0.0.1`. Se la 5432 è occupata, cambia `PLANCIA_DEV_DB_PORT` (e la porta in
+`DATABASE_URL` di `.env.dev`).
 
 ```bash
 # 1. dipendenze
@@ -65,7 +72,8 @@ Celery in dev è in modalità *eager* (i task girano in-process). Per provarlo c
 
 ### Con mise (opzionale)
 `mise install` installa Python 3.14 + uv. I task disponibili: `install`, `up`, `down`,
-`makemigrations`, `migrate`, `dev`, `worker`, `lint`, `format`, `test`.
+`makemigrations`, `migrate`, `dev`, `worker`, `lint`, `format`, `test`, `openapi-validate`,
+`shellcheck`, `spa`, `manuale`, `build-prod`. I task usano Docker o, se manca, Podman.
 
 ## PyCharm Professional
 1. Apri la cartella come progetto.
@@ -79,91 +87,31 @@ Celery in dev è in modalità *eager* (i task girano in-process). Per provarlo c
 5. Database e Redis: avviali con `docker compose -f docker-compose.dev.yml up -d db redis`.
 
 ## Produzione
-Plancia gira in Docker sul server delle piattaforme `*.agescicampania.net`, dietro il reverse
-proxy **Caddy** di [`agesci-campania-web-frontend`](https://github.com/AGESCI-Campania/agesci-campania-web-frontend)
-(TLS Let's Encrypt, unico a pubblicare le porte 80/443). Login SSO con
-[**Sestante**](https://github.com/AGESCI-Campania/sestante) (`https://auth.agescicampania.net`),
-accanto al login locale. Regole di integrazione:
-[frontend](https://raw.githubusercontent.com/AGESCI-Campania/agesci-campania-web-frontend/main/docs/INTEGRAZIONE.md) ·
-[SSO](https://raw.githubusercontent.com/AGESCI-Campania/sestante/main/docs/INTEGRAZIONE-SSO.md).
+Plancia gira in Docker sul server delle piattaforme `*.agescicampania.net`, dietro il reverse proxy
+Caddy di [`agesci-campania-web-frontend`](https://github.com/AGESCI-Campania/agesci-campania-web-frontend).
+L'accesso SSO usa [Sestante](https://github.com/AGESCI-Campania/sestante), accanto al login locale.
+Indirizzo: `https://plancia.agescicampania.net`.
 
-| | |
+La guida completa è **[`docs/installazione.md`](docs/installazione.md)**. Gli script si eseguono
+come utente `agesci` da `/opt/plancia`, mai con `sudo`.
+
+| Cosa | Come |
 |---|---|
-| URL | `https://plancia.agescicampania.net` |
-| Repo sul server | `/opt/plancia`, utente `agesci` (gruppo `docker`, senza sudo) |
-| Ingresso | servizio `nginx` (solo HTTP) su rete esterna `agesci-proxy`, alias `plancia-nginx:80`; nessuna porta pubblicata |
-| Servizi | `nginx` (SPA costruita + proxy, `frontend/Dockerfile`), `web` (gunicorn: API, admin, callback), `worker`, `beat`, `db` (PostgreSQL 18), `redis`; profili facoltativi `mailpit`, `flower` |
-| Variabili | `.env` (da `.env.template`, `chmod 600`, mai nel repo) |
-| Avvio al boot | unit systemd `plancia.service` (`docker compose up -d --wait`, dopo `agesci-campania-web-frontend.service`) + `restart: unless-stopped` |
-| Backup | `scripts/backup.sh` ogni notte (timer `plancia-backup.timer`) in `backups/` |
-| Aggiornamento dal web | `plancia-aggiorna.path` → `scripts/esegui-aggiornamento.sh` (richieste da Impostazioni → Aggiornamenti, solo Admin) |
+| [Installazione](docs/installazione.md#installazione) | `scripts/installa.sh` |
+| [Aggiornamento](docs/installazione.md#aggiornamento) | `scripts/aggiorna.sh`, oppure dal web (solo Admin) |
+| [Backup](docs/installazione.md#backup) | ogni notte alle 02:30, o a mano con `scripts/backup.sh` |
+| [Ripristino](docs/installazione.md#ripristino) | vedi la guida |
 
-**Prima installazione** (prerequisito: frontend già installato, rete `agesci-proxy` esistente):
-```bash
-sudo install -d -o agesci -g agesci /opt/plancia          # come amministratore
-sudo -iu agesci
-git clone https://github.com/AGESCI-Campania/plancia.git /opt/plancia
-cd /opt/plancia && git checkout "$(git tag -l 'v[0-9]*' --sort=-v:refname | head -1)"
-scripts/installa.sh
-```
-Il server resta sempre su una **release** (tag `vX.Y.Z`, "detached HEAD").
-`installa.sh` crea `.env` con segreti nuovi (non tocca un `.env` esistente), costruisce
-le immagini (una alla volta), avvia lo stack (le migrazioni le applica l'entrypoint del container `web`), attende
-che i servizi siano `healthy`, crea il primo amministratore (password mostrata una sola volta),
-installa le unit systemd e stampa i passi manuali: blocco `caddy/sites/plancia.caddy` da
-aggiungere al frontend, client id/secret di Sestante, `ADMIN_EMAILS`. Senza sudo le unit non
-vengono installate: lo script stampa il comando da far eseguire a un amministratore.
+### Aggiornamento non riuscito con il database cambiato
+Non riavviare i servizi: prima ripristina il backup indicato nel messaggio. La procedura è in
+[`docs/installazione.md`](docs/installazione.md#aggiornamento-non-riuscito-con-il-database-cambiato).
 
-**Aggiornamento a una nuova release** (da terminale, oppure dagli Admin in Impostazioni →
-Aggiornamenti, che usano lo stesso script):
-```bash
-sudo -iu agesci
-cd /opt/plancia && scripts/aggiorna.sh            # ultima release; oppure: scripts/aggiorna.sh v3.1.0
-```
-Rifiuta di partire con modifiche locali, mostra le novità da `CHANGELOG.md`, si ferma se la
-release richiede variabili nuove in `.env`, mette Plancia in manutenzione, fa il backup del
-database (`backups/`, ultimi 10), costruisce le immagini tenendo quelle in uso come
-"precedenti", riavvia e attende `healthy`. Se la versione nuova non risponde torna da sola alla
-precedente (senza ricostruire); se il database era già stato migrato resta in manutenzione e
-indica il backup da ripristinare. Mai lanciarlo con `sudo` o da root.
+### Rilascio di una versione
+Prima di aggiornare il server: versione in `pyproject.toml`, sezione `## vX.Y.Z — AAAA-MM-GG` in
+`CHANGELOG.md` (al posto di `## Non rilasciato`), commit su `main`. Con la CI verde:
+`git tag vX.Y.Z && git push origin vX.Y.Z` e `gh release create vX.Y.Z` con le note del changelog.
 
-**Aggiornamento non riuscito con il database cambiato:** `aggiorna.sh` ha già rimesso il codice
-e le immagini della versione precedente, fermato `web`, `worker`, `beat` (e `flower`) e lasciato
-acceso `nginx` (la SPA si carica, le API rispondono con la pagina di servizio non disponibile).
-Non riavviare i servizi prima di aver ripristinato il backup indicato nel messaggio
-(`backups/plancia-db-…-pre-<versione>.sql.gz`):
-```bash
-sudo -iu agesci
-cd /opt/plancia
-docker compose exec -T db sh -c 'dropdb -U "$POSTGRES_USER" "$POSTGRES_DB" && createdb -U "$POSTGRES_USER" "$POSTGRES_DB"'
-gunzip -c backups/<file indicato> | docker compose exec -T db sh -c 'psql -q -U "$POSTGRES_USER" "$POSTGRES_DB"'
-docker compose up -d --wait
-docker compose exec -T web uv run python manage.py manutenzione disattiva
-```
-Il backup è stato fatto con la manutenzione già attiva: l'ultimo comando serve sempre. Poi
-segnalare il problema della release con il log dell'aggiornamento.
-
-**Rilascio di una versione** (dal Mac, *prima* dell'aggiornamento del server): versione in
-`pyproject.toml`, sezione in `CHANGELOG.md`, commit su `main`, poi `git tag vX.Y.Z && git push
-origin vX.Y.Z` e `gh release create vX.Y.Z` con le note della sezione del changelog.
-
-**Diagnostica:**
-```bash
-cd /opt/plancia
-docker compose ps                         # stato e salute dei servizi
-docker compose logs --tail 100 web worker # stdout gunicorn / celery
-tail -f logs/plancia.log                  # log Django (errori 500, warning)
-systemctl status plancia plancia-backup.timer plancia-aggiorna.path
-ls aggiornamenti/log/                     # log degli aggiornamenti avviati dal web
-```
-
-La **SPA** è costruita nell'immagine `plancia-nginx` (fallback a `index.html` per i link diretti,
-service worker e manifest senza cache); gli statici dell'admin Django sono serviti da WhiteNoise
-e generati nell'immagine `web`. I **media** (upload foto)
-usano il volume `plancia_media`. Dopo ogni modifica a `.env`: `docker compose up -d` (ricrea i
-container; `restart` non rilegge le variabili).
-
-**CORS**: solo per l'app mobile (`/api/v1`, `/_allauth/app`), con `CORS_ALLOWED_ORIGINS` nell'env.
+**CORS**: solo per l'app mobile (`/api/v1`, `/_allauth/app`), con `CORS_ALLOWED_ORIGINS` in `.env`.
 
 ## Struttura
 ```
@@ -184,7 +132,9 @@ docs/        specifica di progetto e documentazione API (docs/api/)
 ## Qualità e test
 Backend: `uv run ruff check .` · `uv run ruff format .` · `uv run mypy .` · `uv run pytest`
 (API per ruolo in `apps/api/tests/`, dominio FSM/visibilità/permessi/servizi nelle singole app;
-il rate limit dell'API è disattivato nei test da `conftest.py`). `pre-commit install`.
+il rate limit dell'API è disattivato nei test da `conftest.py`; impostazioni dei test in
+`config/settings/test.py`). `pre-commit install`. Script: `shellcheck -x scripts/*.sh`. Controlli
+automatici in GitHub Actions (`.github/workflows/ci.yml`).
 
 Frontend (`frontend/`): `npm run typecheck` · `npm run lint` · `npm test` (Vitest) ·
 `npm run e2e` (Playwright, desktop e iPhone, contro lo stack di sviluppo; i flussi che richiedono
@@ -228,7 +178,7 @@ Pagina `/impostazioni` (menu *Sistema*) organizzata in schede:
 |---|---|
 | **Identità e footer** | Titolo · Sottotitolo · Testo del footer · Fino a 4 link tipizzati con etichetta opzionale · link Manuale fisso come ultimo elemento |
 | **Posta elettronica** | Nome mittente · Indirizzo from · Modalità email · Provider · API key · SMTP · Gmail OAuth2 · Test invio |
-| **Sicurezza** | MFA obbligatoria · Protezione brute-force axes · IP bloccati |
+| **Sicurezza** | Protezione brute-force axes · IP bloccati (la MFA non si può disattivare) |
 | **Sistema** | Dimensione massima delle immagini caricate (default 1024px) · Manutenzione · Debug · link a Flower/Mailpit (se attivi) · Strumenti: Cache PDF, Log export, Google Drive, Aggiornamenti, Import |
 | **Template email** | Elenco chiavi con stato (DB / file default) · Editor rich text |
 | **Pagine legali** | Privacy Policy · Condizioni del Servizio · Carica testo predefinito |
@@ -268,12 +218,6 @@ un'edizione (solo staff) o aprire una richiesta helpdesk.
 
 Il **DEBUG** reale è governato da `DJANGO_DEBUG` in `.env` e **richiede `docker compose up -d`**;
 i flag in pagina gestiscono solo debug-toolbar (admin) e verbosità di logging.
-
-## Backup periodico
-Ogni notte alle 02:30 il timer systemd `plancia-backup.timer` esegue `scripts/backup.sh`
-(installato da `installa.sh`/`aggiorna.sh`): un unico archivio con dump del database, `.env` e
-media, in `BACKUP_DIR` (default `backups/`), conservato `BACKUP_GIORNI` giorni (default 14).
-Si può lanciare anche a mano; la procedura di ripristino è in testa allo script.
 
 ## Impersonazione utenti
 Admin e Segreteria possono impersonare altri utenti (assistenza/diagnosi) **solo** verso ruoli con

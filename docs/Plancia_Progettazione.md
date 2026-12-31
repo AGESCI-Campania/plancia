@@ -131,7 +131,7 @@ l'impersonazione tra pari ruolo; restringibile a "<" se si preferisce.)*
   permesso sulle transizioni.
 - **django-guardian** — permessi object-level per lo scoping zona/gruppo/reparto/squadriglia.
 - **django-axes** — protezione brute-force, complementare al log sessioni di allauth.
-- **Editor rich text** — **django-tinymce** per la modifica dei template email in Impostazioni (§15).
+- **Editor rich text** — **Tiptap** nella SPA, per la modifica dei template email in Impostazioni (§15).
 - **django-hijack** — impersonazione utenti (Admin/Segreteria), con check di autorizzazione per rango
   (§2) e audit.
 - **django-allauth** — autenticazione, social (Google/Apple/Microsoft), MFA, log sessioni.
@@ -434,8 +434,9 @@ La tutela è un requisito di progetto, non un'aggiunta.
 - **Cifratura in transito** (TLS ovunque, HSTS) e **a riposo**: DB con cifratura del volume, campi
   particolarmente sensibili cifrati a livello applicativo, token OAuth Drive cifrati.
 - **CSP nativo** di Django 6.0 + header di sicurezza (`SECURE_*`, cookie `Secure`/`HttpOnly`/`SameSite`).
-- **MFA** (`allauth.mfa`, TOTP + recovery): **obbligatoria** per ruoli privilegiati (Admin,
-  Segreteria, Incaricati EG); opzionale per CSQ/CRP/PGV (il login social delega la 2FA all'IdP).
+  CSP anche per la SPA, impostata da nginx.
+- **MFA** (`allauth.mfa`, TOTP + recovery): **obbligatoria** per tutti i ruoli tranne il Capo
+  Squadriglia. Non è richiesta a chi entra con SSO AGESCI Campania (la fa l'IdP).
 - **Social login** (Google, Apple, Microsoft) via allauth.
   - *Apple ("Sign in with Apple")*: Service ID, key, return URL; il nome arriva **solo al primo**
     login e l'email può essere un relay privato → gestire nel mapping account.
@@ -657,21 +658,21 @@ archivio con dump del database, `.env` e media, retention configurabile (`BACKUP
 ## 18. Decisioni: risolte e ancora aperte
 
 **Risolte**
-- **Retention**: a edizione chiusa → archiviazione PDF+Excel su Drive, poi purge dei dati pesanti
+- **D-01** — **Retention**: a edizione chiusa → archiviazione PDF+Excel su Drive, poi purge dei dati pesanti
   (foto) dalla piattaforma; link esterni mantenuti come testo (§7, §12).
-- **Riconciliazione CRP**: match per **email**; in assenza, **riconciliazione manuale** dalla
+- **D-02** — **Riconciliazione CRP**: match per **email**; in assenza, **riconciliazione manuale** dalla
   schermata del log di importazione (§14).
-- **Editor rich text**: **django-tinymce**.
-- **Storage template PDF**: **DB** versionabile + caricabile da UI, con fallback al file di default.
-- **Impersonazione**: Admin/Segreteria, solo verso rango ≤ al proprio, via django-hijack (§2).
-- **DEBUG**: reale via env `DJANGO_DEBUG` + redeploy (§15).
+- **D-03** — **Editor rich text**: **Tiptap** nella SPA.
+- **D-04** — **Storage template PDF**: **DB** versionabile + caricabile da UI, con fallback al file di default.
+- **D-05** — **Impersonazione**: Admin/Segreteria, solo verso rango ≤ al proprio, via django-hijack (§2).
+- **D-06** — **DEBUG**: reale via env `DJANGO_DEBUG` + redeploy (§15).
 
 **Ancora aperte**
-- **Drive OAuth**: quale account Workspace regionale ospita il consenso e se usare **Shared Drive**
+- **V-01** — **Drive OAuth**: quale account Workspace regionale ospita il consenso e se usare **Shared Drive**
   (raccomandato).
-- **Maggiori informazioni proposta da un membro PGV**: confermare se possa essere attivata
+- **V-02** — **Maggiori informazioni proposta da un membro PGV**: confermare se possa essere attivata
   direttamente o debba passare dall'Incaricato.
-- **Impersonazione tra pari ruolo**: la regola "≤" la consente; restringere a "<" se non desiderata.
+- **V-03** — **Impersonazione tra pari ruolo**: la regola "≤" la consente; restringere a "<" se non desiderata.
 
 ---
 

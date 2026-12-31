@@ -16,8 +16,13 @@ class AssegnazionePGVInline(admin.TabularInline):
 @admin.register(Valutazione)
 class ValutazioneAdmin(admin.ModelAdmin):
     list_display = (
-        "diario", "esito", "stato", "valutatore", "confermata_da",
-        "pubblicata", "creata_at",
+        "diario",
+        "esito",
+        "stato",
+        "valutatore",
+        "confermata_da",
+        "pubblicata",
+        "creata_at",
     )
     list_filter = ("esito", "stato", "diario__edizione")
     search_fields = ("diario__squadriglia__nome", "valutatore__email")

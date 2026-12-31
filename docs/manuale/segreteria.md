@@ -7,8 +7,7 @@ pubblicazione degli esiti spetta a Incaricati EG e Admin, le **Impostazioni** de
 solo agli Admin.
 
 > La Segreteria deve usare la **verifica in due passaggi**: al primo accesso Plancia porta alla
-> pagina *Password e sicurezza* per configurarla (salvo accesso con SSO AGESCI Campania, o se
-> l'Admin l'ha resa facoltativa).
+> pagina *Password e sicurezza* per configurarla (salvo accesso con SSO AGESCI Campania).
 
 Le voci di gestione sono nella sezione **Gestione** del menu laterale: **Edizioni**, **Utenti**,
 **Inviti**, **Import**, **Statistiche** (descritte nella

@@ -6,6 +6,7 @@ L'interfaccia è la SPA: la configurazione della MFA si fa lì (Profilo → Sicu
 `mfa_da_configurare`). Qui si coprono admin, proxy Mailpit/Flower e le altre viste Django:
 chi deve configurare la MFA riceve 403 con una pagina statica che spiega cosa fare.
 """
+
 from django.http import HttpResponse
 from django.template.loader import get_template
 

@@ -11,6 +11,7 @@ Vincoli di categoria:
 - CSQ -> il Socio collegato deve essere un RAGAZZO.
 - Admin -> nessun vincolo (puo' non avere Socio).
 """
+
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
@@ -62,18 +63,20 @@ def nomina(attore: User, utente: User, ruolo: str, edizione=None, scadenza=None)
     from apps.accounts.models import Nomina
 
     if not puo_nominare(attore.ruolo, ruolo):
-        raise PermissionError(
-            f"{attore.ruolo} non può nominare al ruolo {ruolo}."
-        )
+        raise PermissionError(f"{attore.ruolo} non può nominare al ruolo {ruolo}.")
 
     # Esclusività CSQ nella stessa edizione (prima del check categoria per messaggio chiaro)
     if edizione is not None:
         if ruolo == Ruolo.CSQ:
-            altri = Nomina.objects.filter(utente=utente, edizione=edizione, attiva=True).exclude(ruolo=Ruolo.CSQ)
+            altri = Nomina.objects.filter(utente=utente, edizione=edizione, attiva=True).exclude(
+                ruolo=Ruolo.CSQ
+            )
             if altri.exists():
                 raise ValueError("Nella stessa edizione, un CSQ non può avere altri ruoli.")
         else:
-            csq = Nomina.objects.filter(utente=utente, edizione=edizione, ruolo=Ruolo.CSQ, attiva=True)
+            csq = Nomina.objects.filter(
+                utente=utente, edizione=edizione, ruolo=Ruolo.CSQ, attiva=True
+            )
             if csq.exists():
                 raise ValueError("Nella stessa edizione, un CSQ non può avere altri ruoli.")
 

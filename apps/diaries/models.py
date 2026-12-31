@@ -7,34 +7,104 @@ from django.utils import timezone
 # ---------------------------------------------------------------------------
 
 SPECIALITA_SQUADRIGLIA = [
-    "Alpinismo", "Artigianato", "Campismo", "Civitas", "Esplorazione",
-    "Espressione", "Giornalismo", "Internazionale", "Natura", "Nautica",
-    "Olimpia", "Pronto Intervento",
+    "Alpinismo",
+    "Artigianato",
+    "Campismo",
+    "Civitas",
+    "Esplorazione",
+    "Espressione",
+    "Giornalismo",
+    "Internazionale",
+    "Natura",
+    "Nautica",
+    "Olimpia",
+    "Pronto Intervento",
 ]
 
 SPECIALITA_INDIVIDUALI = [
-    "Allevatore", "Alpinista", "Amico degli animali", "Amico del quartiere",
-    "Archeologo", "Artigiano", "Artista di strada", "Astronomo", "Atleta",
-    "Attore", "Battelliere", "Boscaiolo", "Botanico", "Campeggiatore",
-    "Canoista", "Cantante", "Carpentiere navale", "Ciclista", "Collezionista",
-    "Coltivatore", "Corrispondente", "Corrispondente radio", "Cuoco",
-    "Danzatore", "Disegnatore", "Elettricista", "Elettronico",
-    "Esperto del computer", "Europeista", "Falegname", "Fa tutto",
-    "Folclorista", "Fotografo", "Geologo", "Giardiniere", "Giocattolaio",
-    "Grafico", "Guida", "Guida marina", "Hebertista", "Idraulico",
-    "Infermiere", "Interprete", "Lavoratore/ce in cuoio",
-    "Maestro dei giochi", "Maestro dei nodi", "Meccanico", "Modellista",
-    "Muratore", "Musicista", "Nuotatore", "Osservatore", "Osservatore meteo",
-    "Pescatore", "Pompiere", "Redattore", "Regista", "Sarto", "Scenografo",
-    "Segnalatore", "Servizio della Parola", "Servizio liturgico",
-    "Servizio missionario", "Topografo", "Velista",
+    "Allevatore",
+    "Alpinista",
+    "Amico degli animali",
+    "Amico del quartiere",
+    "Archeologo",
+    "Artigiano",
+    "Artista di strada",
+    "Astronomo",
+    "Atleta",
+    "Attore",
+    "Battelliere",
+    "Boscaiolo",
+    "Botanico",
+    "Campeggiatore",
+    "Canoista",
+    "Cantante",
+    "Carpentiere navale",
+    "Ciclista",
+    "Collezionista",
+    "Coltivatore",
+    "Corrispondente",
+    "Corrispondente radio",
+    "Cuoco",
+    "Danzatore",
+    "Disegnatore",
+    "Elettricista",
+    "Elettronico",
+    "Esperto del computer",
+    "Europeista",
+    "Falegname",
+    "Fa tutto",
+    "Folclorista",
+    "Fotografo",
+    "Geologo",
+    "Giardiniere",
+    "Giocattolaio",
+    "Grafico",
+    "Guida",
+    "Guida marina",
+    "Hebertista",
+    "Idraulico",
+    "Infermiere",
+    "Interprete",
+    "Lavoratore/ce in cuoio",
+    "Maestro dei giochi",
+    "Maestro dei nodi",
+    "Meccanico",
+    "Modellista",
+    "Muratore",
+    "Musicista",
+    "Nuotatore",
+    "Osservatore",
+    "Osservatore meteo",
+    "Pescatore",
+    "Pompiere",
+    "Redattore",
+    "Regista",
+    "Sarto",
+    "Scenografo",
+    "Segnalatore",
+    "Servizio della Parola",
+    "Servizio liturgico",
+    "Servizio missionario",
+    "Topografo",
+    "Velista",
 ]
 
 BREVETTI_COMPETENZA = [
-    "Animatore sportivo", "Artista", "Cittadino del mondo",
-    "Esploratore delle acque", "Giornalista", "Grafico multimediale",
-    "Guida alpina", "Liturgista", "Maestro delle tecnologie", "Mani Abili",
-    "Naturalista", "Pioniere", "Sherpa", "Soccorritore", "Trappeur",
+    "Animatore sportivo",
+    "Artista",
+    "Cittadino del mondo",
+    "Esploratore delle acque",
+    "Giornalista",
+    "Grafico multimediale",
+    "Guida alpina",
+    "Liturgista",
+    "Maestro delle tecnologie",
+    "Mani Abili",
+    "Naturalista",
+    "Pioniere",
+    "Sherpa",
+    "Soccorritore",
+    "Trappeur",
 ]
 
 
@@ -110,9 +180,7 @@ class Diario(models.Model):
         verbose_name="capo reparto",
         limit_choices_to={"categoria": "capo"},
     )
-    tipo = models.CharField(
-        max_length=10, choices=TipoDiario.choices, default=TipoDiario.NUOVO
-    )
+    tipo = models.CharField(max_length=10, choices=TipoDiario.choices, default=TipoDiario.NUOVO)
     stato = models.CharField(
         max_length=20, choices=StatoDiario.choices, default=StatoDiario.NON_INIZIATO, db_index=True
     )
@@ -199,9 +267,7 @@ class Diario(models.Model):
     def _transita(self, nuovo_stato: str) -> None:
         ammessi = _TRANSIZIONI.get(self.stato, [])
         if nuovo_stato not in ammessi:
-            raise ValueError(
-                f"Transizione {self.stato!r} → {nuovo_stato!r} non ammessa."
-            )
+            raise ValueError(f"Transizione {self.stato!r} → {nuovo_stato!r} non ammessa.")
         self.stato = nuovo_stato
         self.save()
 
@@ -257,12 +323,11 @@ class Diario(models.Model):
 # Modulo 1 — Anagrafica
 # ---------------------------------------------------------------------------
 
+
 class Anagrafica(models.Model):
     """Modulo 1: dati di squadriglia e referenti. Vedi docs sez. 5."""
 
-    diario = models.OneToOneField(
-        Diario, on_delete=models.CASCADE, related_name="anagrafica"
-    )
+    diario = models.OneToOneField(Diario, on_delete=models.CASCADE, related_name="anagrafica")
     # Campi referente Capo Reparto (email solo staff)
     crp_nome = models.CharField(max_length=120, blank=True, verbose_name="nome Capo Reparto")
     crp_cognome = models.CharField(max_length=120, blank=True, verbose_name="cognome Capo Reparto")
@@ -271,20 +336,32 @@ class Anagrafica(models.Model):
 
     # Campi referente Capo Squadriglia
     csq_nome = models.CharField(max_length=120, blank=True, verbose_name="nome Capo Squadriglia")
-    csq_cognome = models.CharField(max_length=120, blank=True, verbose_name="cognome Capo Squadriglia")
+    csq_cognome = models.CharField(
+        max_length=120, blank=True, verbose_name="cognome Capo Squadriglia"
+    )
     csq_email = models.EmailField(blank=True, verbose_name="email Capo Squadriglia")
-    csq_cell = models.CharField(max_length=30, blank=True, verbose_name="cellulare Capo Squadriglia")
+    csq_cell = models.CharField(
+        max_length=30, blank=True, verbose_name="cellulare Capo Squadriglia"
+    )
 
     # Specialità e partecipazione
     specialita = models.CharField(
-        max_length=120, blank=True, verbose_name="specialità di squadriglia",
+        max_length=120,
+        blank=True,
+        verbose_name="specialità di squadriglia",
         choices=[("", "— Scegli —")] + [(s, s) for s in SPECIALITA_SQUADRIGLIA],
     )
-    partecipa_evento = models.BooleanField(default=True, verbose_name="partecipa all'evento Guidoncini Verdi")
+    partecipa_evento = models.BooleanField(
+        default=True, verbose_name="partecipa all'evento Guidoncini Verdi"
+    )
 
     # Precompilazione da import Evento (docs §14)
-    desc_prima_impresa = models.TextField(blank=True, verbose_name="descrizione 1ª impresa (da import)")
-    desc_seconda_impresa = models.TextField(blank=True, verbose_name="descrizione 2ª impresa (da import)")
+    desc_prima_impresa = models.TextField(
+        blank=True, verbose_name="descrizione 1ª impresa (da import)"
+    )
+    desc_seconda_impresa = models.TextField(
+        blank=True, verbose_name="descrizione 2ª impresa (da import)"
+    )
     tecniche = models.TextField(blank=True, verbose_name="tecniche da acquisire (da import)")
 
     aggiornato_at = models.DateTimeField(auto_now=True)
@@ -302,12 +379,11 @@ class Anagrafica(models.Model):
 # Modulo 2 — Presentazione squadriglia
 # ---------------------------------------------------------------------------
 
+
 class Presentazione(models.Model):
     """Modulo 2: presentazione e composizione della squadriglia."""
 
-    diario = models.OneToOneField(
-        Diario, on_delete=models.CASCADE, related_name="presentazione"
-    )
+    diario = models.OneToOneField(Diario, on_delete=models.CASCADE, related_name="presentazione")
     cosa_sappiamo_fare = models.TextField(blank=True, verbose_name="cosa sappiamo fare")
     aggiornato_at = models.DateTimeField(auto_now=True)
     version = models.PositiveIntegerField(default=0)
@@ -343,7 +419,9 @@ class MembroSq(models.Model):
     nome = models.CharField(max_length=120)
     cognome = models.CharField(max_length=60, blank=True, default="")
     ruolo = models.CharField(
-        max_length=20, blank=True, verbose_name="ruolo in squadriglia",
+        max_length=20,
+        blank=True,
+        verbose_name="ruolo in squadriglia",
         choices=RuoloSq.choices,
     )
     sentiero = models.CharField(
@@ -362,6 +440,7 @@ class MembroSq(models.Model):
 # ---------------------------------------------------------------------------
 # Moduli 3/4 — Imprese
 # ---------------------------------------------------------------------------
+
 
 class TipoEsito(models.TextChoices):
     SPECIALITA = "specialita", "Specialità"
@@ -417,11 +496,11 @@ class PostoAzione(models.Model):
 class EsitoSpecialita(models.Model):
     """Specialità individuale o brevetto di competenza legato a un'impresa."""
 
-    impresa = models.ForeignKey(
-        Impresa, on_delete=models.CASCADE, related_name="esiti_specialita"
-    )
+    impresa = models.ForeignKey(Impresa, on_delete=models.CASCADE, related_name="esiti_specialita")
     tipo = models.CharField(
-        max_length=20, choices=TipoEsito.choices, default=TipoEsito.SPECIALITA,
+        max_length=20,
+        choices=TipoEsito.choices,
+        default=TipoEsito.SPECIALITA,
         verbose_name="tipo",
     )
     chi = models.CharField(max_length=120, blank=True, verbose_name="chi")
@@ -441,6 +520,7 @@ class EsitoSpecialita(models.Model):
 # ---------------------------------------------------------------------------
 # Modulo 5 — Missione
 # ---------------------------------------------------------------------------
+
 
 class Missione(models.Model):
     """Modulo 5: missione di squadriglia."""
@@ -464,12 +544,11 @@ class Missione(models.Model):
 # Modulo 6 — Relazione finale CRP
 # ---------------------------------------------------------------------------
 
+
 class RelazioneFinale(models.Model):
     """Modulo 6: relazione del Capo Reparto. MAI visibile al CSQ (docs sez. 5)."""
 
-    diario = models.OneToOneField(
-        Diario, on_delete=models.CASCADE, related_name="relazione_finale"
-    )
+    diario = models.OneToOneField(Diario, on_delete=models.CASCADE, related_name="relazione_finale")
     sintesi_impresa_1 = models.TextField(blank=True, verbose_name="sintesi 1ª impresa")
     sintesi_impresa_2 = models.TextField(blank=True, verbose_name="sintesi 2ª impresa")
     sintesi_missione = models.TextField(blank=True, verbose_name="sintesi missione")
@@ -491,6 +570,7 @@ class RelazioneFinale(models.Model):
 # ---------------------------------------------------------------------------
 # Allegati
 # ---------------------------------------------------------------------------
+
 
 class StatoSync(models.TextChoices):
     LOCALE = "locale", "Solo locale"

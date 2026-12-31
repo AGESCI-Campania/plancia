@@ -128,8 +128,10 @@ class DiarioDetailSchema(Schema):
 # Schema per le richieste PUT (write moduli)
 # ---------------------------------------------------------------------------
 
+
 class VersionedPutSchema(Schema):
     """Payload generico per PUT con optimistic locking."""
+
     version: int
     data: dict[str, Any]
 
@@ -137,6 +139,7 @@ class VersionedPutSchema(Schema):
 class RelazioneFinaleUpdateSchema(Schema):
     """Payload PUT relazione finale. `version` facoltativa (compatibilità app mobile):
     se presente si applica l'optimistic locking con 409 come per gli altri moduli."""
+
     version: int | None = None
     data: dict[str, Any]
 
@@ -144,6 +147,7 @@ class RelazioneFinaleUpdateSchema(Schema):
 # ---------------------------------------------------------------------------
 # Schema di risposta per le PUT (restituiscono il modulo aggiornato)
 # ---------------------------------------------------------------------------
+
 
 class AnagraficaResponseSchema(Schema):
     version: int
@@ -174,6 +178,7 @@ class RelazioneFinaleResponseSchema(Schema):
 # Schema di errore
 # ---------------------------------------------------------------------------
 
+
 class ConflictResponseSchema(Schema):
     error: str = "conflict"
     server_version: int
@@ -188,8 +193,10 @@ class ValidationErrorResponseSchema(Schema):
 # Fase 2: lista con filtri, dettaglio esteso, permessi calcolati, allegati, PDF, referenti
 # ---------------------------------------------------------------------------
 
+
 class ReferenteSchema(Schema):
     """Capo Squadriglia o Capo Reparto referente del diario (Socio)."""
+
     id: int
     nome: str
     cognome: str
@@ -207,6 +214,7 @@ class SceltaSchema(Schema):
 
 class FiltriDiariSchema(Schema):
     """Valori disponibili per i filtri della lista (calcolati sui diari visibili)."""
+
     edizioni: list[OpzioneSchema]
     zone: list[OpzioneSchema]
     gruppi: list[OpzioneSchema]
@@ -219,6 +227,7 @@ class FiltriDiariSchema(Schema):
 
 class OpzioniModuliDiarioSchema(Schema):
     """Scelte dei campi dei moduli 1–5 e limiti delle foto (per i form della SPA)."""
+
     tipi_diario: list[SceltaSchema]
     specialita_squadriglia: list[str]
     specialita_individuali: list[str]
@@ -236,6 +245,7 @@ class PermessiDiarioSchema(Schema):
     """Cosa può fare l'utente corrente sul diario: sempre calcolato dalle regole backend
     (`apps.diaries.permessi`, `apps.evaluations.actions`). Solo per l'interfaccia: ogni
     endpoint ricontrolla."""
+
     puo_modificare_moduli: bool
     puo_vedere_relazione: bool
     puo_modificare_relazione: bool
@@ -253,6 +263,7 @@ class PermessiDiarioSchema(Schema):
 
 class StatoModuliSchema(Schema):
     """Presenza dei moduli e loro versione (0 = non ancora salvato)."""
+
     anagrafica: bool
     presentazione: bool
     impresa_1: bool
@@ -290,6 +301,7 @@ class AllegatoSchema(Schema):
 
 class DiarioListaSchema(DiarioListSchema):
     """Riga della lista: i campi di `DiarioListSchema` (app mobile) più quelli della tabella web."""
+
     zona_id: int | None = None
     gruppo_id: int | None = None
     reparto_id: int | None = None
@@ -369,6 +381,7 @@ class DiarioListaSchema(DiarioListSchema):
 class DiarioDettaglioSchema(DiarioDetailSchema):
     """Dettaglio: i campi di `DiarioDetailSchema` (app mobile) più stato moduli, scadenze,
     referenti, allegati e permessi calcolati."""
+
     squadriglia_id: int | None = None
     reparto_id: int | None = None
     csq: ReferenteSchema | None = None
@@ -384,6 +397,7 @@ class DiarioDettaglioSchema(DiarioDetailSchema):
 
 class DiarioStatoLeggeroSchema(Schema):
     """Equivalente di `GET /api/diari/<pk>/` della PWA (stato per la compilazione offline)."""
+
     stato: str
     stato_display: str
     tipo: str
@@ -454,6 +468,7 @@ class CambioCrpRepartoRispostaSchema(Schema):
 
 class PdfStatoSchema(Schema):
     """Stato del PDF del diario: `pronto` | `da_generare` | `in_generazione` | `bloccato`."""
+
     stato: str
     messaggio: str
     sincrono: bool

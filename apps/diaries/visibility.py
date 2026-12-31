@@ -1,5 +1,6 @@
 # apps/diaries/visibility.py
 """Logica di visibilità dei diari condivisa tra view web, API e export."""
+
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
@@ -26,7 +27,9 @@ def diari_visibili(user: User, edizione=None) -> QuerySet:
     qs = Diario.objects.select_related(
         "edizione",
         "squadriglia__reparto__gruppo__zona",
-        "csq", "crp", "anagrafica",
+        "csq",
+        "crp",
+        "anagrafica",
     )
     if edizione is not None:
         qs = qs.filter(edizione=edizione)
@@ -42,6 +45,7 @@ def diari_visibili(user: User, edizione=None) -> QuerySet:
 
     if user.ruolo == "pgv":
         from apps.evaluations.models import AssegnazionePGV
+
         assegnati = AssegnazionePGV.objects.filter(pgv=user).values_list(
             "valutazione__diario_id", flat=True
         )

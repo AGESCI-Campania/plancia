@@ -1,4 +1,5 @@
 """Statistiche per zona (Admin, Segreteria, Incaricati EG). Calcoli in `apps.stats.services`."""
+
 from __future__ import annotations
 
 from ninja import Router
@@ -11,8 +12,11 @@ from apps.stats import services
 router = Router(tags=["statistiche"])
 
 
-@router.get("", response={200: StatisticheSchema, 401: ErroreSchema, 403: ErroreSchema},
-            summary="Dati della dashboard statistiche per zona")
+@router.get(
+    "",
+    response={200: StatisticheSchema, 401: ErroreSchema, 403: ErroreSchema},
+    summary="Dati della dashboard statistiche per zona",
+)
 def statistiche(request, edizione_id: int | None = None):
     """Senza `edizione_id` usa l'edizione aperta o in valutazione più recente (o l'ultima)."""
     from apps.accounts.models import Ruolo
@@ -27,7 +31,6 @@ def statistiche(request, edizione_id: int | None = None):
         "per_zona": services.stats_per_zona(edizione) if edizione else [],
         "globali": services.stats_globali(edizione) if edizione else None,
         "ticket": services.stats_ticket(edizione) if edizione else None,
-        "puo_pubblicare_esiti": edizione is not None and (
-            user.is_superuser or user.ruolo in (Ruolo.INCARICATO_EG, Ruolo.ADMIN)
-        ),
+        "puo_pubblicare_esiti": edizione is not None
+        and (user.is_superuser or user.ruolo in (Ruolo.INCARICATO_EG, Ruolo.ADMIN)),
     }

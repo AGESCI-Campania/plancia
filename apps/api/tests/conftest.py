@@ -5,11 +5,12 @@ Uso tipico:
     def test_qualcosa(client_di, diario):
         r = client_di("crp").get(f"/api/v1/diari/{diario.pk}")
 
-Gli utenti di staff hanno la MFA (TOTP) configurata, come richiesto dal loro ruolo.
+Gli utenti di tutti i ruoli tranne il CSQ hanno la MFA (TOTP) configurata, come richiesto dal loro ruolo.
 `client_di(ruolo)` restituisce un `django.test.Client` autenticato con l'utente di quel ruolo
 (cookie di sessione, come la SPA); `"estraneo"` è un CSQ di un'altra squadriglia, `"anonimo"`
 un client non autenticato. Gli utenti hanno la `Nomina` corrispondente al ruolo attivo.
 """
+
 from __future__ import annotations
 
 import json
@@ -46,8 +47,13 @@ def _socio(org, codice: str, categoria: str, nome: str):
     from apps.org.models import Socio
 
     return Socio.objects.create(
-        codice_socio=codice, nome=nome, cognome="Test", email=f"{nome.lower()}@test.it",
-        categoria=categoria, zona=org["zona"], gruppo=org["gruppo"],
+        codice_socio=codice,
+        nome=nome,
+        cognome="Test",
+        email=f"{nome.lower()}@test.it",
+        categoria=categoria,
+        zona=org["zona"],
+        gruppo=org["gruppo"],
     )
 
 
@@ -72,7 +78,10 @@ def utenti(db, org) -> dict[str, User]:
             u.refresh_from_db()  # il signal ensure_superuser_ruolo corregge il ruolo a DB
         else:
             u = User.objects.create_user(
-                username=email, email=email, password="pw-test-123", ruolo=ruolo,
+                username=email,
+                email=email,
+                password="pw-test-123",
+                ruolo=ruolo,
                 socio=soci.get(chiave),
             )
         Nomina.objects.get_or_create(utente=u, ruolo=u.ruolo, defaults={"socio": u.socio})
@@ -83,7 +92,7 @@ def utenti(db, org) -> dict[str, User]:
 
 
 # Ruoli con MFA obbligatoria: in produzione non usano l'API senza averla configurata.
-RUOLI_CON_MFA = ("admin", "segreteria", "incaricato_eg")
+RUOLI_CON_MFA = ("admin", "segreteria", "incaricato_eg", "pgv", "crp")
 
 
 def _attiva_totp(utente: User) -> None:
@@ -111,7 +120,8 @@ def edizione(db):
 
     oggi = timezone.now().date()
     return Edizione.objects.create(
-        anno=2098, stato=StatoEdizione.APERTA,
+        anno=2098,
+        stato=StatoEdizione.APERTA,
         scadenza_evento=oggi + timezone.timedelta(days=30),
         scadenza_assemblea=oggi + timezone.timedelta(days=60),
     )
@@ -121,9 +131,12 @@ def edizione(db):
 def diario(db, edizione, org, utenti) -> Diario:
     """Diario delle Tigri: Capo Squadriglia `utenti["csq"]`, Capo Reparto `utenti["crp"]`."""
     return Diario.objects.create(
-        edizione=edizione, squadriglia=org["squadriglia"],
-        csq=utenti["csq"].socio, crp=utenti["crp"].socio,
-        tipo=TipoDiario.NUOVO, stato=StatoDiario.IN_COMPILAZIONE,
+        edizione=edizione,
+        squadriglia=org["squadriglia"],
+        csq=utenti["csq"].socio,
+        crp=utenti["crp"].socio,
+        tipo=TipoDiario.NUOVO,
+        stato=StatoDiario.IN_COMPILAZIONE,
         scadenza_riferimento=ScadenzaRiferimento.PRIMA,
     )
 

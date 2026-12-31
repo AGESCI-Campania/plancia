@@ -1,4 +1,5 @@
 """Schemi dei dati pubblici del sito (`GET /sito`)."""
+
 from __future__ import annotations
 
 from datetime import datetime

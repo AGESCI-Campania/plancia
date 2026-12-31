@@ -1,5 +1,6 @@
 # apps/diaries/tests/test_fsm.py
 """Test della FSM del Diario (docs sez. 6)."""
+
 import pytest
 from django.utils import timezone
 
@@ -151,6 +152,7 @@ class TestModuliCsqCompleti:
 
     def _crea_ana_pres(self, diario):
         from apps.diaries.models import Anagrafica, Presentazione
+
         Anagrafica.objects.create(diario=diario)
         Presentazione.objects.create(diario=diario)
 
@@ -159,18 +161,21 @@ class TestModuliCsqCompleti:
 
     def test_nuovo_solo_anagrafica_false(self, diario):
         from apps.diaries.models import Anagrafica
+
         Anagrafica.objects.create(diario=diario)
         assert diario.moduli_csq_completi is False
 
     def test_nuovo_con_imp1_senza_imp2_missione_false(self, diario):
         self._crea_ana_pres(diario)
         from apps.diaries.models import Impresa
+
         Impresa.objects.create(diario=diario, numero=1)
         assert diario.moduli_csq_completi is False
 
     def test_nuovo_con_imp1_imp2_senza_missione_false(self, diario):
         self._crea_ana_pres(diario)
         from apps.diaries.models import Impresa
+
         Impresa.objects.create(diario=diario, numero=1)
         Impresa.objects.create(diario=diario, numero=2)
         assert diario.moduli_csq_completi is False
@@ -178,6 +183,7 @@ class TestModuliCsqCompleti:
     def test_nuovo_tutti_moduli_true(self, diario):
         self._crea_ana_pres(diario)
         from apps.diaries.models import Impresa, Missione
+
         Impresa.objects.create(diario=diario, numero=1)
         Impresa.objects.create(diario=diario, numero=2)
         Missione.objects.create(diario=diario)
@@ -188,6 +194,7 @@ class TestModuliCsqCompleti:
         diario.save(update_fields=["tipo"])
         self._crea_ana_pres(diario)
         from apps.diaries.models import Impresa
+
         Impresa.objects.create(diario=diario, numero=1)
         assert diario.moduli_csq_completi is True
 
@@ -203,6 +210,7 @@ class TestModuliCsqCompleti:
         diario.save(update_fields=["tipo"])
         self._crea_ana_pres(diario)
         from apps.diaries.models import Impresa
+
         Impresa.objects.create(diario=diario, numero=1)
         # Nessuna impresa2, nessuna missione
         assert diario.moduli_csq_completi is True

@@ -6,6 +6,7 @@ A ogni login SSO la foto locale si allinea al claim `picture` della risposta `us
 Gli URL non si scaricano (niente richieste a servizi esterni). Senza `userinfo` (solo
 `id_token`) non si tocca niente. Un errore sulla foto non blocca mai il login.
 """
+
 from __future__ import annotations
 
 import base64
@@ -21,7 +22,12 @@ logger = logging.getLogger(__name__)
 
 TIPI_AMMESSI = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif"}
 # Formato Pillow atteso per ogni tipo dichiarato nel data-URI
-_FORMATI_PILLOW = {"image/jpeg": "JPEG", "image/png": "PNG", "image/webp": "WEBP", "image/gif": "GIF"}
+_FORMATI_PILLOW = {
+    "image/jpeg": "JPEG",
+    "image/png": "PNG",
+    "image/webp": "WEBP",
+    "image/gif": "GIF",
+}
 DIMENSIONE_MASSIMA = 512 * 1024
 
 
@@ -101,4 +107,6 @@ def allinea_avatar(user, picture: PictureSestante) -> None:
             # URL (Gravatar) o nessuna foto: su Sestante non c'è più un'immagine caricata
             _rimuovi(user)
     except Exception:  # noqa: BLE001 - la foto non deve mai bloccare il login
-        logger.warning("Immagine del profilo da Sestante non allineata per %s", user.pk, exc_info=True)
+        logger.warning(
+            "Immagine del profilo da Sestante non allineata per %s", user.pk, exc_info=True
+        )

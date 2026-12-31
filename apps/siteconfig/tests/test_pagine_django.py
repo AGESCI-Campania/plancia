@@ -1,5 +1,6 @@
 """Percorsi serviti da Django dopo il passaggio alla SPA: pagine d'errore statiche,
 manutenzione, CSP, URL rimasti e rimossi."""
+
 from pathlib import Path
 
 import pytest
@@ -13,8 +14,15 @@ TEMPLATES = Path(settings.BASE_DIR) / "templates"
 
 
 @pytest.mark.parametrize(
-    "nome", ["403.html", "404.html", "500.html", "403_csrf.html", "403_mfa.html",
-             "siteconfig/manutenzione.html"],
+    "nome",
+    [
+        "403.html",
+        "404.html",
+        "500.html",
+        "403_csrf.html",
+        "403_mfa.html",
+        "siteconfig/manutenzione.html",
+    ],
 )
 def test_pagine_errore_autonome(nome):
     """HTML statico: niente ereditarietà, tag o statici del tema (devono reggere anche a DB giù)."""
@@ -64,7 +72,7 @@ class TestManutenzione:
         yield
         imposta_manutenzione(False)
 
-    def _utente(self, ruolo=Ruolo.CRP, **extra) -> User:
+    def _utente(self, ruolo=Ruolo.CSQ, **extra) -> User:
         return User.objects.create_user(
             username=f"{ruolo}@t.it", email=f"{ruolo}@t.it", password="x", ruolo=ruolo, **extra
         )
@@ -106,6 +114,21 @@ def test_csp_inviata_dal_middleware(client):
 
 
 @pytest.mark.django_db
+def test_csp_attiva_anche_nei_test(client):
+    """Uguale in sviluppo, test e produzione (linee guida § 6.1): niente eval né blob:."""
+    csp = client.get("/healthz/")["Content-Security-Policy"]
+    assert "script-src 'self';" in csp
+    assert "unsafe-eval" not in csp and "blob:" not in csp
+
+
+@pytest.mark.django_db
+def test_documentazione_api_senza_cdn(client):
+    """Swagger dai file statici locali: la CSP blocca gli script esterni."""
+    html = client.get("/api/v1/docs").content.decode()
+    assert "/static/ninja/" in html and "cdn.jsdelivr.net" not in html
+
+
+@pytest.mark.django_db
 def test_proxy_csp_larga_e_solo_admin(client):
     from unittest import mock
 
@@ -121,18 +144,35 @@ def test_proxy_csp_larga_e_solo_admin(client):
 
 
 class TestUrl:
-    @pytest.mark.parametrize("percorso", [
-        "/healthz/", "/admin/", "/drive/oauth/callback/", "/impostazioni/gmail-smtp/oauth/callback/",
-        "/anymail/webhook/", "/mailadmin/", "/celery/x", "/_allauth/browser/v1/auth/session",
-        "/api/v1/sito",
-    ])
+    @pytest.mark.parametrize(
+        "percorso",
+        [
+            "/healthz/",
+            "/admin/",
+            "/drive/oauth/callback/",
+            "/impostazioni/gmail-smtp/oauth/callback/",
+            "/anymail/webhook/",
+            "/mailadmin/",
+            "/celery/x",
+            "/_allauth/browser/v1/auth/session",
+            "/api/v1/sito",
+        ],
+    )
     def test_percorsi_rimasti(self, percorso):
         resolve(percorso)
 
-    @pytest.mark.parametrize("nome", [
-        "home", "diaries:list", "editions:list", "siteconfig:impostazioni", "hijack:acquire",
-        "account_login", "accounts:profilo",
-    ])
+    @pytest.mark.parametrize(
+        "nome",
+        [
+            "home",
+            "diaries:list",
+            "editions:list",
+            "siteconfig:impostazioni",
+            "hijack:acquire",
+            "account_login",
+            "accounts:profilo",
+        ],
+    )
     def test_interfaccia_django_rimossa(self, nome):
         with pytest.raises(NoReverseMatch):
             reverse(nome)

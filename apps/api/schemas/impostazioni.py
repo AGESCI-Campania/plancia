@@ -5,6 +5,7 @@ I campi segreti (password SMTP, API key e webhook secret del provider) non sono 
 restituiti: le letture espongono `<campo>_impostato: bool`; in scrittura un valore vuoto
 o assente lascia invariato quello salvato.
 """
+
 from __future__ import annotations
 
 from datetime import datetime
@@ -58,7 +59,6 @@ class EmailSchema(Schema):
 
 
 class SicurezzaSchema(Schema):
-    mfa_obbligatoria_ruoli_estesi: bool
     axes_failure_limit: int
     axes_cooloff_minutes: int
     axes_use_attempt_expiration: bool
@@ -120,7 +120,6 @@ class EmailIn(Schema):
 
 
 class SicurezzaIn(Schema):
-    mfa_obbligatoria_ruoli_estesi: bool | None = None
     axes_failure_limit: int | None = None
     axes_cooloff_minutes: int | None = None
     axes_use_attempt_expiration: bool | None = None

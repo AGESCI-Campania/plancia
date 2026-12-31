@@ -1,4 +1,5 @@
 """API valutazione: dettaglio con visibilità per ruolo, assegnazione, proposte, pubblicazione."""
+
 from __future__ import annotations
 
 from unittest import mock
@@ -32,6 +33,7 @@ def _url(diario, suffisso: str = "") -> str:
 
 
 # --- Dettaglio e visibilità ------------------------------------------------------
+
 
 def test_dettaglio_staff_con_azioni(client_di, inviato, utenti):
     valuta_direttamente(inviato, "approvata", "Bene", utenti["incaricato_eg"])
@@ -103,10 +105,21 @@ def test_capo_reparto_altrui_non_vede(client_di, inviato, utenti, org):
 
     valuta_direttamente(inviato, "approvata", "", utenti["incaricato_eg"])
     pubblica_esito(inviato, utenti["incaricato_eg"])
-    socio = Socio.objects.create(codice_socio="700099", nome="Altro", cognome="Crp",
-                                 categoria="capo", zona=org["zona"], gruppo=org["gruppo"])
-    altro = User.objects.create_user(username="altrocrp@test.it", email="altrocrp@test.it",
-                                     password="pw-test-123", ruolo="crp", socio=socio)
+    socio = Socio.objects.create(
+        codice_socio="700099",
+        nome="Altro",
+        cognome="Crp",
+        categoria="capo",
+        zona=org["zona"],
+        gruppo=org["gruppo"],
+    )
+    altro = User.objects.create_user(
+        username="altrocrp@test.it",
+        email="altrocrp@test.it",
+        password="pw-test-123",
+        ruolo="crp",
+        socio=socio,
+    )
     Nomina.objects.get_or_create(utente=altro, ruolo="crp", defaults={"socio": socio})
     from django.test import Client
 
@@ -126,11 +139,16 @@ def test_pgv_solo_assegnati(client_di, inviato, utenti):
 
 def test_anonimo_401(client_di, inviato):
     assert client_di("anonimo").get(_url(inviato)).status_code == 401
-    assert client_di("anonimo").post(_url(inviato, "/valuta"),
-                                     **json_body({"esito": "approvata"})).status_code == 401
+    assert (
+        client_di("anonimo")
+        .post(_url(inviato, "/valuta"), **json_body({"esito": "approvata"}))
+        .status_code
+        == 401
+    )
 
 
 # --- Assegnazione e flusso Pattuglia GV --------------------------------------------
+
 
 def test_assegna_pgv(client_di, inviato, utenti):
     body = json_body({"pgv_pk": utenti["pgv"].pk})
@@ -140,25 +158,31 @@ def test_assegna_pgv(client_di, inviato, utenti):
     assert r.status_code == 200
     assert [a["pgv_pk"] for a in r.json()["assegnazioni"]] == [utenti["pgv"].pk]
     # Un utente che non è della Pattuglia GV non si può assegnare
-    r = client_di("admin").post(_url(inviato, "/assegna-pgv"),
-                                **json_body({"pgv_pk": utenti["crp"].pk}))
+    r = client_di("admin").post(
+        _url(inviato, "/assegna-pgv"), **json_body({"pgv_pk": utenti["crp"].pk})
+    )
     assert r.status_code == 422
-    assert client_di("admin").post(_url(inviato, "/assegna-pgv"),
-                                   **json_body({"pgv_pk": 999999})).status_code == 404
+    assert (
+        client_di("admin")
+        .post(_url(inviato, "/assegna-pgv"), **json_body({"pgv_pk": 999999}))
+        .status_code
+        == 404
+    )
 
 
 def test_proposta_conferma(client_di, inviato, utenti):
     assegna_pgv(inviato, utenti["pgv"], utenti["incaricato_eg"])
-    r = client_di("pgv").post(_url(inviato, "/proposta"),
-                              **json_body({"esito": "maggiori_info"}))
+    r = client_di("pgv").post(_url(inviato, "/proposta"), **json_body({"esito": "maggiori_info"}))
     assert r.status_code == 422  # la Pattuglia GV non propone "maggiori informazioni"
-    r = client_di("pgv").post(_url(inviato, "/proposta"),
-                              **json_body({"esito": "approvata", "note": "Ok"}))
+    r = client_di("pgv").post(
+        _url(inviato, "/proposta"), **json_body({"esito": "approvata", "note": "Ok"})
+    )
     assert r.status_code == 200 and r.json()["stato"] == StatoValutazione.IN_REVISIONE
     assert r.json()["proposta_esito"] == "approvata"
     # Segreteria non conferma (come la vista web), l'Incaricato sì
-    assert client_di("segreteria").post(_url(inviato, "/conferma"),
-                                        **json_body({})).status_code == 403
+    assert (
+        client_di("segreteria").post(_url(inviato, "/conferma"), **json_body({})).status_code == 403
+    )
     r = client_di("incaricato_eg").post(_url(inviato, "/conferma"), **json_body({"note": "Sì"}))
     assert r.status_code == 200 and r.json()["esito"] == "approvata"
     inviato.refresh_from_db()
@@ -181,25 +205,42 @@ def test_pgv_non_assegnato_non_propone(client_di, inviato, utenti):
     Valutazione.objects.create(diario=inviato)
     r = client_di("pgv").post(_url(inviato, "/proposta"), **json_body({"esito": "approvata"}))
     assert r.status_code == 403
-    assert client_di("crp").post(_url(inviato, "/proposta"),
-                                 **json_body({"esito": "approvata"})).status_code == 403
+    assert (
+        client_di("crp")
+        .post(_url(inviato, "/proposta"), **json_body({"esito": "approvata"}))
+        .status_code
+        == 403
+    )
 
 
 # --- Valutazione diretta, modifica, pubblicazione ----------------------------------
 
-def test_valuta_modifica_pubblica(client_di, inviato, utenti):
-    assert client_di("crp").post(_url(inviato, "/valuta"),
-                                 **json_body({"esito": "approvata"})).status_code == 403
-    r = client_di("segreteria").post(_url(inviato, "/valuta"),
-                                     **json_body({"esito": "maggiori_info", "note": "Foto?"}))
-    assert r.status_code == 200 and r.json()["diario_stato"] == StatoDiario.MAGGIORI_INFO
-    assert client_di("admin").post(_url(inviato, "/valuta"),
-                                   **json_body({"esito": "boh"})).status_code == 422
 
-    assert client_di("segreteria").post(_url(inviato, "/modifica"),
-                                        **json_body({"esito": "approvata"})).status_code == 403
-    r = client_di("incaricato_eg").post(_url(inviato, "/modifica"),
-                                        **json_body({"esito": "approvata"}))
+def test_valuta_modifica_pubblica(client_di, inviato, utenti):
+    assert (
+        client_di("crp")
+        .post(_url(inviato, "/valuta"), **json_body({"esito": "approvata"}))
+        .status_code
+        == 403
+    )
+    r = client_di("segreteria").post(
+        _url(inviato, "/valuta"), **json_body({"esito": "maggiori_info", "note": "Foto?"})
+    )
+    assert r.status_code == 200 and r.json()["diario_stato"] == StatoDiario.MAGGIORI_INFO
+    assert (
+        client_di("admin").post(_url(inviato, "/valuta"), **json_body({"esito": "boh"})).status_code
+        == 422
+    )
+
+    assert (
+        client_di("segreteria")
+        .post(_url(inviato, "/modifica"), **json_body({"esito": "approvata"}))
+        .status_code
+        == 403
+    )
+    r = client_di("incaricato_eg").post(
+        _url(inviato, "/modifica"), **json_body({"esito": "approvata"})
+    )
     assert r.status_code == 200 and r.json()["esito"] == "approvata"
 
     assert client_di("segreteria").post(_url(inviato, "/pubblica")).status_code == 403
@@ -208,8 +249,12 @@ def test_valuta_modifica_pubblica(client_di, inviato, utenti):
     inviato.refresh_from_db()
     assert inviato.pubblicato
     # Dopo la pubblicazione non si modifica più
-    assert client_di("incaricato_eg").post(_url(inviato, "/modifica"),
-                                           **json_body({"esito": "non_approvata"})).status_code == 422
+    assert (
+        client_di("incaricato_eg")
+        .post(_url(inviato, "/modifica"), **json_body({"esito": "non_approvata"}))
+        .status_code
+        == 422
+    )
 
 
 def test_pubblica_senza_esito_422(client_di, inviato):
@@ -224,6 +269,7 @@ def test_valuta_stato_non_valutabile(client_di, diario):
 
 # --- Transizioni FSM (endpoint esistente) -------------------------------------------
 
+
 def test_azioni_fsm(client_di, diario):
     url = f"/api/v1/diari/{diario.pk}/azioni"
     assert client_di("estraneo").post(f"{url}/csq-invia").status_code == 403
@@ -237,8 +283,9 @@ def test_azioni_fsm(client_di, diario):
 def test_rettifica_esito_prima_della_pubblicazione(client_di, inviato, utenti):
     """L'Incaricato modifica una decisione già presa (diario approvato → non approvato)."""
     valuta_direttamente(inviato, "approvata", "", utenti["incaricato_eg"])
-    r = client_di("incaricato_eg").post(_url(inviato, "/modifica"),
-                                        **json_body({"esito": "non_approvata", "note": "Rivisto"}))
+    r = client_di("incaricato_eg").post(
+        _url(inviato, "/modifica"), **json_body({"esito": "non_approvata", "note": "Rivisto"})
+    )
     assert r.status_code == 200, r.content
     inviato.refresh_from_db()
     assert inviato.stato == StatoDiario.NON_APPROVATO

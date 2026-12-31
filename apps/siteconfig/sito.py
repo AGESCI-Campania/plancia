@@ -2,6 +2,7 @@
 
 Usati da `GET /api/v1/sito` (SPA).
 """
+
 from __future__ import annotations
 
 from typing import Any
@@ -53,7 +54,9 @@ def pagine_statiche() -> list[dict[str, str]]:
     from apps.siteconfig.models import PaginaStatica, SlugPagina
 
     titoli = dict(PaginaStatica.objects.values_list("slug", "titolo"))
-    return [{"slug": slug, "titolo": titoli.get(slug) or label} for slug, label in SlugPagina.choices]
+    return [
+        {"slug": slug, "titolo": titoli.get(slug) or label} for slug, label in SlugPagina.choices
+    ]
 
 
 def pagina_statica(slug: str) -> dict[str, Any]:
@@ -67,10 +70,14 @@ def pagina_statica(slug: str) -> dict[str, Any]:
     pagina = PaginaStatica.objects.filter(slug=slug).first()
     if pagina is None:
         return {
-            "slug": slug, "titolo": SlugPagina(slug).label,
-            "contenuto": "<p>Contenuto non ancora disponibile.</p>", "aggiornato_at": None,
+            "slug": slug,
+            "titolo": SlugPagina(slug).label,
+            "contenuto": "<p>Contenuto non ancora disponibile.</p>",
+            "aggiornato_at": None,
         }
     return {
-        "slug": pagina.slug, "titolo": pagina.titolo,
-        "contenuto": pagina.contenuto, "aggiornato_at": pagina.aggiornato_at,
+        "slug": pagina.slug,
+        "titolo": pagina.titolo,
+        "contenuto": pagina.contenuto,
+        "aggiornato_at": pagina.aggiornato_at,
     }
