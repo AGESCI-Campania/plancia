@@ -1,8 +1,48 @@
 # Changelog di Plancia
 
-Una sezione per release: `## X.Y.Z — AAAA-MM-GG`, dalla più recente. `scripts/aggiorna.sh`
-mostra le sezioni tra la versione installata e quella nuova; le note della GitHub Release si
-copiano da qui.
+Una sezione per release, dalla più recente. Dalle prossime versioni il formato è
+`## vX.Y.Z — AAAA-MM-GG` (le sezioni vecchie restano come sono). In testa c'è
+`## Non rilasciato`. `scripts/aggiorna.sh` mostra le sezioni tra la versione installata e quella
+nuova; le note della GitHub Release si copiano da qui. Le variabili nuove di `.env.template` vanno
+indicate qui.
+
+## Non rilasciato
+
+### Per chi usa Plancia
+
+- **Verifica in due passaggi obbligatoria per tutti i ruoli tranne il Capo Squadriglia.** Capi
+  Reparto e Pattuglia GV che entrano con email e password devono configurarla al primo accesso
+  (lo stesso con Google, Microsoft o Apple). Chi entra con SSO AGESCI Campania no. Vale anche per
+  l'app mobile.
+- **Link di invito**: a chi ha già la verifica in due passaggi configurata non apre più la
+  sessione. L'invito si attiva e poi si accede con le proprie credenziali.
+
+### Per chi amministra
+
+- **Tolta l'impostazione** «MFA obbligatoria per Segreteria e Incaricati EG». C'è una migrazione
+  del database: se la nuova versione non parte, per tornare alla precedente bisogna
+  [ripristinare il database](docs/installazione.md#aggiornamento-non-riuscito-con-il-database-cambiato).
+- **Intestazioni di sicurezza** (Content-Security-Policy e altre) anche sulle pagine
+  dell'applicazione servite da nginx.
+- **Healthcheck** anche per `beat`, `flower` e `mailpit`.
+- **Backup**: l'archivio si chiama `plancia-AAAAMMGG-HHMMSS.tar.gz` e contiene il file
+  `versione`. Il timer parte alle 02:30 con un ritardo casuale fino a 5 minuti. Chi copia gli
+  archivi filtrando per nome controlli il filtro.
+- **Guida di installazione** nuova: [docs/installazione.md](docs/installazione.md).
+- **Una volta sola, dopo l'aggiornamento dalla 3.0.x**: il primo aggiornamento usa l'`aggiorna.sh`
+  vecchio, che non installa il timer nuovo. Un amministratore lancia:
+
+  ```bash
+  sudo bash -c 'cd /opt/plancia && source scripts/_comune.sh && installa_timer_systemd plancia-backup backup\ di\ Plancia \*-\*-\*\ 02:30 scripts/backup.sh plancia.service'
+  ```
+
+  Se lo script stampa un comando con `installa_backup_systemd`, va ignorato: quella funzione non
+  esiste più. Finché il comando qui sopra non viene lanciato, il backup continua con le unit
+  vecchie.
+
+### Variabili nuove in `.env.template`
+
+Nessuna. `BACKUP_DIR` e `BACKUP_GIORNI` ora sono facoltative.
 
 ## 3.0.8 — 2026-11-25
 

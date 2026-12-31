@@ -23,7 +23,7 @@ abbiano fatto almeno un login SSO riuscito. Non disattivarlo autonomamente.
 | Issuer / discovery | `https://auth.agescicampania.net/application/o/plancia/` (`SOCIAL_SESTANTE_SERVER_URL` per sovrascriverlo) |
 | Credenziali | `SOCIAL_SESTANTE_CLIENT_ID`, `SOCIAL_SESTANTE_CLIENT_SECRET` in `.env` (mai nel repo) |
 | Callback (blueprint) | `https://plancia.agescicampania.net/accounts/oidc/sestante/login/callback/` |
-| Launch URL | `https://plancia.agescicampania.net/accounts/oidc/sestante/login/?next=/` |
+| Launch URL | `https://plancia.agescicampania.net/accesso` |
 | Blueprint | `blueprints/provider-plancia.yaml` nel repo `sestante` (lo gestisce l'utente) |
 
 - La callback è quella di allauth 65.x (prefisso `oidc`, `SOCIALACCOUNT_OPENID_CONNECT_URL_PREFIX`

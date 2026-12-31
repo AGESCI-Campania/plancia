@@ -30,14 +30,8 @@ Inizia dalla [Panoramica e ruoli](manuale/index.md) per una visione d'insieme.
 
 Per chi installa e configura Plancia:
 
+- [Installazione sul server](installazione.md) — installazione, aggiornamento, backup, ripristino
 - [Configurazione provider email](guide/email_provider.md) — SMTP, Brevo, Mailgun, Postmark, ecc.
 - [Google Drive OAuth](guide/google_drive_oauth.md) — caricamento automatico PDF/Excel su Drive
 - [Autenticazione social](guide/social_auth.md) — Google, Microsoft, Apple login
 - [SSO AGESCI Campania](guide/sso_sestante.md) — accesso con Sestante
-
----
-
-## Installazione
-
-Per installazione e deployment consulta il [README](https://github.com/AGESCI-Campania/plancia#readme)
-del repository.

@@ -7,8 +7,7 @@ ufficiali. Ha anche accesso alla gestione (edizioni, utenti, inviti, import: ved
 Admin) e alle **Statistiche**.
 
 > L'Incaricato EG deve usare la **verifica in due passaggi**: al primo accesso Plancia porta alla
-> pagina *Password e sicurezza* per configurarla (salvo accesso con SSO AGESCI Campania, o se
-> l'Admin l'ha resa facoltativa).
+> pagina *Password e sicurezza* per configurarla (salvo accesso con SSO AGESCI Campania).
 
 ---
 
