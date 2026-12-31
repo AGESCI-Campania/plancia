@@ -11,6 +11,7 @@ from django.http import HttpResponse, JsonResponse
 from django.template.loader import get_template
 
 from apps.accounts.adapters import mfa_da_configurare
+from apps.accounts.operatore import operatore_id
 
 # Percorsi esclusi: allauth headless (serve proprio a configurare la MFA), API (regola
 # applicata da PlanciaAuth), callback dei provider, statici, healthcheck.
@@ -78,3 +79,18 @@ class CredenzialiInImpersonazioneMiddleware:
         if request.method in ("GET", "HEAD", "OPTIONS"):
             return False
         return not (request.method == "DELETE" and percorso.endswith("/auth/session"))
+
+
+class OperatoreMiddleware:
+    """Rende disponibile ai servizi l'operatore che impersona (`apps.accounts.operatore`)."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        storia = request.session.get("hijack_history") or [None]
+        token = operatore_id.set(int(storia[-1]) if storia[-1] else None)
+        try:
+            return self.get_response(request)
+        finally:
+            operatore_id.reset(token)

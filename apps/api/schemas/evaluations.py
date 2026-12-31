@@ -60,3 +60,21 @@ class ConfermaBodySchema(Schema):
 
 class ActionErrorSchema(Schema):
     detail: str
+
+
+class VoceStoricoSchema(Schema):
+    """Una transizione o decisione sul diario (solo staff)."""
+
+    id: int
+    azione: str
+    azione_display: str
+    stato_da: str
+    stato_da_display: str
+    stato_a: str
+    stato_a_display: str
+    esito_da_display: str | None
+    esito_a_display: str | None
+    nota: str
+    autore: str | None  # None = operazione automatica o utente eliminato
+    operatore: str | None  # chi impersonava l'autore
+    creato_at: datetime

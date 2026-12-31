@@ -8,6 +8,11 @@ indicate qui.
 
 ## Non rilasciato
 
+- **Storico dei diari**: ogni passaggio di stato e ogni decisione sull'esito restano registrati con
+  data, autore e, in caso di impersonazione, chi operava davvero. Lo vedono solo Admin, Segreteria e
+  Incaricati EG. Parte da questa versione: per i passaggi precedenti non ci sono dati.
+- **Pannello admin**: le valutazioni sono in sola lettura; esito e stato si cambiano da Plancia.
+- **Tema AGESCI 3.0.0a9** con testi più leggibili; caratteri serviti da Plancia e non più da Google.
 - **Impersonazione**: chi impersona un utente non può più vedere o modificare le sue credenziali
   (password, email di accesso, MFA, passkey, account social, sessioni).
 - **Aggiornamento del server**: se non si riesce a passare al codice nuovo, a conservare le immagini

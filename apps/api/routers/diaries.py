@@ -762,7 +762,7 @@ def _put_anagrafica(request, diario_id: int, payload: VersionedPutSchema):
                 return Status(409, ConflictResponseSchema(server_version=0))
             anagrafica = Anagrafica(diario=d)
 
-        inizia_se_necessario(d)
+        inizia_se_necessario(d, user)
         _apply_anagrafica(anagrafica, d, cleaned)
         anagrafica.version = payload.version + 1
         anagrafica.save()
@@ -861,7 +861,7 @@ def _put_presentazione(request, diario_id: int, payload: VersionedPutSchema):
             pres = Presentazione(diario=d)
             pres.save()
 
-        inizia_se_necessario(d)
+        inizia_se_necessario(d, request.auth)
         pres.cosa_sappiamo_fare = cosa_sappiamo_fare
         pres.version = payload.version + 1
         pres.save()
@@ -988,7 +988,7 @@ def _put_impresa(request, diario_id: int, numero: int, payload: VersionedPutSche
             impresa = Impresa(diario=d, numero=numero)
             impresa.save()
 
-        inizia_se_necessario(d)
+        inizia_se_necessario(d, request.auth)
         impresa.titolo = titolo
         impresa.data_inizio = data_inizio
         impresa.data_fine = data_fine
@@ -1094,7 +1094,7 @@ def _put_missione(request, diario_id: int, payload: VersionedPutSchema):
                 return Status(409, ConflictResponseSchema(server_version=0))
             missione = Missione(diario=d)
 
-        inizia_se_necessario(d)
+        inizia_se_necessario(d, request.auth)
         missione.titolo = titolo
         missione.data = data_missione
         missione.descrizione_svolgimento = descrizione

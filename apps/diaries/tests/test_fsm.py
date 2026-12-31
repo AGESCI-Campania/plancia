@@ -4,7 +4,7 @@
 import pytest
 from django.utils import timezone
 
-from apps.diaries.models import Diario, ScadenzaRiferimento, StatoDiario, TipoDiario
+from apps.diaries.models import AzioneDiario, Diario, ScadenzaRiferimento, StatoDiario, TipoDiario
 
 
 @pytest.fixture
@@ -144,7 +144,7 @@ class TestTransizioni:
         diario.stato = StatoDiario.APPROVATO
         diario.save()
         with pytest.raises(ValueError):
-            diario._transita(StatoDiario.INVIATO)
+            diario._transita(StatoDiario.INVIATO, AzioneDiario.INVIO)
 
 
 class TestModuliCsqCompleti:

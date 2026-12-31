@@ -184,12 +184,14 @@ def _import_riga_eg(row: tuple, edizione, dry_run: bool, verbosity: int) -> tupl
     """Processa una riga del foglio Risposte EG. Restituisce (esito, diario_pk|None)."""
     from apps.diaries.models import (
         Anagrafica,
+        AzioneDiario,
         MembroSq,
         Missione,
         Presentazione,
         StatoDiario,
         TipoDiario,
     )
+    from apps.diaries.storico import registra
 
     nome_sq = _val(row, 2)
     reparto = _val(row, 4)
@@ -284,10 +286,11 @@ def _import_riga_eg(row: tuple, edizione, dry_run: bool, verbosity: int) -> tupl
                 miss.save()
 
             # --- Transizione stato ---
-            if diario.stato == StatoDiario.NON_INIZIATO:
-                diario.inizia()
-            if diario.stato == StatoDiario.IN_COMPILAZIONE:
-                diario.csq_invia()
+            if diario.stato in (StatoDiario.NON_INIZIATO, StatoDiario.IN_COMPILAZIONE):
+                with registra(diario, AzioneDiario.IMPORT, None):
+                    if diario.stato == StatoDiario.NON_INIZIATO:
+                        diario.inizia()
+                    diario.csq_invia()
 
         return f"ok: {diario}", diario.pk
 
@@ -553,11 +556,13 @@ class Command(BaseCommand):
             if not dry_run:
                 from apps.diaries.models import Diario, StatoDiario
 
-                resettati = (
-                    Diario.objects.filter(edizione=edizione, stato=StatoDiario.IN_COMPILAZIONE)
-                    .exclude(pk__in=matched_pks)
-                    .update(stato=StatoDiario.NON_INIZIATO)
-                )
+                resettati = 0
+                with transaction.atomic():
+                    for d in Diario.objects.filter(
+                        edizione=edizione, stato=StatoDiario.IN_COMPILAZIONE
+                    ).exclude(pk__in=matched_pks):
+                        d.azzera()
+                        resettati += 1
                 if resettati:
                     self.stdout.write(
                         self.style.WARNING(

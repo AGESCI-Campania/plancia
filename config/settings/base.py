@@ -143,6 +143,7 @@ MIDDLEWARE = [
     "axes.middleware.AxesMiddleware",
     "hijack.middleware.HijackUserMiddleware",
     "apps.accounts.middleware.CredenzialiInImpersonazioneMiddleware",
+    "apps.accounts.middleware.OperatoreMiddleware",
     "apps.accounts.middleware.MFAEnforcementMiddleware",
     "apps.siteconfig.middleware.MaintenanceModeMiddleware",
 ]

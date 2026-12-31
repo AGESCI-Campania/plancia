@@ -98,7 +98,7 @@ cd frontend && npm install && npm run dev   # SPA su :5173 (vedi "Frontend")
 | `accounts` | `User`, `Nomina`, `LoginEvent` |
 | `org` | `Zona`, `Gruppo`, `Reparto`, `Squadriglia`, `Socio` |
 | `editions` | `Edizione` (FSM 4 stati), `Dilazione` |
-| `diaries` | `Diario` (FSM 8 stati), moduli 1–6, `Allegato` |
+| `diaries` | `Diario` (FSM 9 stati), `StoricoDiario`, moduli 1–6, `Allegato` |
 | `notifications` | `MailTemplate`, `Invito`, `TipoInvito`, `DeliveryStatus` |
 | `evaluations` | `Valutazione`, `AssegnazionePGV` |
 | `exports` | PDF WeasyPrint + Excel openpyxl + ODS/CSV riassuntivo diari, tasks Celery |
@@ -270,6 +270,12 @@ Usata dai router API. Tre eccezioni (tradotte dai gestori globali di `apps/api/e
 Funzioni esposte: `csq_invia`, `invia`, `riapri`, `assegna_pgv`, `valuta_direttamente`,
 `proponi_pgv`, `conferma_proposta`, `rigetta_proposta`, `modifica_valutazione`, `pubblica_esito`,
 `pubblica_tutti`.
+
+**Storico** (`apps/diaries/storico.py`, modello `StoricoDiario`): `registra(diario, azione, autore)`
+scrive una riga per azione, nella stessa transazione. `Diario._transita` è l'unico punto che cambia lo
+stato e registra sempre: mai scrivere `diario.stato` a mano né con `.update()`. Mai testi dei moduli;
+la nota solo quando un esito è deciso o cambiato. Chi impersona arriva da `accounts/operatore.py`.
+Si legge con `GET /api/v1/diari/{id}/storico` (solo staff: contiene esiti non pubblicati).
 
 **Non** replicare controlli di permesso nei router per queste azioni — `richiedi_ruolo`
 (`apps/api/permissions.py`) fa il check grossolano (ruolo ammesso?), `actions.py` il check

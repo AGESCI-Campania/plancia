@@ -6,6 +6,7 @@ from django.contrib import admin
 from apps.diaries.models import (
     Allegato,
     Anagrafica,
+    AzioneDiario,
     Diario,
     EsitoSpecialita,
     Impresa,
@@ -16,6 +17,7 @@ from apps.diaries.models import (
     RelazioneFinale,
     StatoDiario,
 )
+from apps.diaries.storico import registra
 
 
 class AnagraficaInline(admin.StackedInline):
@@ -107,13 +109,19 @@ class DiarioAdmin(admin.ModelAdmin):
     @admin.action(description="Invia diari (Relazione finale → Inviato)")
     def invia_diari(self, request, queryset):
         for d in queryset.filter(stato=StatoDiario.RELAZIONE_FINALE):
-            with contextlib.suppress(ValueError):
+            with (
+                contextlib.suppress(ValueError),
+                registra(d, AzioneDiario.INVIO, request.user),
+            ):
                 d.invia()
 
     @admin.action(description="Avvia valutazione (Inviato → In valutazione)")
     def avvia_valutazione(self, request, queryset):
         for d in queryset.filter(stato=StatoDiario.INVIATO):
-            with contextlib.suppress(ValueError):
+            with (
+                contextlib.suppress(ValueError),
+                registra(d, AzioneDiario.AVVIO_VALUTAZIONE, request.user),
+            ):
                 d.avvia_valutazione()
 
 

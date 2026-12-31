@@ -14,7 +14,8 @@ from contextlib import contextmanager
 from django.db import transaction
 
 from apps.accounts.models import Ruolo
-from apps.diaries.models import Diario, StatoDiario
+from apps.diaries.models import AzioneDiario, Diario, StatoDiario
+from apps.diaries.storico import registra
 from apps.evaluations.models import AssegnazionePGV, EsitoValutazione, StatoValutazione, Valutazione
 
 
@@ -31,11 +32,11 @@ class StatoNonValido(AzioneNonConsentita):
 
 
 @contextmanager
-def _transizione() -> Iterator[None]:
-    """Esegue le modifiche in una transazione; i ValueError dei modelli (transizione FSM non
+def _transizione(diario: Diario, azione: str, user) -> Iterator[None]:
+    """Esegue le modifiche in una transazione e le registra nello storico; i ValueError dei modelli (transizione FSM non
     ammessa) diventano StatoNonValido invece di un errore 500."""
     try:
-        with transaction.atomic():
+        with registra(diario, azione, user):
             yield
     except AzioneNonConsentita:
         raise
@@ -57,7 +58,7 @@ def csq_invia(diario: Diario, user) -> None:
         raise PermessoNegato("Solo il Capo Squadriglia del diario può inviare la propria parte.")
     if diario.stato != StatoDiario.IN_COMPILAZIONE:
         raise StatoNonValido("Il diario deve essere in compilazione.")
-    with _transizione():
+    with _transizione(diario, AzioneDiario.INVIO_CSQ, user):
         diario.csq_invia()
 
 
@@ -70,7 +71,7 @@ def invia(diario: Diario, user) -> None:
         raise PermessoNegato("Solo il Capo Reparto del diario può inviare il diario.")
     if diario.stato != StatoDiario.RELAZIONE_FINALE:
         raise StatoNonValido("Il diario deve essere in stato relazione finale.")
-    with _transizione():
+    with _transizione(diario, AzioneDiario.INVIO, user):
         diario.invia()
 
 
@@ -80,7 +81,7 @@ def riapri(diario: Diario, user) -> None:
         raise PermessoNegato("Solo lo staff può riaprire un diario.")
     if not diario.puo_essere_riaperto():
         raise StatoNonValido("Riapertura non consentita: verifica stato e scadenza.")
-    with _transizione():
+    with _transizione(diario, AzioneDiario.RIAPERTURA, user):
         diario.riapri()
 
 
@@ -98,9 +99,11 @@ def assegna_pgv(diario: Diario, pgv_user, user) -> tuple[bool, Valutazione]:
         raise PermessoNegato("Accesso non consentito.")
     if pgv_user.ruolo != Ruolo.PGV:
         raise StatoNonValido("L'utente indicato non è un membro della Pattuglia GV.")
-    with _transizione():
+    with transaction.atomic():
+        # L'assegnazione ha già autore e data propri: nello storico va solo il cambio di stato
         if diario.stato == StatoDiario.INVIATO:
-            diario.avvia_valutazione()
+            with _transizione(diario, AzioneDiario.AVVIO_VALUTAZIONE, user):
+                diario.avvia_valutazione()
         val, _ = Valutazione.objects.get_or_create(diario=diario)
         _, created = AssegnazionePGV.objects.get_or_create(
             valutazione=val, pgv=pgv_user, defaults={"assegnato_da": user}
@@ -120,7 +123,7 @@ def valuta_direttamente(diario: Diario, esito: str, note: str, user) -> Valutazi
         raise StatoNonValido("Il diario non è in uno stato valutabile.")
     if esito not in EsitoValutazione.values:
         raise StatoNonValido("Esito non valido.")
-    with _transizione():
+    with _transizione(diario, AzioneDiario.VALUTAZIONE, user):
         if diario.stato == StatoDiario.INVIATO:
             diario.avvia_valutazione()
         val, _ = Valutazione.objects.get_or_create(diario=diario)
@@ -139,7 +142,7 @@ def proponi_pgv(diario: Diario, esito: str, note: str, pgv) -> Valutazione:
         raise StatoNonValido("Maggiori informazioni non può essere proposto dalla Pattuglia GV.")
     if esito not in EsitoValutazione.values:
         raise StatoNonValido("Esito non valido.")
-    with _transizione():
+    with _transizione(diario, AzioneDiario.PROPOSTA, pgv):
         val.proponi_pgv(pgv, esito, note)
     return val
 
@@ -151,7 +154,7 @@ def conferma_proposta(diario: Diario, note: str, user) -> Valutazione:
     val = _get_val(diario)
     if val.stato != StatoValutazione.IN_REVISIONE:
         raise StatoNonValido("Nessuna proposta in revisione da confermare.")
-    with _transizione():
+    with _transizione(diario, AzioneDiario.CONFERMA, user):
         val.conferma(user, note)
     return val
 
@@ -163,7 +166,7 @@ def rigetta_proposta(diario: Diario, user) -> Valutazione:
     val = _get_val(diario)
     if val.stato != StatoValutazione.IN_REVISIONE:
         raise StatoNonValido("Nessuna proposta da rigettare.")
-    with _transizione():
+    with _transizione(diario, AzioneDiario.RIGETTO, user):
         val.rigetta_proposta(user)
     return val
 
@@ -177,7 +180,7 @@ def modifica_valutazione(diario: Diario, esito: str, note: str, user) -> Valutaz
     val = _get_val(diario)
     if val.pubblicata:
         raise StatoNonValido("Non è possibile modificare un esito già pubblicato.")
-    with _transizione():
+    with _transizione(diario, AzioneDiario.MODIFICA, user):
         val.modifica(user, esito, note)
     return val
 
@@ -191,8 +194,9 @@ def pubblica_esito(diario: Diario, user) -> None:
         raise StatoNonValido("Nessun esito da pubblicare.")
     from django.utils import timezone
 
-    diario.pubblicato_at = timezone.now()
-    diario.save(update_fields=["pubblicato_at"])
+    with _transizione(diario, AzioneDiario.PUBBLICAZIONE, user):
+        diario.pubblicato_at = timezone.now()
+        diario.save(update_fields=["pubblicato_at"])
 
 
 def pubblica_tutti(edizione, user, scadenza: str | None = None) -> int:
@@ -211,10 +215,12 @@ def pubblica_tutti(edizione, user, scadenza: str | None = None) -> int:
 
     count = 0
     ts = timezone.now()
-    for d in qs.select_related("valutazione"):
-        d.pubblicato_at = ts
-        d.save(update_fields=["pubblicato_at"])
-        count += 1
+    with transaction.atomic():
+        for d in qs.select_related("valutazione"):
+            with _transizione(d, AzioneDiario.PUBBLICAZIONE, user):
+                d.pubblicato_at = ts
+                d.save(update_fields=["pubblicato_at"])
+            count += 1
     return count
 
 

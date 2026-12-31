@@ -90,12 +90,14 @@ def calcola_nome_cartella_diario(diario) -> str:
 # ---------------------------------------------------------------------------
 
 
-def inizia_se_necessario(diario) -> None:
+def inizia_se_necessario(diario, autore) -> None:
     """NON_INIZIATO → IN_COMPILAZIONE al primo salvataggio di un modulo o di una foto."""
-    from apps.diaries.models import StatoDiario
+    from apps.diaries.models import AzioneDiario, StatoDiario
+    from apps.diaries.storico import registra
 
     if diario.stato == StatoDiario.NON_INIZIATO:
-        diario.inizia()
+        with registra(diario, AzioneDiario.INIZIO, autore):
+            diario.inizia()
 
 
 def rinomina_squadriglia(diario, nuovo_nome: str) -> bool:
@@ -282,7 +284,7 @@ def carica_allegato(diario, user, modulo: str, file):
     if file.size > MAX_BYTES_ALLEGATO:
         raise ValidationError({"file": ["File troppo grande (max 20 MB)."]})
 
-    inizia_se_necessario(diario)
+    inizia_se_necessario(diario, user)
     max_px = Impostazioni.get().allegati_max_px or 1024
     img_bytes, img_mime, img_nome = ridimensiona_immagine(file, max_px)
 

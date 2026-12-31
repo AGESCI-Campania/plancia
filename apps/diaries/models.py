@@ -120,6 +120,24 @@ class StatoDiario(models.TextChoices):
     MAGGIORI_INFO = "maggiori_info", "Maggiori informazioni richieste"
 
 
+class AzioneDiario(models.TextChoices):
+    """Azioni registrate nello storico."""
+
+    INIZIO = "inizio", "Compilazione iniziata"
+    INVIO_CSQ = "invio_csq", "Inviato al Capo Reparto"
+    INVIO = "invio", "Inviato allo staff"
+    AVVIO_VALUTAZIONE = "avvio_valutazione", "Valutazione avviata"
+    PROPOSTA = "proposta", "Esito proposto dalla Pattuglia GV"
+    CONFERMA = "conferma", "Proposta confermata"
+    RIGETTO = "rigetto", "Proposta rigettata"
+    VALUTAZIONE = "valutazione", "Esito deciso"
+    MODIFICA = "modifica", "Esito modificato"
+    PUBBLICAZIONE = "pubblicazione", "Esito pubblicato"
+    RIAPERTURA = "riapertura", "Diario riaperto"
+    IMPORT = "import", "Risposte importate"
+    AZZERAMENTO = "azzeramento", "Riportato a «Non iniziato» dall'import"
+
+
 class TipoDiario(models.TextChoices):
     NUOVO = "nuovo", "Nuovo"
     RINNOVO = "rinnovo", "Rinnovo"
@@ -133,7 +151,8 @@ class ScadenzaRiferimento(models.TextChoices):
 # Transizioni ammesse per la FSM del Diario (docs sez. 6).
 _TRANSIZIONI: dict[str, list[str]] = {
     StatoDiario.NON_INIZIATO: [StatoDiario.IN_COMPILAZIONE],
-    StatoDiario.IN_COMPILAZIONE: [StatoDiario.RELAZIONE_FINALE],
+    # Indietro solo dall'import delle risposte (`azzera`)
+    StatoDiario.IN_COMPILAZIONE: [StatoDiario.RELAZIONE_FINALE, StatoDiario.NON_INIZIATO],
     StatoDiario.RELAZIONE_FINALE: [StatoDiario.INVIATO],
     StatoDiario.INVIATO: [StatoDiario.IN_VALUTAZIONE],
     StatoDiario.IN_VALUTAZIONE: [
@@ -147,9 +166,10 @@ _TRANSIZIONI: dict[str, list[str]] = {
         StatoDiario.NON_APPROVATO,
         StatoDiario.IN_VALUTAZIONE,
     ],
-    StatoDiario.MAGGIORI_INFO: [StatoDiario.IN_COMPILAZIONE],
-    StatoDiario.NON_APPROVATO: [StatoDiario.IN_COMPILAZIONE],
-    StatoDiario.APPROVATO: [],
+    # IN_VALUTAZIONE: rettifica di un esito non ancora pubblicato (`rettifica`)
+    StatoDiario.MAGGIORI_INFO: [StatoDiario.IN_COMPILAZIONE, StatoDiario.IN_VALUTAZIONE],
+    StatoDiario.NON_APPROVATO: [StatoDiario.IN_COMPILAZIONE, StatoDiario.IN_VALUTAZIONE],
+    StatoDiario.APPROVATO: [StatoDiario.IN_VALUTAZIONE],
 }
 
 
@@ -264,59 +284,114 @@ class Diario(models.Model):
 
     # --- Transizioni FSM (docs sez. 6) --------------------------------------
 
-    def _transita(self, nuovo_stato: str) -> None:
+    def _transita(self, nuovo_stato: str, azione: str) -> None:
+        """Unico punto che cambia lo stato: ogni passaggio finisce nello storico. Autore e azione
+        più precisa li indica chi apre `storico.registra` (di norma `evaluations.actions`)."""
+        from apps.diaries.storico import registra
+
         ammessi = _TRANSIZIONI.get(self.stato, [])
         if nuovo_stato not in ammessi:
             raise ValueError(f"Transizione {self.stato!r} → {nuovo_stato!r} non ammessa.")
-        self.stato = nuovo_stato
-        self.save()
+        with registra(self, azione, None):
+            self.stato = nuovo_stato
+            self.save()
 
     def inizia(self) -> None:
         """NON_INIZIATO → IN_COMPILAZIONE: il CSQ ha avviato la compilazione."""
-        self._transita(StatoDiario.IN_COMPILAZIONE)
-        self.save(update_fields=["stato"])
+        self._transita(StatoDiario.IN_COMPILAZIONE, AzioneDiario.INIZIO)
 
     def csq_invia(self) -> None:
         """IN_COMPILAZIONE → RELAZIONE_FINALE (CSQ completa la propria parte)."""
-        self._transita(StatoDiario.RELAZIONE_FINALE)
+        self._transita(StatoDiario.RELAZIONE_FINALE, AzioneDiario.INVIO_CSQ)
 
     def invia(self) -> None:
         """RELAZIONE_FINALE → INVIATO (CRP invia il diario allo staff)."""
-        self._transita(StatoDiario.INVIATO)
+        self._transita(StatoDiario.INVIATO, AzioneDiario.INVIO)
         self.inviato_at = timezone.now()
         self.save(update_fields=["inviato_at"])
 
     def avvia_valutazione(self) -> None:
         """INVIATO → IN_VALUTAZIONE."""
-        self._transita(StatoDiario.IN_VALUTAZIONE)
+        self._transita(StatoDiario.IN_VALUTAZIONE, AzioneDiario.AVVIO_VALUTAZIONE)
 
     def proponi(self, esito: str) -> None:
         """IN_VALUTAZIONE → IN_REVISIONE (proposta PGV per Approvata/Non approvata)."""
         if esito not in (StatoDiario.APPROVATO, StatoDiario.NON_APPROVATO):
             raise ValueError("Proposta ammessa solo per Approvata/Non approvata.")
-        self._transita(StatoDiario.IN_REVISIONE)
+        self._transita(StatoDiario.IN_REVISIONE, AzioneDiario.PROPOSTA)
 
     def approva(self) -> None:
         """IN_VALUTAZIONE o IN_REVISIONE → APPROVATO."""
-        self._transita(StatoDiario.APPROVATO)
+        self._transita(StatoDiario.APPROVATO, AzioneDiario.VALUTAZIONE)
 
     def respingi(self) -> None:
         """IN_VALUTAZIONE o IN_REVISIONE → NON_APPROVATO."""
-        self._transita(StatoDiario.NON_APPROVATO)
+        self._transita(StatoDiario.NON_APPROVATO, AzioneDiario.VALUTAZIONE)
 
     def richiedi_info(self) -> None:
         """IN_VALUTAZIONE → MAGGIORI_INFO."""
-        self._transita(StatoDiario.MAGGIORI_INFO)
+        self._transita(StatoDiario.MAGGIORI_INFO, AzioneDiario.VALUTAZIONE)
 
     def rigetta_proposta(self) -> None:
         """IN_REVISIONE → IN_VALUTAZIONE (Incaricato rigetta la proposta PGV)."""
-        self._transita(StatoDiario.IN_VALUTAZIONE)
+        self._transita(StatoDiario.IN_VALUTAZIONE, AzioneDiario.RIGETTO)
+
+    def rettifica(self) -> None:
+        """Esito espresso ma non pubblicato → IN_VALUTAZIONE, per applicare il nuovo esito."""
+        if self.pubblicato:
+            raise ValueError("Non è possibile modificare un esito già pubblicato.")
+        self._transita(StatoDiario.IN_VALUTAZIONE, AzioneDiario.MODIFICA)
+
+    def azzera(self) -> None:
+        """IN_COMPILAZIONE → NON_INIZIATO: diario assente dal file delle risposte importate."""
+        self._transita(StatoDiario.NON_INIZIATO, AzioneDiario.AZZERAMENTO)
 
     def riapri(self) -> None:
         """NON_APPROVATO / MAGGIORI_INFO → IN_COMPILAZIONE (con guard riapertura)."""
         if not self.puo_essere_riaperto():
             raise ValueError("Riapertura non ammessa per questo diario.")
-        self._transita(StatoDiario.IN_COMPILAZIONE)
+        self._transita(StatoDiario.IN_COMPILAZIONE, AzioneDiario.RIAPERTURA)
+
+
+class StoricoDiario(models.Model):
+    """Una riga per ogni transizione o decisione sul diario (`apps.diaries.storico`).
+
+    Si scrive soltanto, non si modifica; si elimina con il diario. Mai testi dei moduli.
+    """
+
+    diario = models.ForeignKey(Diario, on_delete=models.CASCADE, related_name="storico")
+    azione = models.CharField(max_length=20, choices=AzioneDiario.choices)
+    stato_da = models.CharField(max_length=20, choices=StatoDiario.choices)
+    stato_a = models.CharField(max_length=20, choices=StatoDiario.choices)
+    # Valori di `evaluations.EsitoValutazione`; vuoto = nessun esito
+    esito_da = models.CharField(max_length=20, blank=True)
+    esito_a = models.CharField(max_length=20, blank=True)
+    nota = models.TextField(blank=True)
+    autore = models.ForeignKey(
+        "accounts.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        help_text="Vuoto = operazione automatica (import) o utente eliminato.",
+    )
+    operatore = models.ForeignKey(
+        "accounts.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        help_text="Chi impersonava l'autore, se l'azione è avvenuta in impersonazione.",
+    )
+    creato_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["creato_at", "pk"]
+        verbose_name = "voce dello storico"
+        verbose_name_plural = "storico dei diari"
+
+    def __str__(self) -> str:
+        return f"{self.get_azione_display()} — {self.diario}"
 
 
 # ---------------------------------------------------------------------------

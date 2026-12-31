@@ -161,7 +161,7 @@ class Valutazione(models.Model):
             StatoDiario.NON_APPROVATO,
             StatoDiario.MAGGIORI_INFO,
         ):
-            self.diario.stato = StatoDiario.IN_VALUTAZIONE
+            self.diario.rettifica()
         self.esito = esito
         self.stato = StatoValutazione.CONFERMATA
         self.confermata_da = incaricato

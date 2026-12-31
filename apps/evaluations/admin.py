@@ -15,6 +15,8 @@ class AssegnazionePGVInline(admin.TabularInline):
 
 @admin.register(Valutazione)
 class ValutazioneAdmin(admin.ModelAdmin):
+    """Sola lettura: esito e stato si cambiano dalla SPA (`actions.py`), con lo storico."""
+
     list_display = (
         "diario",
         "esito",
@@ -26,9 +28,17 @@ class ValutazioneAdmin(admin.ModelAdmin):
     )
     list_filter = ("esito", "stato", "diario__edizione")
     search_fields = ("diario__squadriglia__nome", "valutatore__email")
-    raw_id_fields = ["diario"]
-    autocomplete_fields = ["valutatore", "confermata_da"]
-    readonly_fields = ("creata_at", "aggiornata_at")
+    readonly_fields = (
+        "diario",
+        "esito",
+        "stato",
+        "valutatore",
+        "proposta_esito",
+        "confermata_da",
+        "note",
+        "creata_at",
+        "aggiornata_at",
+    )
     fieldsets = (
         (None, {"fields": ("diario", "esito", "stato")}),
         ("Valutatori", {"fields": ("valutatore", "proposta_esito", "confermata_da")}),
@@ -36,6 +46,9 @@ class ValutazioneAdmin(admin.ModelAdmin):
         ("Timestamp", {"fields": ("creata_at", "aggiornata_at"), "classes": ("collapse",)}),
     )
     inlines = [AssegnazionePGVInline]
+
+    def has_add_permission(self, request):
+        return False
 
     @admin.display(description="pubblicata", boolean=True)
     def pubblicata(self, obj):

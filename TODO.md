@@ -2,23 +2,21 @@
 
 ## Errori preesistenti / Bug noti
 
-Nessuno noto.
+Trovati lavorando alla 3.2.0 e riprodotti con un test; correzione da confermare:
+
+- [ ] **Riapertura di un diario pubblicato**: `Diario.riapri` lascia `pubblicato_at`. Dopo il nuovo
+  invio il Capo Reparto vede subito il nuovo esito, prima della pubblicazione, e l'Incaricato non può
+  più modificarlo. Proposta: azzerare `pubblicato_at` alla riapertura.
+- [ ] **Proposta della Pattuglia GV su un diario riaperto dopo «Maggiori informazioni»**: il vecchio
+  esito resta sulla valutazione e il diario torna a «Maggiori informazioni» invece di «In revisione»
+  (`Valutazione._sync_diario_stato`). Proposta: azzerare esito e proposta alla riapertura (lo
+  storico li conserva).
 
 ## Entro la 3.2.0 (deroga a termine alle linee guida, § 6.3 e § 8)
 
-- [ ] **Storico delle transizioni** dei diari e delle valutazioni (oggi non si registra). Deciso:
-  - si salvano diario, azione, stato ed esito prima e dopo, autore, operatore che impersona, data;
-    anche proposta, rigetto e pubblicazione;
-  - **mai** testi dei moduli, foto, PDF o singoli salvataggi (misurati circa 190 byte a riga);
-    unico testo libero la nota della valutazione, solo quando un esito è deciso o cambiato;
-  - si vede nella pagina del diario, in sola lettura: solo Admin, Segreteria e Incaricati EG;
-  - si conserva quanto il diario (eliminato con lui).
-- [ ] **`Valutazione.modifica`** (`apps/evaluations/models.py`): riporta il diario in valutazione
-  scrivendo `diario.stato` direttamente; deve passare da una transizione della FSM.
-- [ ] **`import_risposte_eg`**: riporta in blocco a "Non iniziato" i diari assenti dal file con
-  `.update(stato=…)`; deve passare da una transizione registrata.
-- [ ] **Admin Django** (`ValutazioneAdmin`): esito e stato della valutazione si modificano a mano,
-  senza passare da `actions.py`; renderli in sola lettura.
+- [x] Storico di transizioni e valutazioni, stati cambiati solo dalla FSM, `ValutazioneAdmin` in sola
+  lettura (`apps/diaries/storico.py`). Manca la vista nella pagina del diario. Alla release: togliere
+  la deroga da `CLAUDE.md`.
 
 ## Altro deciso per la 3.2.0
 

@@ -20,6 +20,7 @@ from apps.api.schemas.evaluations import (
     DiarioStatoSchema,
     ValutaBodySchema,
     ValutazioneApiSchema,
+    VoceStoricoSchema,
 )
 
 router = Router(tags=["valutazione"])
@@ -151,6 +152,46 @@ def esegui_azione(request, diario_id: int, azione: str):
 
     d.refresh_from_db()
     return Status(200, DiarioStatoSchema(stato=d.stato, stato_display=d.get_stato_display()))
+
+
+# ---------------------------------------------------------------------------
+# GET /api/v1/diari/{diario_id}/storico
+# ---------------------------------------------------------------------------
+
+
+@router.get(
+    "/{diario_id}/storico",
+    response={200: list[VoceStoricoSchema], **_ERRORI},
+    summary="Storico delle transizioni e delle valutazioni (Admin, Segreteria, Incaricati EG)",
+)
+def get_storico(request, diario_id: int):
+    """In ordine di tempo. Contiene esiti e note non pubblicati: mai agli altri ruoli."""
+    from apps.evaluations.models import EsitoValutazione
+
+    richiedi_ruolo(request.auth, *_RUOLI_VALUTAZIONE_DIRETTA)
+    d = _get_diario(diario_id)
+    esiti = dict(EsitoValutazione.choices)
+    return Status(
+        200,
+        [
+            VoceStoricoSchema(
+                id=v.pk,
+                azione=v.azione,
+                azione_display=v.get_azione_display(),
+                stato_da=v.stato_da,
+                stato_da_display=v.get_stato_da_display(),
+                stato_a=v.stato_a,
+                stato_a_display=v.get_stato_a_display(),
+                esito_da_display=esiti.get(v.esito_da),
+                esito_a_display=esiti.get(v.esito_a),
+                nota=v.nota,
+                autore=_nome(v.autore),
+                operatore=_nome(v.operatore),
+                creato_at=v.creato_at,
+            )
+            for v in d.storico.select_related("autore", "operatore")
+        ],
+    )
 
 
 # ---------------------------------------------------------------------------
