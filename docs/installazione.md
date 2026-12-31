@@ -115,7 +115,7 @@ Fai commit e push. Poi sul server lancia
 1. Il provider di Plancia è un blueprint del repo `sestante`
    (`blueprints/provider-plancia.yaml`).
 2. La callback è `https://plancia.agescicampania.net/accounts/oidc/sestante/login/callback/`.
-   La Launch URL è `https://plancia.agescicampania.net/accesso`.
+   La Launch URL è `https://plancia.agescicampania.net/accesso/sso`.
 3. Copia client ID e secret da
    <https://auth.agescicampania.net/if/admin/#/core/providers> → **Plancia AGESCI Campania** →
    modifica.

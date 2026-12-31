@@ -11,7 +11,7 @@
 - [ ] **`scripts/aggiorna.sh`**: se fallisce il `git checkout` del tag (o la lettura delle migrazioni
   subito dopo il backup) lo script si chiude con la manutenzione ancora attiva.
 
-## Prossima release (deroga a termine alle linee guida, § 6.3 e § 8)
+## Entro la 3.2.0 (deroga a termine alle linee guida, § 6.3 e § 8)
 
 - [ ] **Storico delle transizioni** dei diari: chi, quando, da quale stato a quale (oggi non si registra).
 - [ ] **`Valutazione.modifica`** (`apps/evaluations/models.py`): riporta il diario in valutazione
