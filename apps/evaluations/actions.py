@@ -12,6 +12,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 
 from django.db import transaction
+from django.db.models import QuerySet
 
 from apps.accounts.models import Ruolo
 from apps.diaries import completezza
@@ -205,24 +206,34 @@ def pubblica_esito(diario: Diario, user) -> None:
         diario.save(update_fields=["pubblicato_at"])
 
 
-def pubblica_tutti(edizione, user, scadenza: str | None = None) -> int:
-    """Pubblica tutti gli esiti confermati di un'edizione. Ritorna il conteggio."""
-    if not (user.is_superuser or user.is_staff_plancia):
-        raise PermessoNegato("Accesso non consentito.")
-    from django.utils import timezone
-
+def esiti_da_pubblicare(edizione, scadenza: str | None = None) -> QuerySet[Diario]:
+    """Diari dell'edizione con l'esito confermato e non ancora pubblicato."""
     qs = edizione.diari.filter(
         pubblicato_at__isnull=True,
         valutazione__stato=StatoValutazione.CONFERMATA,
         valutazione__esito__isnull=False,
-    )
-    if scadenza:
-        qs = qs.filter(scadenza_riferimento=scadenza)
+    ).select_related("valutazione")
+    return qs.filter(scadenza_riferimento=scadenza) if scadenza else qs
+
+
+def pubblica_tutti(
+    edizione, user, scadenza: str | None = None, visti: dict[int, str] | None = None
+) -> int:
+    """Pubblica gli esiti confermati di un'edizione. Ritorna il conteggio.
+
+    Con `visti` (diario → esito mostrato a chi pubblica) restano fuori gli esiti confermati o
+    cambiati nel frattempo: nessuno pubblica un esito che non ha visto.
+    """
+    if not (user.is_superuser or user.is_staff_plancia):
+        raise PermessoNegato("Accesso non consentito.")
+    from django.utils import timezone
 
     count = 0
     ts = timezone.now()
     with transaction.atomic():
-        for d in qs.select_related("valutazione"):
+        for d in esiti_da_pubblicare(edizione, scadenza):
+            if visti is not None and visti.get(d.pk) != d.valutazione.esito:
+                continue
             with _transizione(d, AzioneDiario.PUBBLICAZIONE, user):
                 d.pubblicato_at = ts
                 d.save(update_fields=["pubblicato_at"])

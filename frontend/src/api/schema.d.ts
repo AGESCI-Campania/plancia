@@ -973,6 +973,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/edizioni/{edizione_id}/esiti-da-pubblicare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Esiti confermati e non ancora pubblicati
+         * @description Incaricato EG / Admin: l'elenco da controllare prima di pubblicare.
+         */
+        get: operations["apps_api_routers_editions_esiti_da_pubblicare"];
+        put?: never;
+        /**
+         * Pubblica gli esiti controllati
+         * @description Incaricato EG / Admin. Solo gli esiti elencati e rimasti uguali.
+         */
+        post: operations["apps_api_routers_editions_pubblica_esiti_visti"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/edizioni/{edizione_id}/esiti-excel": {
         parameters: {
             query?: never;
@@ -3212,6 +3236,27 @@ export interface components {
                 [key: string]: string[];
             };
         };
+        /** EsitoDaPubblicareSchema */
+        EsitoDaPubblicareSchema: {
+            /** Capo Reparto */
+            capo_reparto: string | null;
+            /** Diario Id */
+            diario_id: number;
+            /** Esito */
+            esito: string;
+            /** Esito Display */
+            esito_display: string;
+            /** Reparto */
+            reparto: string;
+            /** Scadenza */
+            scadenza: string;
+            /** Scadenza Display */
+            scadenza_display: string;
+            /** Squadriglia */
+            squadriglia: string;
+            /** Zona */
+            zona: string;
+        };
         /** EsitoImpostazioniSchema */
         EsitoImpostazioniSchema: {
             /** Detail */
@@ -3234,6 +3279,13 @@ export interface components {
             stato: string;
             /** Tipo */
             tipo: string;
+        };
+        /** EsitoVistoSchema */
+        EsitoVistoSchema: {
+            /** Diario Id */
+            diario_id: number;
+            /** Esito */
+            esito: string;
         };
         /**
          * ExportAvviatoSchema
@@ -4267,6 +4319,14 @@ export interface components {
             id: string;
             /** Nome */
             nome: string;
+        };
+        /**
+         * PubblicaEsitiInSchema
+         * @description Gli esiti mostrati a chi pubblica: quelli cambiati o aggiunti dopo restano fuori.
+         */
+        PubblicaEsitiInSchema: {
+            /** Esiti */
+            esiti: components["schemas"]["EsitoVistoSchema"][];
         };
         /** PubblicaEsitiSchema */
         PubblicaEsitiSchema: {
@@ -8239,6 +8299,99 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DilazioneSchema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroreSchema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroreSchema"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroreValidazioneSchema"];
+                };
+            };
+        };
+    };
+    apps_api_routers_editions_esiti_da_pubblicare: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                edizione_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EsitoDaPubblicareSchema"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroreSchema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroreSchema"];
+                };
+            };
+        };
+    };
+    apps_api_routers_editions_pubblica_esiti_visti: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                edizione_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PubblicaEsitiInSchema"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PubblicaEsitiSchema"];
                 };
             };
             /** @description Forbidden */

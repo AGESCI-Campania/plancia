@@ -268,6 +268,34 @@ def test_pubblica_esiti_edizione(client_di, edizione, diario, utenti):
     assert client_di("incaricato_eg").post(url).json() == {"pubblicati": 0}
 
 
+def test_si_pubblicano_solo_gli_esiti_visti(client_di, edizione, diario, utenti):
+    _diario_valutato(diario, utenti)
+    base = f"/api/v1/edizioni/{edizione.pk}"
+    assert client_di("segreteria").get(f"{base}/esiti-da-pubblicare").status_code == 403
+    assert client_di("crp").get(f"{base}/esiti-da-pubblicare").status_code == 403
+    r = client_di("segreteria").post(
+        f"{base}/esiti-da-pubblicare", {"esiti": []}, content_type="application/json"
+    )
+    assert r.status_code == 403
+    client = client_di("incaricato_eg")
+    [voce] = client.get(f"{base}/esiti-da-pubblicare").json()
+    assert (voce["diario_id"], voce["squadriglia"]) == (diario.pk, diario.squadriglia.nome)
+
+    def pubblica(*esiti):
+        corpo = {"esiti": [{"diario_id": pk, "esito": e} for pk, e in esiti]}
+        r = client.post(f"{base}/esiti-da-pubblicare", corpo, content_type="application/json")
+        assert r.status_code == 200
+        return r.json()["pubblicati"]
+
+    altro = next(e for e in ("approvata", "non_approvata") if e != voce["esito"])
+    assert pubblica() == 0
+    assert pubblica((diario.pk, altro)) == 0  # cambiato dopo l'apertura della pagina
+    diario.refresh_from_db()
+    assert not diario.pubblicato
+    assert pubblica((diario.pk, voce["esito"])) == 1
+    assert client.get(f"{base}/esiti-da-pubblicare").json() == []
+
+
 def test_esiti_excel(client_di, edizione, diario):
     r = client_di("incaricato_eg").get(f"/api/v1/edizioni/{edizione.pk}/esiti-excel")
     assert r.status_code == 200

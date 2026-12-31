@@ -454,7 +454,9 @@ def da_fare_home(request):
                     id=x.diario.pk,
                     squadriglia=x.diario.squadriglia.nome,
                     reparto=x.diario.squadriglia.reparto.nome,
-                    capo_squadriglia=str(x.diario.csq) if x.diario.csq else None,
+                    capo_squadriglia=(
+                        f"{x.diario.csq.nome} {x.diario.csq.cognome}" if x.diario.csq else None
+                    ),
                     giorni_fermo=x.giorni_fermo,
                     passi_completi=x.passi_completi,
                 )

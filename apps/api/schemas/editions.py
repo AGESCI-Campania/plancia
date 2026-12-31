@@ -86,6 +86,29 @@ class DilazioneSchema(Schema):
     creata_at: datetime
 
 
+class EsitoVistoSchema(Schema):
+    diario_id: int
+    esito: str
+
+
+class PubblicaEsitiInSchema(Schema):
+    """Gli esiti mostrati a chi pubblica: quelli cambiati o aggiunti dopo restano fuori."""
+
+    esiti: list[EsitoVistoSchema]
+
+
+class EsitoDaPubblicareSchema(Schema):
+    diario_id: int
+    squadriglia: str
+    reparto: str
+    zona: str
+    capo_reparto: str | None
+    esito: str
+    esito_display: str
+    scadenza: str  # prima, seconda
+    scadenza_display: str
+
+
 class PubblicaEsitiSchema(Schema):
     pubblicati: int
 

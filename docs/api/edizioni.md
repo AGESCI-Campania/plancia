@@ -18,6 +18,8 @@ Prefisso `/api/v1`. Autenticazione come nel resto dell'API (cookie di sessione);
 | GET | `/edizioni/{id}/dilazioni?diario_id=` | staff | Dilazioni concesse (paginato) |
 | POST | `/edizioni/{id}/dilazioni` | staff | Concede una dilazione (`diario_id`, `nuova_scadenza`, `motivazione`); solo prima dell'invio del diario → `201` |
 | POST | `/edizioni/{id}/pubblica-esiti?scadenza=prima\|seconda` | Incaricato EG, Admin | Pubblica tutti gli esiti confermati (`{"pubblicati": n}`) |
+| GET | `/edizioni/{id}/esiti-da-pubblicare` | Incaricato EG, Admin | Esiti confermati e non pubblicati, da controllare prima |
+| POST | `/edizioni/{id}/esiti-da-pubblicare` | Incaricato EG, Admin | Pubblica gli esiti elencati e rimasti uguali: `{"esiti": [{"diario_id", "esito"}]}` → `{"pubblicati": n}` |
 | GET | `/edizioni/{id}/esiti-excel` | staff | Scarica `Esiti_GV_<anno>.xlsx` |
 | GET | `/edizioni/{id}/export-diari?formato=xlsx\|ods\|csv` | staff | Export riassuntivo diari: `200` con il file se i diari sono ≤ `EXPORT_DIARI_SOGLIA_ASYNC` (CSV sempre), altrimenti `202` `{detail, formato, diari}` e file via email |
 

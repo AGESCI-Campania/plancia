@@ -91,7 +91,7 @@ def _capo_reparto(diari) -> list[DaFare]:
 
 
 def _staff(user: User, edizione: Edizione, diari) -> list[DaFare]:
-    from apps.evaluations.models import StatoValutazione
+    from apps.evaluations.actions import esiti_da_pubblicare
     from apps.imports.models import RigaImportazione, StatoMatch
     from apps.notifications.service import calcola_stato_inviti
 
@@ -111,13 +111,7 @@ def _staff(user: User, edizione: Edizione, diari) -> list[DaFare]:
     if conferma:
         voci += _voci(
             "da_pubblicare",
-            list(
-                diari.filter(
-                    pubblicato_at__isnull=True,
-                    valutazione__stato=StatoValutazione.CONFERMATA,
-                    valutazione__esito__isnull=False,
-                )
-            ),
+            list(diari.filter(pk__in=esiti_da_pubblicare(edizione).values("pk"))),
         )
     inviti = calcola_stato_inviti(edizione.diari.select_related("crp").prefetch_related("inviti"))
     da_invitare = inviti["capi_da_invitare"] + inviti["csq_da_invitare"]

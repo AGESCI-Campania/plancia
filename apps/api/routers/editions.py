@@ -21,7 +21,9 @@ from apps.api.schemas.editions import (
     EdizioneAttivaSchema,
     EdizioneInSchema,
     EdizioneSchema,
+    EsitoDaPubblicareSchema,
     ExportAvviatoSchema,
+    PubblicaEsitiInSchema,
     PubblicaEsitiSchema,
     RiepilogoEdizioneSchema,
 )
@@ -251,6 +253,55 @@ def crea_dilazione(request, edizione_id: int, payload: DilazioneInSchema):
 # ---------------------------------------------------------------------------
 # Esiti
 # ---------------------------------------------------------------------------
+
+
+@router.get(
+    "/{edizione_id}/esiti-da-pubblicare",
+    response={200: list[EsitoDaPubblicareSchema], **_ERRORI},
+    summary="Esiti confermati e non ancora pubblicati",
+)
+def esiti_da_pubblicare(request, edizione_id: int):
+    """Incaricato EG / Admin: l'elenco da controllare prima di pubblicare."""
+    from apps.accounts.models import Ruolo
+    from apps.evaluations import actions
+
+    richiedi_ruolo(request.auth, Ruolo.INCARICATO_EG, Ruolo.ADMIN)
+    diari = (
+        actions.esiti_da_pubblicare(_get_edizione(edizione_id))
+        .select_related("valutazione", "squadriglia__reparto__gruppo__zona", "crp")
+        .order_by("squadriglia__reparto__gruppo__zona__nome", "squadriglia__nome", "pk")
+    )
+    return [
+        EsitoDaPubblicareSchema(
+            diario_id=d.pk,
+            squadriglia=d.squadriglia.nome,
+            reparto=d.squadriglia.reparto.nome,
+            zona=d.squadriglia.reparto.gruppo.zona.nome,
+            capo_reparto=f"{d.crp.nome} {d.crp.cognome}" if d.crp else None,
+            esito=d.valutazione.esito or "",
+            esito_display=d.valutazione.get_esito_display(),
+            scadenza=d.scadenza_riferimento,
+            scadenza_display=d.get_scadenza_riferimento_display(),
+        )
+        for d in diari
+    ]
+
+
+@router.post(
+    "/{edizione_id}/esiti-da-pubblicare",
+    response={200: PubblicaEsitiSchema, **_ERRORI_SCRITTURA},
+    summary="Pubblica gli esiti controllati",
+)
+def pubblica_esiti_visti(request, edizione_id: int, dati: PubblicaEsitiInSchema):
+    """Incaricato EG / Admin. Solo gli esiti elencati e rimasti uguali."""
+    from apps.accounts.models import Ruolo
+    from apps.evaluations.actions import pubblica_tutti
+
+    richiedi_ruolo(request.auth, Ruolo.INCARICATO_EG, Ruolo.ADMIN)
+    visti = {e.diario_id: e.esito for e in dati.esiti}
+    return PubblicaEsitiSchema(
+        pubblicati=pubblica_tutti(_get_edizione(edizione_id), request.auth, visti=visti)
+    )
 
 
 @router.post(
