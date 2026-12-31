@@ -28,7 +28,6 @@ dependencies = [
     "flower>=2.2",
     "odfpy>=1.4.1",
     "django-ninja>=1.8",
-    "django-cors-headers>=4.9.0",
 ]
 
 [dependency-groups]
