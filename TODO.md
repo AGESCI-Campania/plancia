@@ -21,6 +21,7 @@ Trovati lavorando alla 3.2.0 e riprodotti con un test; correzione da confermare:
 
 - [x] Tema 3.0.0a9 e accessibilità di base, percorso del Capo Squadriglia, regola di «Completo»,
   Home, valutazione e pubblicazione per gli adulti.
-- [ ] Tabelle, utenti, inviti, import a passi, impostazioni; poi manuale e revisione indipendente.
+- [x] Tabelle, utenti, inviti, import a passi, impostazioni.
+- [ ] Manuale di Segreteria e Admin; revisione indipendente.
 - [ ] Prima della release: prova con 3-5 Capi Squadriglia, un Capo Reparto, un membro della Pattuglia
   GV e un Incaricato, e con un lettore di schermo.

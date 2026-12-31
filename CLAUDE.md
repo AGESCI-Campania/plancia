@@ -187,6 +187,8 @@ PLANCIA_DEMO_PASSWORD=… npm run manuale:schermate [-- gruppo…]   # screensho
   `composables/fasi.ts`. `DiariContenutoModuli` mostra le risposte sotto le domande di `domande.ts`
   (`lettura` = senza modifica, nella valutazione). Esiti: `/edizioni/:id/esiti`, che pubblica con
   `POST /edizioni/{id}/esiti-da-pubblicare` solo gli esiti mostrati e rimasti uguali.
+- **Email in UI**: sempre con `mostraEmail` (`components/utenti/formato.ts`), che nasconde i segnaposto
+  `@noemail.internal`. Tabelle: `md:table-stacked` con `data-cell`, azioni con testo, mai solo icona.
 - Componenti: icone `IconaBs` (sprite di bootstrap-icons), mai `<i class="bi">`.
 - **Sidebar**: sezioni con titolo (e icona, `SezioneMenu.icona` in `layouts/menu.ts`) chiuse di default, una sola aperta alla volta (resta aperta
   quella della pagina corrente; da compressa si vedono tutte le icone): `sezioneAperta` in

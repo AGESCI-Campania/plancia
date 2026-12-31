@@ -26,6 +26,11 @@ indicate qui.
   richiusi.
 - **Valutazione**: diario ed esito sono nella stessa pagina e, deciso un esito, si passa al diario
   successivo. Prima di pubblicare gli esiti si controlla l'elenco: si pubblica solo ciò che si vede.
+- **Pagine di gestione più chiare** (utenti, inviti, import, impostazioni, statistiche): tabelle
+  leggibili anche sul telefono, pulsanti con il testo, ogni impostazione dice che effetto ha.
+  «Import» ora si chiama «Importa dati» ed è un percorso a passi; «Cache PDF» è «PDF dei diari» e
+  «Log export» è «Registro PDF ed Excel». Lo stato di un invito è spiegato a parole. Dalle
+  Statistiche si va all'elenco degli esiti da controllare, invece di pubblicarli tutti insieme.
 - **Pagina del diario**: per ogni passo elenca le risposte che mancano; lo staff legge lo storico.
 - **Aiuto e lettura facilitata**: nuova pagina Aiuto con le domande frequenti e l'opzione «Testo più
   grande e spaziato», disponibile per tutti anche nel profilo. L'helpdesk ora si chiama «Messaggi».
@@ -37,7 +42,7 @@ indicate qui.
 - **Aggiornamento del server**: se non si riesce a passare al codice nuovo, a conservare le immagini
   o a leggere le migrazioni, `scripts/aggiorna.sh` resta alla versione precedente e toglie la
   manutenzione.
-- **Pannello admin**: tolto l'avvio degli import, che non funzionava. Si importa da Gestione → Import.
+- **Pannello admin**: tolto l'avvio degli import, che non funzionava. Si importa da Gestione → Importa dati.
 - **App mobile**: tolto l'accesso per l'app, che non si farà. Se `.env` contiene
   `CORS_ALLOWED_ORIGINS`, si può togliere.
 

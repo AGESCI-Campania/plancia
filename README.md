@@ -178,17 +178,17 @@ Pagina `/impostazioni` (menu *Sistema*) organizzata in schede:
 | **Identità e footer** | Titolo · Sottotitolo · Testo del footer · Fino a 4 link tipizzati con etichetta opzionale · link Manuale fisso come ultimo elemento |
 | **Posta elettronica** | Nome mittente · Indirizzo from · Modalità email · Provider · API key · SMTP · Gmail OAuth2 · Test invio |
 | **Sicurezza** | Protezione brute-force axes · IP bloccati (la MFA non si può disattivare) |
-| **Sistema** | Dimensione massima delle immagini caricate (default 1024px) · Manutenzione · Debug · link a Flower/Mailpit (se attivi) · Strumenti: Cache PDF, Log export, Google Drive, Aggiornamenti, Import |
+| **Sistema** | Dimensione massima delle immagini caricate (default 1024px) · Manutenzione · Debug · link a Flower/Mailpit (se attivi) · Strumenti: PDF dei diari, Registro PDF ed Excel, Google Drive, Aggiornamenti, Importa dati |
 | **Template email** | Elenco chiavi con stato (DB / file default) · Editor rich text |
 | **Pagine legali** | Privacy Policy · Condizioni del Servizio · Carica testo predefinito |
 
 Il rate limiting dell'API si configura dall'admin Django (*Impostazioni*), non dalla SPA.
 
-**Cache PDF** (`/impostazioni/cache-pdf`): lista PDF in cache per edizione, invalidazione singola/massiva,
+**PDF dei diari** (`/impostazioni/cache-pdf`): lista PDF in cache per edizione, invalidazione singola/massiva,
 generazione massiva con task Celery (email aggiornamento ogni 10 diari; blocca PDF singoli durante la generazione).
 Pulsante **Interrompi** per fermare ordinatamente una generazione in corso.
 
-**Log export** (`/impostazioni/log-export`): storico task PDF/Excel con errori completi (traceback in modale).
+**Registro PDF ed Excel** (`/impostazioni/log-export`): storico task PDF/Excel con errori completi (traceback in modale).
 
 **Template email**: editor Tiptap con segnaposti, immagini, vista HTML e anteprima (i template con
 HTML complesso si aprono nel sorgente, intatto). Se il template non è in DB usa il file di default

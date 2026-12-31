@@ -111,8 +111,7 @@ te lo dice. Le proposte ancora in revisione non compaiono.
 
 ![Pagina Pubblica gli esiti con l'elenco da controllare e il pulsante Pubblica 1 esito](screenshots/incaricato_pubblica.png)
 
-Nelle Statistiche c'è anche **Pubblica tutti gli esiti confermati**, che chiede solo una conferma,
-senza mostrare l'elenco.
+Alla stessa pagina porta anche **Controlla e pubblica gli esiti**, in fondo alle Statistiche.
 
 > Dopo la pubblicazione l'esito non si può più modificare.
 
