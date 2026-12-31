@@ -4,7 +4,7 @@
 
 // ── Barra superiore (sfondo primario) ────────────────────────────────────────
 .ag-header-top {
-  background-color: var(--ag-primary);
+  background-color: var(--ag-primary-solid);
   color: var(--ag-on-primary);
 
   .ag-header-brand {
@@ -15,14 +15,13 @@
     text-decoration: none;
     margin-right: auto;
 
-    &:hover { opacity: .9; }
+    &:hover { text-decoration: underline; }
     img { height: 40px; width: auto; }
   }
 
   .ag-header-nav {
     .nav-link {
       color: var(--ag-on-primary);
-      opacity: .85;
       font-size: .8rem;
       text-align: center;
       padding: .4rem .75rem;
@@ -33,7 +32,6 @@
       &:focus,
       &.active,
       &.show {
-        opacity: 1;
         background-color: rgba(0, 0, 0, .12);
         border-radius: .375rem;
       }
@@ -54,14 +52,14 @@
 
   .ag-header-toggler {
     background: none;
-    border: 1px solid rgba(255, 255, 255, .35);
+    border: 1px solid color-mix(in srgb, var(--ag-on-primary) 35%, transparent);
     border-radius: .375rem;
     padding: .375rem .5rem;
     color: var(--ag-on-primary);
     cursor: pointer;
     line-height: 1;
 
-    &:focus { outline: none; box-shadow: 0 0 0 .2rem rgba(255, 255, 255, .25); }
+    &:focus { outline: none; box-shadow: 0 0 0 .2rem color-mix(in srgb, var(--ag-on-primary) 25%, transparent); }
   }
 }
 
@@ -79,7 +77,7 @@
   overflow: hidden;
 
   .ag-offcanvas-header {
-    background-color: var(--ag-primary);
+    background-color: var(--ag-primary-solid);
     color: var(--ag-on-primary);
     padding: .75rem 1rem;
     display: flex;
@@ -104,7 +102,7 @@
       line-height: 1;
       border-radius: .25rem;
 
-      &:focus { outline: none; box-shadow: 0 0 0 .2rem rgba(255, 255, 255, .25); }
+      &:focus { outline: none; box-shadow: 0 0 0 .2rem color-mix(in srgb, var(--ag-on-primary) 25%, transparent); }
     }
   }
 
@@ -121,8 +119,14 @@
 
       &:hover, &.active {
         background-color: var(--ag-primary-subtle);
-        color: var(--ag-primary);
+        color: var(--ag-on-primary-subtle);
       }
     }
   }
+}
+
+// ── Logo ─────────────────────────────────────────────────────────────────────
+// Solo il logo predefinito (monocromo): un logo del progetto non si tocca.
+.ag-header-top, #agOffcanvas .ag-offcanvas-header, .navbar-agesci {
+  img[src*="EMBLEMA_CAMPANIA_WHITE"] { filter: var(--ag-logo-filter); }
 }

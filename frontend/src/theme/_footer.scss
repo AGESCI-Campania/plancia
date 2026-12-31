@@ -44,7 +44,10 @@
     p {
       margin: 0;
       font-size: .85rem;
-      color: rgba(255, 255, 255, .5);
+      color: rgba(255, 255, 255, .75);
+
+      // Dentro una frase il colore da solo non basta a riconoscere un link.
+      a { text-decoration: underline; }
     }
 
     ul {

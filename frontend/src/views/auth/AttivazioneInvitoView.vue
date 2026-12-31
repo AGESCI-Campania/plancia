@@ -3,12 +3,13 @@
  * Attivazione dell'account dal link dell'invito (`/invito/<token>`): per i Capi Squadriglia
  * serve il codice socio AGESCI; il backend verifica tutto e apre la sessione.
  */
-import { onMounted, ref } from 'vue'
+import { nextTick, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 import { api, ErroreApi } from '@/api/http'
 import type { components } from '@/api/schema'
 import CampoForm from '@/components/CampoForm.vue'
+import { focusPrimoErrore } from '@/composables/focusErrore'
 import { useSessioneStore } from '@/stores/sessione'
 
 type DatiInvito = components['schemas']['InvitoPubblicoSchema']
@@ -22,6 +23,7 @@ const codiceSocio = ref('')
 const email = ref('')
 const errori = ref<Record<string, string[]>>({})
 const inCorso = ref(false)
+const modulo = ref<HTMLFormElement>()
 
 onMounted(async () => {
   try {
@@ -51,6 +53,8 @@ async function attiva(): Promise<void> {
   } finally {
     inCorso.value = false
   }
+  await nextTick()
+  focusPrimoErrore(modulo.value)
 }
 </script>
 
@@ -61,7 +65,7 @@ async function attiva(): Promise<void> {
   <div v-else-if="!invito.attivabile" class="alert theme-danger" role="alert">
     {{ invito.messaggio ?? "L'invito non è più valido." }}
   </div>
-  <form v-else novalidate @submit.prevent="attiva">
+  <form v-else ref="modulo" novalidate @submit.prevent="attiva">
     <p>
       Invito come <strong>{{ invito.ruolo_target_display }}</strong>
       <template v-if="invito.squadriglia"> della squadriglia <strong>{{ invito.squadriglia }}</strong></template>
@@ -70,7 +74,7 @@ async function attiva(): Promise<void> {
         Per attivare l'account inserisci il tuo codice socio AGESCI e l'email che userai per accedere.
       </template>
     </p>
-    <div v-for="e in errori.__all__ ?? []" :key="e" class="alert theme-danger">{{ e }}</div>
+    <div v-for="e in errori.__all__ ?? []" :key="e" class="alert theme-danger" role="alert">{{ e }}</div>
     <CampoForm
       v-if="invito.richiede_codice_socio"
       v-model="codiceSocio"

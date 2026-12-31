@@ -44,31 +44,29 @@
 
   // ── Variante scura (default) ─────────────────────────────────────────────
   &--dark {
-    background-color: var(--ag-primary);
+    background-color: var(--ag-primary-solid);
     color: var(--ag-on-primary);
 
     .ag-sidebar__toggle,
     .ag-sidebar__close {
       color: var(--ag-on-primary);
-      border-bottom: 1px solid rgba(255, 255, 255, .15);
+      border-bottom: 1px solid color-mix(in srgb, var(--ag-on-primary) 15%, transparent);
       &:hover { background-color: rgba(0, 0, 0, .1); }
     }
 
     .ag-sidebar__nav-link {
       color: var(--ag-on-primary);
-      opacity: .82;
 
       &:hover,
       &.active {
-        opacity: 1;
         background-color: rgba(0, 0, 0, .15);
       }
     }
 
-    .ag-sidebar__section-title { color: rgba(255, 255, 255, .5); }
+    .ag-sidebar__section-title { color: var(--ag-on-primary); }
 
-    .ag-sidebar__user { border-top: 1px solid rgba(255, 255, 255, .15); }
-    .ag-sidebar__user-toggle { color: var(--ag-on-primary); opacity: .82; &:hover { opacity: 1; } }
+    .ag-sidebar__user { border-top: 1px solid color-mix(in srgb, var(--ag-on-primary) 15%, transparent); }
+    .ag-sidebar__user-toggle { color: var(--ag-on-primary); }
     .ag-sidebar__user-avatar { background-color: rgba(0, 0, 0, .25); color: var(--ag-on-primary); }
   }
 
@@ -80,7 +78,7 @@
 
     .ag-sidebar__toggle,
     .ag-sidebar__close {
-      color: var(--ag-primary);
+      color: var(--ag-on-primary-subtle);
       border-bottom: 1px solid var(--bs-border-color, #dee2e6);
       &:hover { background-color: var(--ag-primary-subtle); }
     }
@@ -91,15 +89,21 @@
       &:hover,
       &.active {
         background-color: var(--ag-primary-subtle);
-        color: var(--ag-primary);
+        color: var(--ag-on-primary-subtle);
       }
     }
 
     .ag-sidebar__section-title { color: var(--bs-fg-2, #6c757d); }
 
     .ag-sidebar__user { border-top: 1px solid var(--bs-border-color, #dee2e6); }
-    .ag-sidebar__user-toggle { color: var(--bs-fg-body, #212529); opacity: .82; &:hover { opacity: 1; } }
-    .ag-sidebar__user-avatar { background-color: var(--ag-primary-subtle); color: var(--ag-primary); }
+    // Opacita' sulla sola etichetta: sul pulsante intero sbiadirebbe anche
+    // l'avatar, portandone il testo sotto 4,5:1.
+    .ag-sidebar__user-toggle {
+      color: var(--bs-fg-body, #212529);
+      .ag-sidebar__label { opacity: .82; }
+      &:hover .ag-sidebar__label { opacity: 1; }
+    }
+    .ag-sidebar__user-avatar { background-color: var(--ag-primary-subtle); color: var(--ag-on-primary-subtle); }
   }
 }
 
@@ -142,7 +146,7 @@
   height: 48px;
   border-radius: 50%;
   border: none;
-  background-color: var(--ag-primary);
+  background-color: var(--ag-primary-solid);
   color: var(--ag-on-primary);
   box-shadow: 0 .5rem 1rem rgba(0, 0, 0, .2);
   cursor: pointer;
@@ -244,7 +248,7 @@
       width: 64px !important;
       min-width: 64px !important;
     }
-    .ag-sidebar--dark { background-color: var(--ag-primary) !important; }
+    .ag-sidebar--dark { background-color: var(--ag-primary-solid) !important; }
     .ag-sidebar--light {
       background-color: #f8f9fa !important;
       border-right: 1px solid var(--bs-border-color, #dee2e6) !important;

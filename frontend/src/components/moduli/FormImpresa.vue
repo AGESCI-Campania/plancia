@@ -234,6 +234,7 @@ const ESITI = [
         :diario-id="id"
         :modulo="chiave"
         :titolo="`Foto della ${numero}ª impresa`"
+        :livello="2"
         :puo-caricare="Boolean(diario.permessi?.puo_caricare_allegati)"
         :puo-eliminare="Boolean(diario.permessi?.puo_eliminare_allegati)"
         :max-px="opzioni?.allegati_max_px"

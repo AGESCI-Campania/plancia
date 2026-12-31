@@ -20,6 +20,12 @@ const props = withDefaults(
 )
 const id = useId()
 const mostra = ref(false)
+// Aiuto ed errori collegati al campo per i lettori di schermo
+const descrizione = computed(
+  () =>
+    [props.aiuto && `${id}-aiuto`, props.errori.length && `${id}-errori`].filter(Boolean).join(' ') ||
+    undefined,
+)
 const tipoInput = computed(() => (props.tipo === 'password' && mostra.value ? 'text' : props.tipo))
 </script>
 
@@ -36,7 +42,8 @@ const tipoInput = computed(() => (props.tipo === 'password' && mostra.value ? 't
         :autocomplete="autocomplete"
         :required="obbligatorio"
         :inputmode="inputmode"
-        :aria-describedby="aiuto ? `${id}-aiuto` : undefined"
+        :aria-invalid="errori.length ? 'true' : undefined"
+        :aria-describedby="descrizione"
       />
       <button
         v-if="tipo === 'password'"
@@ -50,6 +57,9 @@ const tipoInput = computed(() => (props.tipo === 'password' && mostra.value ? 't
       </button>
     </div>
     <div v-if="aiuto" :id="`${id}-aiuto`" class="form-text">{{ aiuto }}</div>
-    <div v-for="e in errori" :key="e" class="invalid-feedback">{{ e }}</div>
+    <!-- d-block: nei campi password l'errore non è fratello dell'input (input-group) -->
+    <div v-if="errori.length" :id="`${id}-errori`">
+      <div v-for="e in errori" :key="e" class="invalid-feedback d-block">{{ e }}</div>
+    </div>
   </div>
 </template>

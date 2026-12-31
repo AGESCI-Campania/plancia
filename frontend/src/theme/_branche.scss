@@ -16,6 +16,7 @@
 @use "sass:math";
 @use "sass:map";
 @use "palette" as p;
+@use "contrasto" as k;
 
 // Mappa: nome ambito -> colore dominante
 $branche: (
@@ -36,33 +37,59 @@ $branche: (
   @return color.change($c, $lightness: math.min($l + $quanto, 95%), $space: hsl);
 }
 
-// Funzione: restituisce un colore di testo leggibile sul primario
+// Funzione: colore di testo sul primario. Bianco, salvo sui colori cosi' chiari
+// (giallo L/C) che il bianco non arriva nemmeno a 3:1.
 @function on-color($c) {
-  @if (color.channel($c, "lightness", $space: hsl) > 62%) {
+  @if (k.contrasto($c, p.$agesci-bianco) < 3) {
     @return p.$agesci-nero;
   }
   @return p.$agesci-bianco;
 }
 
+// Funzione: il primario come fondo di un testo, scurito quanto basta perche'
+// on-color() si legga. 4.9 e non 4.6: Bootstrap 6 attenua il testo dei bottoni
+// al passaggio del mouse e al clic.
+@function pieno($c) {
+  @return k.leggibile-su($c, on-color($c), 4.9);
+}
+
+$grigio: #d9dbde;       // grigio chiaro piu' scuro su cui finisce un link
+$fondo-scuro: #2d3136;  // --bs-bg-3 nello scuro, il piu' chiaro dei fondi scuri
+
 // Genera le variabili tematiche per un dato colore primario
 @mixin tema-primario($primario) {
+  $pieno: pieno($primario);
+  // Testo sul primario chiaro (e sul bianco). Lo sfondo peggiore e' il passaggio
+  // del mouse nella subnav: 12% di primario sopra --ag-primary-subtle.
+  $chiaro-scuro: color.mix($primario, schiarisci($primario, 42%), 12%);
+  // $grigio: anche i link su righe, fondi "subtle" e grigi chiari (L/C 3,9).
+  $testo: k.leggibile-su(k.leggibile-su($primario, $chiaro-scuro), $grigio);
+
   // Token Bootstrap 6 (il tema e' solo "chiaro": data-bs-theme="light" su <html>)
-  --bs-primary-base: #{$primario};
-  --bs-primary-bg: #{$primario};
-  --bs-primary-fg: #{$primario};
-  --bs-primary-fg-emphasis: #{color.adjust($primario, $lightness: -20%)};
+  --bs-primary-base: #{$pieno};
+  --bs-primary-bg: #{$pieno};
+  --bs-primary-fg: #{$testo};
+  --bs-primary-fg-emphasis: #{color.adjust($testo, $lightness: -6%)};
   --bs-primary-bg-subtle: #{schiarisci($primario, 42%)};
-  --bs-primary-bg-muted: #{schiarisci($primario, 32%)};
+  --bs-primary-bg-muted: #{$chiaro-scuro}; // sfondo dei chip al passaggio del mouse
   --bs-primary-border: #{schiarisci($primario, 18%)};
   --bs-primary-focus-ring: color-mix(in srgb, #{$primario} 50%, white);
   --bs-primary-contrast: #{on-color($primario)};
+  // Nel chiaro Bootstrap usa -base, che per L/C e' giallo: illeggibile sul bianco.
+  --bs-link-color: var(--bs-primary-fg);
 
   // Variabili del tema, usate dai componenti AGESCI (header, sidebar, hero…)
   --ag-primary: #{$primario};
-  --ag-primary-hover: #{color.adjust($primario, $lightness: -8%)};
-  --ag-primary-active: #{color.adjust($primario, $lightness: -14%)};
+  --ag-primary-solid: #{$pieno};
+  --ag-primary-hover: #{color.adjust($pieno, $lightness: -8%)};
+  --ag-primary-active: #{color.adjust($pieno, $lightness: -14%)};
   --ag-primary-subtle: #{schiarisci($primario, 42%)};
   --ag-on-primary: #{on-color($primario)};
+  --ag-on-primary-subtle: #{$testo};
+  --ag-primary-chiaro: #{k.leggibile-su($primario, $fondo-scuro)}; // testo sui fondi scuri
+  // Il logo predefinito e' bianco: dove il testo e' nero diventa nero anche lui.
+  --ag-logo-filter: none;
+  @if on-color($primario) != p.$agesci-bianco { --ag-logo-filter: brightness(0); }
 }
 
 // Applica il tema di default su :root
@@ -75,4 +102,16 @@ $branche: (
   [data-branca="#{$nome}"] {
     @include tema-primario($colore);
   }
+}
+
+// Parti scure dentro la pagina chiara (es. il menu utente): il primario come testo
+// va schiarito, altrimenti si perde (Generico 2: 1,57). Dopo [data-branca], per
+// vincere anche se i due attributi stanno sullo stesso elemento.
+[data-bs-theme="dark"] {
+  --bs-primary-fg: var(--ag-primary-chiaro);
+  --bs-primary-fg-emphasis: color-mix(in srgb, var(--ag-primary-chiaro) 60%, white);
+  --bs-primary-bg-subtle: color-mix(in srgb, var(--ag-primary) 20%, #080a0c);
+  --bs-primary-bg-muted: color-mix(in srgb, var(--ag-primary) 30%, #080a0c);
+  --bs-link-color: var(--ag-primary-chiaro);
+  --bs-link-hover-color: color-mix(in srgb, var(--ag-primary-chiaro) 80%, white);
 }

@@ -70,6 +70,7 @@ const facoltativa = computed(() => diario.value?.stato_moduli?.missione_obbligat
         :diario-id="id"
         modulo="missione"
         titolo="Foto della missione"
+        :livello="2"
         :puo-caricare="Boolean(diario.permessi?.puo_caricare_allegati)"
         :puo-eliminare="Boolean(diario.permessi?.puo_eliminare_allegati)"
         :max-px="opzioni?.allegati_max_px"

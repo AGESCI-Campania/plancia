@@ -147,7 +147,7 @@ Documentazione API: `docs/api/overview.md` (auth, ruoli, rate limiting, errori) 
 
 ## Frontend (SPA, Plancia 3 — `frontend/`)
 Vue 3.5 + TypeScript 6 + Vite 8 + vue-router 5 + Pinia 4 + Dexie 4 + vite-plugin-pwa 2,
-**Bootstrap 6.0.0-alpha.2** (pin esatto) con i partial SCSS del tema AGESCI 3.0.0a5 copiati in
+**Bootstrap 6.0.0-alpha.2** (pin esatto) con i partial SCSS del tema AGESCI 3.0.0a9 copiati in
 `frontend/src/theme/` (non modificarli: ricopiarli; stili propri in `plancia.scss`).
 ```bash
 cd frontend && npm install

@@ -11,7 +11,7 @@
   align-items: center;
   justify-content: center;
   background-color: var(--ag-primary-subtle);
-  color: var(--ag-primary);
+  color: var(--ag-on-primary-subtle);
   font-size: 1.5rem;
   flex-shrink: 0;
 }
@@ -24,12 +24,11 @@
   &--centered { text-align: center; }
 
   &--primary {
-    background-color: var(--ag-primary);
+    background-color: var(--ag-primary-solid);
     color: var(--ag-on-primary);
 
     // i bottoni (.btn-solid, .btn-outline…) mantengono i propri colori
     a:not([class*="btn-"]) { color: var(--ag-on-primary); }
-    p { opacity: .9; }
   }
 
   &--subtle { background-color: var(--ag-primary-subtle); }
@@ -47,9 +46,23 @@
   background-color: var(--ag-primary-subtle);
 
   &--primary {
-    background-color: var(--ag-primary);
+    background-color: var(--ag-primary-solid);
     color: var(--ag-on-primary);
   }
+}
+
+// Il bottone primario sul primario non si distinguerebbe dal fondo: colori invertiti
+// (bianco col testo della branca; nero col testo giallo per L/C).
+:is(.ag-hero--primary, .ag-jumbotron--primary) .btn-solid.theme-primary {
+  --bs-btn-bg: var(--ag-on-primary);
+  --bs-btn-color: var(--ag-primary-solid);
+  --bs-btn-border-color: var(--ag-on-primary);
+  --bs-btn-hover-bg: transparent;
+  --bs-btn-hover-color: var(--ag-on-primary);
+  --bs-btn-hover-border-color: var(--ag-on-primary);
+  --bs-btn-active-bg: rgba(0, 0, 0, .12);
+  --bs-btn-active-color: var(--ag-on-primary);
+  --bs-btn-active-border-color: var(--ag-on-primary);
 }
 
 // ── Masonry ───────────────────────────────────────────────────────────────────

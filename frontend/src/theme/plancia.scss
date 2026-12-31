@@ -1,6 +1,6 @@
 // =============================================================
 //  Tema della SPA: Bootstrap 6 + partial del tema AGESCI Campania
-//  (copiati da django-agesci-campania-theme 3.0.0a5, commit 7d56b38: aggiornarli
+//  (copiati da django-agesci-campania-theme 3.0.0a9, commit 1d6cc6c: aggiornarli
 //  ricopiandoli, non modificarli qui) + gli stili propri di Plancia in fondo.
 // =============================================================
 @use "palette";
@@ -98,4 +98,105 @@
   border-radius: 50%;
   object-fit: cover;
   flex-shrink: 0;
+}
+
+// --- Accessibilità ---------------------------------------------------------------
+// «Salta al contenuto»: fuori dallo schermo finché non riceve il focus
+.plancia-salta {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 1100;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  background: #fff;
+  color: #000;
+  font-weight: 700;
+  border: 3px solid #000;
+  border-radius: 0.5rem;
+  &:not(:focus) {
+    transform: translateY(-200%);
+    clip-path: inset(50%);
+  }
+}
+// Il focus spostato dal codice (cambio pagina, salto al contenuto) non disegna un bordo
+main[tabindex="-1"]:focus,
+h1[tabindex="-1"]:focus {
+  outline: none;
+}
+
+// Bersagli di almeno 44px (2.75rem) per pulsanti, link-pulsante e campi
+:is(header, main, dialog.dialog) {
+  :is(.btn, .btn-solid, .btn-outline, .btn-subtle, .btn-text, .btn-styled, .btn-sm, .btn-xs,
+    .input-group-btn, .page-link, .form-control) {
+    min-height: 2.75rem;
+  }
+  :is(.nav-link, .menu-item) {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+  .btn-icon {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+  // La «x» è una maschera: cresce l'area cliccabile, non il disegno
+  .btn-close {
+    box-sizing: border-box;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex-shrink: 0;
+    mask-size: 1.25rem;
+  }
+}
+
+// Nessun testo sotto i 13px (0.8125rem)
+:root {
+  --bs-font-size-xs: 0.8125rem;
+}
+.badge {
+  font-size: max(0.75em, 0.8125rem);
+}
+:is(small, .small):not([class*="fs-"]) {
+  font-size: max(0.875em, 0.8125rem);
+}
+.ag-sidebar:not(.ag-sidebar--collapsed) .ag-sidebar__section-title,
+.ag-sidebar__user-avatar {
+  font-size: 0.8125rem;
+}
+
+// Preferenza «testo più grande e spaziato» (src/composables/letturaFacile.ts)
+html.plancia-lettura-facile {
+  font-size: 118%;
+
+  body,
+  body :is(p, li, dt, dd, td, th, label, input, select, textarea, small, .small, .form-text,
+    .alert, .card-body, .menu-item, .breadcrumb, .ag-sidebar__nav-link) {
+    line-height: 1.8;
+  }
+  body {
+    letter-spacing: 0.03em;
+    word-spacing: 0.12em;
+  }
+  :is(input, select, textarea, button) {
+    letter-spacing: inherit;
+    word-spacing: inherit;
+  }
+  :is(h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6) {
+    letter-spacing: normal;
+    word-spacing: normal;
+  }
+}
+
+// Movimento ridotto: la sidebar del tema anima larghezza e voci con !important dentro un
+// layer; per vincere serve un layer precedente («config», vedi _sidebar.scss).
+@layer config {
+  @media (prefers-reduced-motion: reduce) {
+    .ag-sidebar,
+    .ag-sidebar * {
+      transition: none !important;
+    }
+  }
 }

@@ -8,6 +8,7 @@ import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 
 import { api } from '@/api/http'
 import IconaBs from '@/components/IconaBs.vue'
+import SaltaAlContenuto from '@/components/SaltaAlContenuto.vue'
 import { useOnline } from '@/composables/online'
 import { vociMenu } from '@/layouts/menu'
 import PiePagina from '@/components/PiePagina.vue'
@@ -91,6 +92,7 @@ async function terminaImpersonazione(): Promise<void> {
 </script>
 
 <template>
+  <SaltaAlContenuto />
   <header>
     <div
       v-if="sessione.me?.impersonato_da"
@@ -115,7 +117,12 @@ async function terminaImpersonazione(): Promise<void> {
     </div>
 
     <div class="ag-header-top px-5 py-3 d-flex flex-wrap align-items-center">
-      <RouterLink to="/" class="ag-header-brand my-3 lg:my-0">
+      <!-- Sul telefono il titolo è nascosto: il nome del link resta nell'aria-label -->
+      <RouterLink
+        to="/"
+        class="ag-header-brand my-3 lg:my-0"
+        :aria-label="`${sito.sito?.titolo ?? 'Plancia'}, vai alla Home`"
+      >
         <img :src="emblema" alt="" />
         <span class="d-none sm:d-inline">{{ sito.sito?.titolo ?? 'Plancia' }}</span>
       </RouterLink>
@@ -234,7 +241,7 @@ async function terminaImpersonazione(): Promise<void> {
           </span>
           <span class="ag-sidebar__label">
             {{ sessione.me.nome_completo }}<br />
-            <small class="opacity-75">{{ sessione.me.ruolo.etichetta }}</small>
+            <small>{{ sessione.me.ruolo.etichetta }}</small>
           </span>
         </a>
         <div class="menu shadow" data-bs-theme="dark">
@@ -270,7 +277,7 @@ async function terminaImpersonazione(): Promise<void> {
     </dialog>
 
     <div class="ag-scroll-area flex-grow-1">
-      <main class="container py-7">
+      <main id="contenuto" class="container py-7" tabindex="-1">
         <RouterView />
       </main>
       <PiePagina />

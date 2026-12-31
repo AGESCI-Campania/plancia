@@ -254,6 +254,6 @@ async function scaricaScarti(): Promise<void> {
   min-width: 16rem;
 }
 .plancia-chiave {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 </style>

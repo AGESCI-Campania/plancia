@@ -93,7 +93,7 @@ const luogo = computed(() =>
           :key="s.stato"
           type="button"
           class="btn btn-outline btn-sm d-flex flex-column align-items-center py-2"
-          :class="[`theme-${colore(s.stato)}`, { active: statoSelezionato === s.stato, 'opacity-50': !s.totale }]"
+          :class="[`theme-${colore(s.stato)}`, { active: statoSelezionato === s.stato, 'plancia-contatore-vuoto': !s.totale }]"
           :aria-pressed="statoSelezionato === s.stato"
           @click="emit('filtra', statoSelezionato === s.stato ? '' : s.stato)"
         >
@@ -113,5 +113,9 @@ const luogo = computed(() =>
 }
 .plancia-contatori-stato .btn {
   white-space: normal;
+}
+/* Conteggio zero: tratteggio invece dell'opacità, che portava il testo sotto 4,5:1 */
+.plancia-contatori-stato .plancia-contatore-vuoto {
+  border-style: dashed;
 }
 </style>

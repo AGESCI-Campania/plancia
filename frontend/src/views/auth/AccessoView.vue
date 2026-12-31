@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import { accediConProvider, allauth, erroriAllauth } from '@/api/allauth'
@@ -8,6 +8,7 @@ import CampoForm from '@/components/CampoForm.vue'
 import IconaBs from '@/components/IconaBs.vue'
 import { firmaConPasskey, passkeySupportate } from '@/composables/webauthn'
 import { vaiDopoAccesso } from '@/composables/destinazione'
+import { focusPrimoErrore } from '@/composables/focusErrore'
 import { useSessioneStore } from '@/stores/sessione'
 import { useSitoStore } from '@/stores/sito'
 
@@ -20,6 +21,7 @@ const email = ref('')
 const password = ref('')
 const errori = ref<Record<string, string[]>>({})
 const inCorso = ref(false)
+const modulo = ref<HTMLFormElement>()
 const provider = computed(() => sito.sito?.login.provider ?? [])
 
 async function dopoLogin(): Promise<void> {
@@ -44,6 +46,8 @@ async function accedi(): Promise<void> {
   } finally {
     inCorso.value = false
   }
+  await nextTick()
+  focusPrimoErrore(modulo.value)
 }
 
 async function accediConPasskey(): Promise<void> {
@@ -80,7 +84,7 @@ async function accediConPasskey(): Promise<void> {
     </button>
   </div>
 
-  <form novalidate @submit.prevent="accedi">
+  <form ref="modulo" novalidate @submit.prevent="accedi">
     <CampoForm
       v-model="email"
       etichetta="Email o codice socio"
