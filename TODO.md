@@ -36,7 +36,7 @@
   (`AppVersionMiddleware`, `app_versione_minima`/`app_versione_deprecata`), con test e documentazione.
   La migrazione va insieme a quella dello storico.
 
-## Interfaccia per la 3.2.0 (bozza approvata dall'utente il 31/12/2026)
+## Interfaccia per la 3.2.0 (bozze ragazzi e adulti approvate dall'utente il 31/12/2026)
 
 - [ ] **Tema 3.0.0a9** (contrasto dei testi) e correzioni di accessibilità per tutti i ruoli: nome del
   logo, errori collegati ai campi (`CampoForm`), focus al cambio pagina, «Salta al contenuto»,
@@ -49,5 +49,17 @@
   hanno una risposta. Facoltativi: foto, video, posti d'azione, specialità e brevetti; per i rinnovi
   anche 2ª impresa e missione. L'invio al Capo Reparto richiede tutti i passi obbligatori completi,
   controllato **anche dal backend**; se manca qualcosa si mostra l'elenco che porta alla domanda.
-- [ ] Ritocchi più leggeri alle pagine di Capi Reparto, Pattuglia GV e staff.
-- [ ] Prova con 3-5 Capi Squadriglia e con un lettore di schermo prima della release.
+- [ ] **Pagine degli adulti**, con la stessa cura (tutti i ruoli):
+  - Home che apre con «Da fare», diversa per ruolo, un solo pulsante per riga; poi l'elenco;
+  - valutazione nella stessa pagina del diario, con passaggio al prossimo da valutare;
+  - elenco diari: tre fasi al posto di nove riquadri, ricerca visibile, altri filtri richiusi,
+    pulsanti con testo, schede sul telefono;
+  - relazione finale con domande e istruzioni sempre visibili;
+  - pubblicazione con l'elenco esatto degli esiti (resta la scelta per scadenza);
+  - Segreteria e Admin: stessa Home dell'Incaricato, più inviti da mandare e anomalie degli import;
+  - utenti: «Nessuna email» al posto di `@noemail.internal`, `AnonymousUser` nascosto;
+  - import a passi guidati; impostazioni: accessibilità e testi più chiari.
+- [ ] Relazione finale: nella bozza l'invio richiede tutte le risposte (per i rinnovi 2ª impresa e
+  missione solo se svolte). Regola da confermare.
+- [ ] Prima della release: prova con 3-5 Capi Squadriglia, un Capo Reparto, un membro della Pattuglia
+  GV e un Incaricato, e con un lettore di schermo.
