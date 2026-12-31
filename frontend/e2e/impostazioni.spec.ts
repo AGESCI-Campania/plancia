@@ -74,7 +74,7 @@ test.describe('da Admin', () => {
   test('editor dei template email: segnaposto, salvataggio ed eliminazione', async ({ page }) => {
     await accedi(page)
     await page.goto('/impostazioni/template-email')
-    await expect(page.getByText('invito_pgv')).toBeVisible()
+    await expect(page.getByText('invito_pgv', { exact: true })).toBeVisible()
     await page.goto('/impostazioni/mail/invito_pgv')
     await page.getByLabel('Oggetto email').fill('Invito alla Pattuglia GV')
     await page.locator('.ProseMirror').click()
@@ -125,11 +125,11 @@ test.describe('da Admin', () => {
   test('log export con traceback e cache PDF', async ({ page }) => {
     await accedi(page)
     await page.goto('/impostazioni/log-export')
-    await expect(page.getByRole('heading', { name: 'Log generazione PDF / Excel' })).toBeVisible()
-    const traceback = page.getByRole('button', { name: /^Traceback del/ }).first()
+    await expect(page.getByRole('heading', { name: 'Registro dei PDF ed Excel' })).toBeVisible()
+    const traceback = page.getByRole('button', { name: /^Dettagli dell’errore del/ }).first()
     if (await traceback.isVisible()) {
       await traceback.click()
-      const finestra = page.getByRole('dialog', { name: /^Traceback/ })
+      const finestra = page.getByRole('dialog', { name: /^Dettagli dell’errore/ })
       await expect(finestra).toContainText('ValueError')
       await finestra.getByRole('button', { name: 'Chiudi' }).click()
     }

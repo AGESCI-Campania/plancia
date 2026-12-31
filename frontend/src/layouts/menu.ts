@@ -60,15 +60,15 @@ export function vociMenu(me: Me, diarioId: number | null = null): SezioneMenu[] 
   if (flag('puo_gestire_edizioni')) gestione.push({ etichetta: 'Edizioni', icona: 'calendar3', to: '/edizioni' })
   if (flag('puo_vedere_utenti')) gestione.push({ etichetta: 'Utenti', icona: 'people', to: '/utenti' })
   if (flag('puo_gestire_inviti')) gestione.push({ etichetta: 'Inviti', icona: 'envelope', to: '/gestione/inviti' })
-  if (flag('puo_importare')) gestione.push({ etichetta: 'Import', icona: 'upload', to: '/import' })
+  if (flag('puo_importare')) gestione.push({ etichetta: 'Importa dati', icona: 'upload', to: '/import' })
   if (flag('puo_vedere_statistiche')) gestione.push({ etichetta: 'Statistiche', icona: 'bar-chart', to: '/statistiche' })
 
   const sistema: VoceMenu[] = []
   if (flag('puo_vedere_impostazioni')) {
     sistema.push(
       { etichetta: 'Impostazioni', icona: 'sliders', to: '/impostazioni' },
-      { etichetta: 'Cache PDF', icona: 'file-earmark-pdf', to: '/impostazioni/cache-pdf' },
-      { etichetta: 'Log export', icona: 'journal-text', to: '/impostazioni/log-export' },
+      { etichetta: 'PDF dei diari', icona: 'file-earmark-pdf', to: '/impostazioni/cache-pdf' },
+      { etichetta: 'Registro PDF ed Excel', icona: 'journal-text', to: '/impostazioni/log-export' },
       { etichetta: 'Aggiornamenti', icona: 'cloud-arrow-down', to: '/impostazioni/aggiornamenti' },
     )
   }

@@ -17,7 +17,7 @@ import StatoCaricamento from '@/components/StatoCaricamento.vue'
 import UtentiBadgeRuolo from '@/components/utenti/UtentiBadgeRuolo.vue'
 import UtentiTabellaAccessi from '@/components/utenti/UtentiTabellaAccessi.vue'
 import UtentiTabellaNomine from '@/components/utenti/UtentiTabellaNomine.vue'
-import { dataOra, descriviBrowser } from '@/components/utenti/formato'
+import { dataOra, descriviBrowser, mostraEmail, NESSUNA_EMAIL } from '@/components/utenti/formato'
 import type { Profilo, Sessione, SocialAccount } from '@/components/utenti/tipi'
 import { conferma } from '@/composables/conferma'
 import { useRichiesta } from '@/composables/richiesta'
@@ -49,7 +49,8 @@ const erroriEmail = ref<string[]>([])
 const salvataggio = ref(false)
 
 function apriEmail(): void {
-  email.value = u.value?.email ?? ''
+  const attuale = u.value?.email
+  email.value = mostraEmail(attuale) === NESSUNA_EMAIL ? '' : attuale!
   erroriEmail.value = []
   modificaEmail.value = true
 }
@@ -125,7 +126,7 @@ async function terminaAltre(): Promise<void> {
 
 // --- Account social ------------------------------------------------------------------------
 async function scollega(sa: SocialAccount): Promise<void> {
-  const ok = await conferma(`Scollegare l'account ${sa.nome_provider} (${sa.email || sa.uid})?`, {
+  const ok = await conferma(`Scollegare l'account ${sa.nome_provider} (${mostraEmail(sa.email || sa.uid)})?`, {
     titolo: 'Scollega account',
     testoConferma: 'Scollega',
     pericolosa: true,
@@ -156,7 +157,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <h1 class="h3 mb-6">Il mio profilo</h1>
+  <h1 class="mb-6">Il mio profilo</h1>
 
   <StatoCaricamento :in-corso="profilo.inCorso.value && !u" :errore="u ? '' : profilo.errore.value" @riprova="profilo.esegui">
     <div v-if="u && profilo.dati.value" class="grid">
@@ -166,7 +167,7 @@ onMounted(() => {
             <InterruttoreLettura class="mb-4" />
             <div v-if="u.avatar_url || collegatoASestante" class="d-flex align-items-center gap-4 mb-5">
               <img v-if="u.avatar_url" :src="u.avatar_url" alt="La tua immagine del profilo" class="foto-profilo" />
-              <p v-if="collegatoASestante" class="small fg-2 mb-0">
+              <p v-if="collegatoASestante" class="fg-2 mb-0">
                 L'immagine del profilo arriva da SSO AGESCI Campania e si aggiorna a ogni accesso con l'SSO.
                 Per cambiarla:
                 <a :href="SESTANTE_PROFILO" target="_blank" rel="noopener">il tuo profilo su Sestante</a>.
@@ -176,7 +177,7 @@ onMounted(() => {
               <dt>Nome</dt>
               <dd>{{ u.nome_completo }}</dd>
               <dt>Email</dt>
-              <dd class="text-break">{{ u.email }}</dd>
+              <dd class="text-break">{{ mostraEmail(u.email) }}</dd>
               <dt>Ruolo attivo</dt>
               <dd><UtentiBadgeRuolo :ruolo="u.ruolo" /></dd>
               <template v-if="u.ruoli_attivi.length > 1">
@@ -202,14 +203,14 @@ onMounted(() => {
                 <span class="badge" :class="u.mfa_attiva ? 'theme-success' : 'theme-secondary'">
                   {{ u.mfa_attiva ? 'Attiva' : 'Non attiva' }}
                 </span>
-                <span v-if="u.mfa_richiesta && !u.mfa_attiva" class="small fg-2 ms-2">obbligatoria per il tuo ruolo</span>
+                <span v-if="u.mfa_richiesta && !u.mfa_attiva" class="fg-2 ms-2">obbligatoria per il tuo ruolo</span>
               </dd>
             </dl>
             <div class="d-flex flex-wrap gap-3">
               <button
                 v-if="u.puo_modificare_nome && !modificaNome"
                 type="button"
-                class="btn btn-outline btn-sm theme-primary"
+                class="btn btn-outline theme-primary"
                 @click="apriNome"
               >
                 <IconaBs nome="pencil" class="me-1" />Modifica nome
@@ -217,12 +218,12 @@ onMounted(() => {
               <button
                 v-if="u.puo_modificare_email && !modificaEmail"
                 type="button"
-                class="btn btn-outline btn-sm theme-primary"
+                class="btn btn-outline theme-primary"
                 @click="apriEmail"
               >
                 <IconaBs nome="envelope" class="me-1" />Modifica email
               </button>
-              <RouterLink to="/profilo/sicurezza" class="btn btn-outline btn-sm theme-secondary">
+              <RouterLink to="/profilo/sicurezza" class="btn btn-outline theme-secondary">
                 <IconaBs nome="key" class="me-1" />Password e sicurezza
               </RouterLink>
             </div>
@@ -231,8 +232,8 @@ onMounted(() => {
               <CampoForm v-model="nome" etichetta="Nome" autocomplete="given-name" obbligatorio :errori="erroriNome.first_name" />
               <CampoForm v-model="cognome" etichetta="Cognome" autocomplete="family-name" :errori="erroriNome.last_name" />
               <div class="d-flex gap-3">
-                <button type="submit" class="btn btn-solid btn-sm theme-primary" :disabled="salvataggio">Salva</button>
-                <button type="button" class="btn btn-text btn-sm theme-secondary" @click="modificaNome = false">Annulla</button>
+                <button type="submit" class="btn btn-solid theme-primary" :disabled="salvataggio">Salva</button>
+                <button type="button" class="btn btn-text theme-secondary" @click="modificaNome = false">Annulla</button>
               </div>
             </form>
             <form v-if="modificaEmail" class="mt-5" novalidate @submit.prevent="salvaEmail">
@@ -246,8 +247,8 @@ onMounted(() => {
                 :errori="erroriEmail"
               />
               <div class="d-flex gap-3">
-                <button type="submit" class="btn btn-solid btn-sm theme-primary" :disabled="salvataggio">Salva</button>
-                <button type="button" class="btn btn-text btn-sm theme-secondary" @click="modificaEmail = false">Annulla</button>
+                <button type="submit" class="btn btn-solid theme-primary" :disabled="salvataggio">Salva</button>
+                <button type="button" class="btn btn-text theme-secondary" @click="modificaEmail = false">Annulla</button>
               </div>
             </form>
           </div>
@@ -264,14 +265,14 @@ onMounted(() => {
                     <strong>{{ descriviBrowser(s.user_agent) }}</strong>
                     <span v-if="s.corrente" class="badge theme-success ms-auto">Questa sessione</span>
                   </div>
-                  <div class="small fg-2">
+                  <div class="fg-2">
                     IP <code>{{ s.ip || '—' }}</code> · ultimo uso {{ dataOra(s.ultimo_accesso) }} · dal {{ dataOra(s.creato_at) }}
                   </div>
                 </li>
               </ul>
               <button
                 type="button"
-                class="btn btn-outline btn-sm theme-danger"
+                class="btn btn-outline theme-danger"
                 :disabled="altreSessioni === 0"
                 @click="terminaAltre"
               >
@@ -293,9 +294,9 @@ onMounted(() => {
                 <IconaBs :nome="iconaProvider(sa.provider)" />
                 <div class="flex-grow-1 text-break">
                   <div class="fw-semibold">{{ sa.nome_provider }}</div>
-                  <div class="small fg-2">{{ sa.email || sa.uid }}</div>
+                  <div class="fg-2">{{ mostraEmail(sa.email || sa.uid) }}</div>
                 </div>
-                <button type="button" class="btn btn-text btn-sm theme-danger" @click="scollega(sa)">
+                <button type="button" class="btn btn-text theme-danger" @click="scollega(sa)">
                   Scollega<span class="visually-hidden"> {{ sa.nome_provider }}</span>
                 </button>
               </li>

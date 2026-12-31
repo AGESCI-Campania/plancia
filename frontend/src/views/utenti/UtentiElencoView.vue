@@ -11,7 +11,7 @@ import IconaBs from '@/components/IconaBs.vue'
 import PaginazioneElenco from '@/components/PaginazioneElenco.vue'
 import StatoCaricamento from '@/components/StatoCaricamento.vue'
 import UtentiBadgeRuolo from '@/components/utenti/UtentiBadgeRuolo.vue'
-import { offsetQuery, testoQuery } from '@/components/utenti/formato'
+import { mostraEmail, offsetQuery, testoQuery } from '@/components/utenti/formato'
 import type { OpzioniUtenti, UtenteLista } from '@/components/utenti/tipi'
 import { useRichiesta } from '@/composables/richiesta'
 
@@ -72,21 +72,20 @@ onMounted(() => {
 
 <template>
   <div class="d-flex flex-wrap align-items-center gap-3 mb-6">
-    <h1 class="h3 mb-0">Utenti</h1>
+    <h1 class="mb-0">Utenti</h1>
     <RouterLink v-if="puoCreare" to="/utenti/nuovo" class="btn btn-solid theme-primary ms-auto">
       <IconaBs nome="person-plus" class="me-2" />Nuovo utente
     </RouterLink>
   </div>
 
-  <form class="d-flex flex-wrap align-items-end gap-4 mb-6" role="search" @submit.prevent>
+  <form class="d-flex flex-wrap align-items-end gap-4 mb-4" role="search" @submit.prevent>
     <div class="flex-grow-1" style="min-width: min(100%, 16rem)">
-      <label for="utenti-q" class="form-label">Cerca</label>
+      <label for="utenti-q" class="form-label fw-semibold">Cerca per nome, cognome o email</label>
       <input
         id="utenti-q"
         v-model="q"
         type="search"
         class="form-control"
-        placeholder="Email, nome o cognome"
         autocomplete="off"
       />
     </div>
@@ -97,25 +96,26 @@ onMounted(() => {
         <option v-for="r in opzioni.dati.value?.ruoli ?? []" :key="r.chiave" :value="r.chiave">{{ r.etichetta }}</option>
       </select>
     </div>
-    <div>
-      <button type="button" class="btn btn-outline theme-secondary" :disabled="!q && !ruolo" @click="azzera">
-        Azzera filtri
-      </button>
-    </div>
   </form>
+
+  <p class="d-flex flex-wrap align-items-center gap-3 mb-3">
+    <span v-if="elenco.dati.value" role="status">{{ elenco.dati.value.count === 1 ? '1 utente' : `${elenco.dati.value.count} utenti` }}</span>
+    <button v-if="q || ruolo" type="button" class="btn btn-text theme-primary" @click="azzera">Togli i filtri</button>
+  </p>
 
   <StatoCaricamento
     :in-corso="elenco.inCorso.value && !elenco.dati.value"
     :errore="elenco.errore.value"
     :vuoto="elenco.dati.value?.count === 0"
-    messaggio-vuoto="Nessun utente trovato."
+    :messaggio-vuoto="q || ruolo ? 'Nessun utente trovato con questi filtri.' : 'Non ci sono utenti.'"
     @riprova="elenco.esegui"
   >
-    <div v-if="elenco.dati.value" class="table-card table-responsive" :aria-busy="elenco.inCorso.value">
-      <table class="table table-hover md:table-stacked align-middle">
+    <div v-if="elenco.dati.value" class="table-responsive" :aria-busy="elenco.inCorso.value">
+      <table class="table md:table-stacked align-middle">
+        <caption class="visually-hidden">Utenti</caption>
         <thead>
           <tr>
-            <th scope="col">Nominativo</th>
+            <th scope="col">Nome</th>
             <th scope="col">Email</th>
             <th scope="col">Ruolo</th>
             <th scope="col">Gruppo · Zona</th>
@@ -124,19 +124,19 @@ onMounted(() => {
         </thead>
         <tbody>
           <tr v-for="u in elenco.dati.value.items" :key="u.id">
-            <td data-cell="Nominativo">
-              <RouterLink :to="`/utenti/${u.id}`">{{ u.nome_completo }}</RouterLink>
+            <td data-cell="Nome">
+              <RouterLink :to="`/utenti/${u.id}`" class="fw-semibold">{{ mostraEmail(u.nome_completo) }}</RouterLink>
               <span v-if="!u.is_active" class="badge theme-danger ms-2">Disattivato</span>
             </td>
-            <td data-cell="Email" class="text-break">{{ u.email }}</td>
+            <td data-cell="Email" class="text-break">{{ mostraEmail(u.email) }}</td>
             <td data-cell="Ruolo"><UtentiBadgeRuolo :ruolo="u.ruolo" /></td>
             <td data-cell="Gruppo · Zona">
               <template v-if="u.socio">{{ u.socio.gruppo ?? '—' }} · {{ u.socio.zona ?? '—' }}</template>
               <span v-else class="fg-2">—</span>
             </td>
-            <td class="text-end">
-              <RouterLink :to="`/utenti/${u.id}`" class="btn btn-outline btn-sm theme-primary">
-                Dettaglio<span class="visually-hidden"> di {{ u.nome_completo }}</span>
+            <td class="plancia-azioni-riga">
+              <RouterLink :to="`/utenti/${u.id}`" class="btn btn-outline theme-primary">
+                Apri scheda<span class="visually-hidden"> di {{ mostraEmail(u.nome_completo) }}</span>
               </RouterLink>
             </td>
           </tr>

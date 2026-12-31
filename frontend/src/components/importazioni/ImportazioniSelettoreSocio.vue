@@ -17,7 +17,7 @@ const props = withDefaults(
     minimoCaratteri?: number
     errori?: string[]
   }>(),
-  { categoria: '', aiuto: 'Digita almeno 2 caratteri per cercare.', minimoCaratteri: 2, errori: () => [] },
+  { categoria: '', aiuto: 'Scrivi almeno 2 lettere per cercare.', minimoCaratteri: 2, errori: () => [] },
 )
 const scelto = defineModel<SocioAutocomplete | null>({ default: null })
 
@@ -117,13 +117,13 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="plancia-selettore-socio">
-    <label :for="`${id}-input`" class="form-label small fw-semibold">{{ etichetta }}</label>
+    <label :for="`${id}-input`" class="form-label fw-semibold">{{ etichetta }}</label>
     <div class="position-relative">
       <input
         :id="`${id}-input`"
         v-model="testo"
         type="text"
-        class="form-control form-control-sm"
+        class="form-control"
         :class="{ 'is-invalid': errori.length }"
         role="combobox"
         autocomplete="off"
@@ -145,16 +145,16 @@ onBeforeUnmount(() => {
         class="plancia-selettore-socio__lista list-group shadow"
         :aria-label="etichetta"
       >
-        <li v-if="inCorso" class="list-group-item small fg-2" aria-live="polite">Ricerca in corso…</li>
-        <li v-else-if="erroreRicerca" class="list-group-item small fg-danger">{{ erroreRicerca }}</li>
-        <li v-else-if="!opzioni.length" class="list-group-item small fg-2">Nessun socio trovato.</li>
+        <li v-if="inCorso" class="list-group-item fg-2" aria-live="polite">Ricerca in corso…</li>
+        <li v-else-if="erroreRicerca" class="list-group-item fg-danger">{{ erroreRicerca }}</li>
+        <li v-else-if="!opzioni.length" class="list-group-item fg-2">Nessun socio trovato.</li>
         <template v-else>
           <li
             v-for="(s, i) in opzioni"
             :id="`${id}-opz-${i}`"
             :key="s.id"
             role="option"
-            class="list-group-item list-group-item-action small"
+            class="list-group-item list-group-item-action"
             :class="{ active: i === attiva }"
             :aria-selected="i === attiva"
             @mousedown.prevent="scegli(s)"

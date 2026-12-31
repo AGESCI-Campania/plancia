@@ -26,25 +26,26 @@ async function predefinito(p: PaginaStatica): Promise<void> {
   <section class="card mb-6" aria-labelledby="titolo-pagine">
     <div class="card-body">
       <h2 id="titolo-pagine" class="h5 mb-4"><IconaBs nome="file-earmark-richtext" class="me-2" />Pagine legali</h2>
+      <p>Chiunque può leggerle, anche senza accedere. «Carica predefinito» sostituisce il testo attuale.</p>
       <StatoCaricamento :in-corso="elenco.inCorso.value" :errore="elenco.errore.value" @riprova="elenco.esegui">
         <ul class="list-group">
           <li v-for="p in elenco.dati.value" :key="p.slug" class="list-group-item d-flex flex-wrap align-items-center gap-3 py-4">
             <div class="flex-grow-1">
               <strong>{{ p.slug_display }}</strong>
-              <span class="small fg-2 ms-2">/pagine/{{ p.slug }}</span>
-              <div class="small fg-2">
+              <span class="fg-2 ms-2">/pagine/{{ p.slug }}</span>
+              <div>
                 {{ p.aggiornato_at ? `Aggiornata il ${dataOra(p.aggiornato_at)}` : 'Mai salvata: viene mostrato un segnaposto.' }}
               </div>
             </div>
             <div class="d-flex flex-wrap gap-2">
-              <RouterLink :to="`/pagine/${p.slug}`" target="_blank" class="btn btn-outline btn-sm theme-secondary" :aria-label="`Visualizza ${p.slug_display} in una nuova scheda`">
-                <IconaBs nome="box-arrow-up-right" class="me-1" />Visualizza
+              <RouterLink :to="`/pagine/${p.slug}`" target="_blank" class="btn btn-outline theme-secondary">
+                <IconaBs nome="box-arrow-up-right" class="me-1" />Visualizza<span class="visually-hidden"> {{ p.slug_display }} in una nuova scheda</span>
               </RouterLink>
-              <button type="button" class="btn btn-outline btn-sm theme-secondary" :disabled="importazione.inCorso.value" title="Carica il contenuto predefinito" @click="predefinito(p)">
-                <IconaBs nome="download" class="me-1" />Predefinito
+              <button type="button" class="btn btn-outline theme-secondary" :disabled="importazione.inCorso.value" @click="predefinito(p)">
+                <IconaBs nome="download" class="me-1" />Carica predefinito<span class="visually-hidden">: {{ p.slug_display }}</span>
               </button>
-              <RouterLink :to="`/impostazioni/pagine/${p.slug}`" class="btn btn-outline btn-sm theme-primary">
-                <IconaBs nome="pencil" class="me-1" />Modifica
+              <RouterLink :to="`/impostazioni/pagine/${p.slug}`" class="btn btn-outline theme-primary">
+                <IconaBs nome="pencil" class="me-1" />Modifica<span class="visually-hidden"> {{ p.slug_display }}</span>
               </RouterLink>
             </div>
           </li>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Cache dei PDF dei diari: generazione massiva per edizione (con avanzamento), elenco e invalidazione. */
+/** PDF dei diari già pronti (cache): generazione massiva per edizione (con avanzamento), elenco e invalidazione. */
 import { computed, onMounted, ref } from 'vue'
 
 import { api } from '@/api/http'
@@ -36,7 +36,7 @@ async function genera(): Promise<void> {
 }
 
 async function invalidaTutto(): Promise<void> {
-  if (!(await conferma('Eliminare TUTTI i PDF dalla cache, di tutte le edizioni?', { testoConferma: 'Elimina tutti', pericolosa: true }))) return
+  if (!(await conferma('Eliminare tutti i PDF già pronti, di tutte le edizioni? Si potranno creare di nuovo.', { testoConferma: 'Elimina tutti', pericolosa: true }))) return
   const r = await azione.esegui(() => api.post<{ detail: string }>('/impostazioni/cache-pdf/invalida', { edizione_id: null }))
   if (r) {
     avvisi.mostra(r.detail, 'success', 8000)
@@ -46,22 +46,21 @@ async function invalidaTutto(): Promise<void> {
 </script>
 
 <template>
-  <h1 class="h3 mb-5">Cache PDF dei diari</h1>
+  <h1 class="mb-5">PDF dei diari</h1>
 
   <StatoCaricamento :in-corso="edizioni.inCorso.value && !edizioni.dati.value" :errore="edizioni.errore.value" @riprova="edizioni.esegui">
     <section class="card mb-6" aria-labelledby="titolo-genera">
       <div class="card-body">
         <h2 id="titolo-genera" class="h5"><IconaBs nome="file-earmark-pdf" class="me-2" />Genera tutti i PDF di un'edizione</h2>
-        <p class="small fg-2">
-          Avvia un'elaborazione che genera i PDF di tutti i diari inviati dell'edizione scelta, li carica
-          su Drive e manda un aggiornamento per email ogni 10 diari. Durante la generazione i PDF singoli
-          di quell'edizione sono disabilitati.
+        <p id="genera-aiuto">
+          Prepara il PDF di tutti i diari inviati dell’edizione, lo salva su Drive e ti manda un’email ogni 10 diari.
+          Finché non finisce, per quell’edizione non si possono creare PDF uno alla volta.
         </p>
         <form class="row align-items-end" novalidate @submit.prevent="genera">
           <div class="md:col-5 mb-3">
             <label for="edizione-genera" class="form-label">Edizione</label>
-            <select id="edizione-genera" v-model="scelta" class="form-control" required>
-              <option value="" disabled>— seleziona —</option>
+            <select id="edizione-genera" v-model="scelta" class="form-control" aria-describedby="genera-aiuto" required>
+              <option value="" disabled>Scegli l’edizione</option>
               <option v-for="e in edizioni.dati.value" :key="e.id" :value="e.id" :disabled="e.generazione_in_corso">
                 {{ e.nome }}{{ e.generazione_in_corso ? ' (generazione in corso…)' : '' }}
               </option>
@@ -69,7 +68,7 @@ async function invalidaTutto(): Promise<void> {
           </div>
           <div class="md:col-auto mb-3">
             <button type="submit" class="btn btn-solid theme-danger" :disabled="scelta === '' || azione.inCorso.value">
-              <IconaBs nome="play-fill" class="me-1" />Avvia generazione massiva
+              <IconaBs nome="play-fill" class="me-1" />Prepara tutti i PDF
             </button>
           </div>
         </form>
@@ -87,10 +86,10 @@ async function invalidaTutto(): Promise<void> {
       <CachePdfEdizione v-for="e in conCache" :key="e.id" :edizione="e" @cambiata="edizioni.esegui" />
       <div class="d-flex justify-content-end mb-6">
         <button type="button" class="btn btn-solid theme-danger" :disabled="azione.inCorso.value" @click="invalidaTutto">
-          <IconaBs nome="trash" class="me-1" />Invalida tutta la cache PDF
+          <IconaBs nome="trash" class="me-1" />Elimina tutti i PDF pronti
         </button>
       </div>
     </template>
-    <div v-else class="card"><div class="card-body fg-2 small">Nessun PDF in cache.</div></div>
+    <div v-else class="card"><div class="card-body">Nessun PDF pronto.</div></div>
   </StatoCaricamento>
 </template>

@@ -14,7 +14,7 @@ import PaginazioneElenco from '@/components/PaginazioneElenco.vue'
 import StatoCaricamento from '@/components/StatoCaricamento.vue'
 import InvitiBadgeInvito from '@/components/inviti/InvitiBadgeInvito.vue'
 import { ordinaRighe, type ColonnaOrdinamento } from '@/components/inviti/ordinamento'
-import { messaggioErrore, offsetQuery, testoQuery } from '@/components/utenti/formato'
+import { messaggioErrore, mostraEmail, offsetQuery, testoQuery } from '@/components/utenti/formato'
 import type { RiepilogoInviti, RigaInviti } from '@/components/utenti/tipi'
 import { conferma } from '@/composables/conferma'
 import { useRichiesta } from '@/composables/richiesta'
@@ -177,7 +177,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <h1 class="h3 mb-1">Gestione inviti</h1>
+  <h1 class="mb-1">Gestione inviti</h1>
   <p v-if="riepilogo.dati.value?.edizione" class="fg-2 mb-6">{{ riepilogo.dati.value.edizione.nome }}</p>
 
   <StatoCaricamento :in-corso="riepilogo.inCorso.value && !riepilogo.dati.value" :errore="riepilogo.errore.value" @riprova="riepilogo.esegui">
@@ -200,29 +200,30 @@ onMounted(() => {
                 <IconaBs :nome="tipo === 'capi' ? 'person-lines-fill' : 'people-fill'" class="me-2" />
                 {{ tipo === 'capi' ? 'Capi Reparto' : 'Capi Squadriglia' }}
               </h2>
-              <dl class="d-flex justify-content-between text-center mb-5">
+              <dl class="d-flex flex-wrap gap-3 justify-content-between text-center mb-5">
                 <div>
-                  <dt class="small fg-2 fw-normal">Totale</dt>
+                  <dt class="fg-2 fw-normal">Totale</dt>
                   <dd class="fs-3 fw-bold mb-0">{{ riepilogo.dati.value.contatori?.[`${tipo}_totale`] ?? 0 }}</dd>
                 </div>
                 <div>
-                  <dt class="small fg-2 fw-normal">Da invitare</dt>
+                  <dt class="fg-2 fw-normal">Da invitare</dt>
                   <dd class="fs-3 fw-bold mb-0 text-warning">{{ riepilogo.dati.value.contatori?.[`${tipo}_da_invitare`] ?? 0 }}</dd>
                 </div>
                 <div>
-                  <dt class="small fg-2 fw-normal">Invitati</dt>
+                  <dt class="fg-2 fw-normal">Invitati</dt>
                   <dd class="fs-3 fw-bold mb-0 text-primary">{{ riepilogo.dati.value.contatori?.[`${tipo}_inviati`] ?? 0 }}</dd>
                 </div>
                 <div>
-                  <dt class="small fg-2 fw-normal">Attivati</dt>
+                  <dt class="fg-2 fw-normal">Attivati</dt>
                   <dd class="fs-3 fw-bold mb-0 text-success">{{ riepilogo.dati.value.contatori?.[`${tipo}_attivati`] ?? 0 }}</dd>
                 </div>
               </dl>
-              <label :for="`canale-${tipo}`" class="form-label small">Canale di invio</label>
-              <select :id="`canale-${tipo}`" v-model="canale[tipo]" class="form-control form-control-sm mb-4">
+              <label :for="`canale-${tipo}`" class="form-label">Come inviare le email</label>
+              <select :id="`canale-${tipo}`" v-model="canale[tipo]" class="form-control" :aria-describedby="`canale-${tipo}-aiuto`">
                 <option value="massivo">Predefinito ({{ riepilogo.dati.value.backend_massivo_display }})</option>
                 <option value="standard">Standard (email di sistema)</option>
               </select>
+              <p :id="`canale-${tipo}-aiuto`" class="form-text mb-4">Di solito va bene quello predefinito. Cambialo solo se gli invii non arrivano.</p>
               <button
                 type="button"
                 class="btn btn-solid w-100 mt-auto"
@@ -235,65 +236,63 @@ onMounted(() => {
                   {{ riepilogo.dati.value.contatori[`${tipo}_da_invitare`] }}
                 </span>
               </button>
-              <p v-if="tipo === 'csq'" class="fg-2 small mt-4 mb-0">
+              <p v-if="tipo === 'csq'" class="mt-4 mb-0">
                 <IconaBs nome="info-circle" class="me-1" />Il link di accesso viene consegnato ai Capi Reparto, che lo
-                condividono con i propri Capi Squadriglia. Come canale secondario parte anche un'email diretta al Capo
-                Squadriglia, se disponibile.
+                condividono con i propri Capi Squadriglia. Se il Capo Squadriglia ha un’email, ne riceve una anche direttamente.
               </p>
             </div>
           </section>
         </div>
 
         <h2 class="h5 mb-4">Dettaglio per squadriglia</h2>
-        <form class="d-flex flex-wrap align-items-end gap-4 mb-5" role="search" @submit.prevent>
+        <form class="d-flex flex-wrap align-items-end gap-4 mb-4" role="search" @submit.prevent>
           <div class="flex-grow-1" style="min-width: min(100%, 16rem)">
-            <label for="inviti-q" class="form-label small">Cerca Capo Reparto o Capo Squadriglia</label>
-            <input id="inviti-q" v-model="q" type="search" class="form-control" placeholder="Cognome o nome…" autocomplete="off" />
+            <label for="inviti-q" class="form-label">Cerca Capo Reparto o Capo Squadriglia</label>
+            <input id="inviti-q" v-model="q" type="search" class="form-control" autocomplete="off" />
           </div>
           <div style="min-width: min(100%, 12rem)">
-            <label for="inviti-zona" class="form-label small">Zona</label>
+            <label for="inviti-zona" class="form-label">Zona</label>
             <select id="inviti-zona" v-model="zona" class="form-control">
               <option value="">Tutte le zone</option>
               <option v-for="z in riepilogo.dati.value.zone" :key="z" :value="z">{{ z }}</option>
             </select>
           </div>
           <div style="min-width: min(100%, 12rem)">
-            <label for="inviti-gruppo" class="form-label small">Gruppo</label>
+            <label for="inviti-gruppo" class="form-label">Gruppo</label>
             <select id="inviti-gruppo" v-model="gruppo" class="form-control">
               <option value="">Tutti i gruppi</option>
               <option v-for="g in riepilogo.dati.value.gruppi" :key="g" :value="g">{{ g }}</option>
             </select>
           </div>
-          <div>
-            <button type="button" class="btn btn-outline theme-secondary" :disabled="!filtriAttivi" @click="azzera">
-              <IconaBs nome="x-circle" class="me-1" />Azzera filtri
-            </button>
-          </div>
         </form>
+        <p v-if="filtriAttivi" class="mb-3">
+          <button type="button" class="btn btn-text theme-primary" @click="azzera">Togli i filtri</button>
+        </p>
 
         <StatoCaricamento
           :in-corso="elenco.inCorso.value && !elenco.dati.value"
           :errore="elenco.errore.value"
           :vuoto="elenco.dati.value?.count === 0"
-          :messaggio-vuoto="filtriAttivi ? 'Nessuna riga corrisponde ai filtri selezionati.' : 'Nessun diario trovato per questa edizione.'"
+          :messaggio-vuoto="filtriAttivi ? 'Nessuna squadriglia trovata con questi filtri.' : 'Nessun diario trovato per questa edizione.'"
           @riprova="elenco.esegui"
         >
-          <div v-if="elenco.dati.value" class="table-card table-responsive" :aria-busy="elenco.inCorso.value">
-            <table class="table table-sm md:table-stacked align-middle">
+          <div v-if="elenco.dati.value" class="table-responsive" :aria-busy="elenco.inCorso.value">
+            <table class="table md:table-stacked align-middle">
+              <caption class="visually-hidden">Inviti per squadriglia</caption>
               <thead>
                 <tr>
                   <th scope="col" :aria-sort="ariaSort('squadriglia')">
-                    <button type="button" class="btn btn-text btn-sm p-0 fw-semibold" @click="ordina('squadriglia')">
+                    <button type="button" class="btn btn-text p-0 fw-semibold" @click="ordina('squadriglia')">
                       Squadriglia <IconaBs nome="chevron-expand" class="ms-1" />
                     </button>
                   </th>
                   <th scope="col" :aria-sort="ariaSort('csq')">
-                    <button type="button" class="btn btn-text btn-sm p-0 fw-semibold" @click="ordina('csq')">
+                    <button type="button" class="btn btn-text p-0 fw-semibold" @click="ordina('csq')">
                       Capo Squadriglia <IconaBs nome="chevron-expand" class="ms-1" />
                     </button>
                   </th>
                   <th scope="col" :aria-sort="ariaSort('crp')">
-                    <button type="button" class="btn btn-text btn-sm p-0 fw-semibold" @click="ordina('crp')">
+                    <button type="button" class="btn btn-text p-0 fw-semibold" @click="ordina('crp')">
                       Capo Reparto <IconaBs nome="chevron-expand" class="ms-1" />
                     </button>
                   </th>
@@ -305,48 +304,39 @@ onMounted(() => {
               <tbody>
                 <tr v-for="r in righe" :key="r.diario_id">
                   <td data-cell="Squadriglia">
-                    <span class="fw-semibold">{{ r.squadriglia }}</span><br />
-                    <small class="fg-2">{{ r.zona }} · {{ r.gruppo }} · {{ r.reparto }}</small>
+                    <span class="fw-semibold">{{ r.squadriglia }}</span>
+                    <span class="d-block fg-2 fw-normal">{{ r.zona }} · {{ r.gruppo }} · {{ r.reparto }}</span>
                   </td>
                   <td data-cell="Capo Squadriglia">
                     <template v-if="r.csq">
-                      {{ r.csq.cognome }} {{ r.csq.nome }}<br />
-                      <small v-if="r.csq.email" class="fg-2 text-break">{{ r.csq.email }}</small>
-                      <small v-else class="text-warning"><IconaBs nome="exclamation-triangle" class="me-1" />Email non disponibile</small>
+                      {{ r.csq.cognome }} {{ r.csq.nome }}
+                      <span class="d-block fg-2 text-break">{{ mostraEmail(r.csq.email) }}</span>
                     </template>
                     <span v-else class="fg-2">—</span>
                   </td>
                   <td data-cell="Capo Reparto">
                     <template v-if="r.crp">
-                      {{ r.crp.cognome }} {{ r.crp.nome }}<br />
-                      <small v-if="r.crp.provvisorio" class="text-warning"><IconaBs nome="clock" class="me-1" />Da riconciliare</small>
-                      <small v-else class="fg-2 text-break">{{ r.crp.email ?? '' }}</small>
+                      {{ r.crp.cognome }} {{ r.crp.nome }}
+                      <span v-if="r.crp.provvisorio" class="d-block">Da abbinare a un socio: controlla il risultato dell’import.</span>
+                      <span v-else class="d-block fg-2 text-break">{{ mostraEmail(r.crp.email) }}</span>
                     </template>
-                    <span v-else class="text-danger">Mancante</span>
+                    <span v-else class="fg-danger">Capo Reparto mancante</span>
                   </td>
                   <td data-cell="Invito Capo Squadriglia"><InvitiBadgeInvito :invito="r.ultimo_invito_csq" /></td>
                   <td data-cell="Invito Capo Reparto"><InvitiBadgeInvito :invito="r.ultimo_invito_crp" /></td>
-                  <td class="text-end">
+                  <td class="plancia-azioni-riga">
                     <div class="d-flex flex-wrap justify-content-end gap-2">
                       <button
                         v-for="id in r.inviti_reinviabili"
                         :key="id"
                         type="button"
-                        class="btn btn-outline btn-sm theme-secondary"
-                        :title="etichettaReinvio(r, id)"
+                        class="btn btn-outline theme-secondary"
                         @click="reinvia(r, id)"
                       >
-                        <IconaBs nome="arrow-clockwise" />
-                        <span class="visually-hidden">{{ etichettaReinvio(r, id) }} di {{ r.squadriglia }}</span>
+                        {{ etichettaReinvio(r, id) }}<span class="visually-hidden"> di {{ r.squadriglia }}</span>
                       </button>
-                      <button
-                        type="button"
-                        class="btn btn-outline btn-sm theme-primary"
-                        title="Invia gli inviti mancanti"
-                        @click="apriInvioDiario(r)"
-                      >
-                        <IconaBs nome="send" />
-                        <span class="visually-hidden">Invia gli inviti mancanti di {{ r.squadriglia }}</span>
+                      <button type="button" class="btn btn-outline theme-primary" @click="apriInvioDiario(r)">
+                        Invia gli inviti mancanti<span class="visually-hidden"> di {{ r.squadriglia }}</span>
                       </button>
                     </div>
                   </td>
@@ -375,9 +365,9 @@ onMounted(() => {
       <input id="invio-diario-crp" v-model="ruoliDiario" class="check" type="checkbox" value="crp" />
       <label for="invio-diario-crp">Capo Reparto</label>
     </div>
-    <p class="small fg-2 mb-0">
-      Serve un account già collegato al socio. A chi ha già ricevuto un invito conviene "Reinvia", che
-      invalida il link precedente.
+    <p class="mb-0">
+      Serve un account già collegato al socio. A chi ha già ricevuto un invito conviene "Reinvia", ma
+      il link vecchio smette di funzionare.
     </p>
     <div v-if="erroreDiario" class="alert theme-danger mt-4 mb-0" role="alert">{{ erroreDiario }}</div>
     <template #piede>

@@ -16,13 +16,13 @@ export const rotte: RouteRecordRaw[] = [
     path: 'impostazioni/cache-pdf',
     name: 'impostazioni-cache-pdf',
     component: () => import('@/views/impostazioni/ImpostazioniCachePdfView.vue'),
-    meta: { titolo: 'Cache PDF', breadcrumb: [home, impostazioni, { label: 'Cache PDF' }] },
+    meta: { titolo: 'PDF dei diari', breadcrumb: [home, impostazioni, { label: 'PDF dei diari' }] },
   },
   {
     path: 'impostazioni/log-export',
     name: 'impostazioni-log-export',
     component: () => import('@/views/impostazioni/ImpostazioniLogExportView.vue'),
-    meta: { titolo: 'Log export', breadcrumb: [home, impostazioni, { label: 'Log export' }] },
+    meta: { titolo: 'Registro PDF ed Excel', breadcrumb: [home, impostazioni, { label: 'Registro PDF ed Excel' }] },
   },
   {
     path: 'impostazioni/aggiornamenti',

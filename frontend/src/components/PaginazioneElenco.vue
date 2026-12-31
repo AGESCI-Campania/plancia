@@ -14,11 +14,11 @@ function vai(n: number): void {
 
 <template>
   <nav v-if="pagine > 1" aria-label="Pagine" class="d-flex align-items-center gap-3 my-5">
-    <button type="button" class="btn btn-outline btn-sm theme-secondary" :disabled="pagina <= 1" @click="vai(pagina - 1)">
+    <button type="button" class="btn btn-outline theme-secondary" :disabled="pagina <= 1" @click="vai(pagina - 1)">
       Precedente
     </button>
-    <span class="small">Pagina {{ pagina }} di {{ pagine }} · {{ totale }} elementi</span>
-    <button type="button" class="btn btn-outline btn-sm theme-secondary" :disabled="pagina >= pagine" @click="vai(pagina + 1)">
+    <span>Pagina {{ pagina }} di {{ pagine }} · {{ totale }} elementi</span>
+    <button type="button" class="btn btn-outline theme-secondary" :disabled="pagina >= pagine" @click="vai(pagina + 1)">
       Successiva
     </button>
   </nav>

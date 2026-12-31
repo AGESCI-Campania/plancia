@@ -11,6 +11,7 @@ import CampoForm from '@/components/CampoForm.vue'
 import IconaBs from '@/components/IconaBs.vue'
 import ImpostazioniInterruttore from '@/components/impostazioni/ImpostazioniInterruttore.vue'
 import type { Impostazioni } from '@/components/impostazioni/tipi'
+import { mostraEmail } from '@/components/utenti/formato'
 import { conferma } from '@/composables/conferma'
 import { useSalvataggio } from '@/composables/impostazioni-salvataggio'
 import { useAvvisiStore } from '@/stores/avvisi'
@@ -91,49 +92,50 @@ async function inviaTest(backend: 'smtp' | 'transazionale'): Promise<void> {
       <h2 id="titolo-email" class="h5 mb-4"><IconaBs nome="envelope" class="me-2" />Posta elettronica</h2>
       <div class="row">
         <div class="md:col-4 mb-5">
-          <label for="email-mode" class="form-label">Modalità invio mail</label>
-          <select id="email-mode" v-model="modulo.email_mode" class="form-control" :class="{ 'is-invalid': err.email_mode }">
+          <label for="email-mode" class="form-label">Modalità di invio</label>
+          <select id="email-mode" v-model="modulo.email_mode" aria-describedby="email-mode-aiuto" class="form-control" :class="{ 'is-invalid': err.email_mode }">
             <option v-for="s in scelte.email_mode" :key="s.valore" :value="s.valore">{{ s.etichetta }}</option>
           </select>
+          <div id="email-mode-aiuto" class="form-text">Decide se le email partono davvero. Con «Simulato» non parte niente: restano in un file sul server.</div>
           <div v-for="m in err.email_mode" :key="m" class="invalid-feedback">{{ m }}</div>
         </div>
         <div class="md:col-4">
-          <CampoForm v-model="modulo.from_name" etichetta="Nome mittente" :errori="err.from_name" />
+          <CampoForm v-model="modulo.from_name" etichetta="Nome mittente" aiuto="Il nome che si legge come mittente." :errori="err.from_name" />
         </div>
         <div class="md:col-4">
-          <CampoForm v-model="modulo.from_email" etichetta="Mittente (from)" tipo="email" inputmode="email" :errori="err.from_email" />
+          <CampoForm v-model="modulo.from_email" etichetta="Indirizzo mittente" aiuto="L’indirizzo da cui partono le email." tipo="email" inputmode="email" :errori="err.from_email" />
         </div>
         <div class="md:col-6 mb-5">
-          <label for="email-standard" class="form-label">Backend email standard</label>
+          <label for="email-standard" class="form-label">Email normali: come spedirle</label>
           <select id="email-standard" v-model="modulo.email_backend_standard" class="form-control" aria-describedby="email-standard-aiuto">
             <option v-for="s in scelte.email_backend" :key="s.valore" :value="s.valore">{{ s.etichetta }}</option>
           </select>
-          <div id="email-standard-aiuto" class="form-text">Email di sistema: reset password, MFA, notifiche singole.</div>
+          <div id="email-standard-aiuto" class="form-text">Vale per il recupero della password, la verifica in due passaggi e gli avvisi singoli.</div>
           <div v-for="m in err.email_backend_standard" :key="m" class="invalid-feedback d-block">{{ m }}</div>
         </div>
         <div class="md:col-6 mb-5">
-          <label for="email-massivo" class="form-label">Backend invii massivi</label>
+          <label for="email-massivo" class="form-label">Inviti in blocco: come spedirli</label>
           <select id="email-massivo" v-model="modulo.email_backend_massivo" class="form-control" aria-describedby="email-massivo-aiuto">
             <option v-for="s in scelte.email_backend" :key="s.valore" :value="s.valore">{{ s.etichetta }}</option>
           </select>
-          <div id="email-massivo-aiuto" class="form-text">Inviti in blocco a Capi Reparto e Capi Squadriglia.</div>
+          <div id="email-massivo-aiuto" class="form-text">Vale per gli inviti a tutti i Capi Reparto o a tutti i Capi Squadriglia.</div>
           <div v-for="m in err.email_backend_massivo" :key="m" class="invalid-feedback d-block">{{ m }}</div>
         </div>
       </div>
 
-      <h3 class="h6 border-top pt-5 mb-4">Backend SMTP</h3>
+      <h3 class="h6 border-top pt-5 mb-4">Server SMTP</h3>
       <div v-if="!gmail.attivo" class="row">
         <div class="md:col-7">
-          <CampoForm v-model="modulo.smtp_host" etichetta="SMTP host" :errori="err.smtp_host" />
+          <CampoForm v-model="modulo.smtp_host" etichetta="SMTP host" aiuto="Il nome del server di posta, per esempio smtp.example.org." :errori="err.smtp_host" />
         </div>
         <div class="md:col-2">
-          <CampoForm v-model="modulo.smtp_port" etichetta="Porta" tipo="number" inputmode="numeric" :errori="err.smtp_port" />
+          <CampoForm v-model="modulo.smtp_port" etichetta="Porta" aiuto="Di solito 587." tipo="number" inputmode="numeric" :errori="err.smtp_port" />
         </div>
         <div class="md:col-3 md:pt-6">
-          <ImpostazioniInterruttore v-model="modulo.smtp_use_tls" etichetta="Usa TLS" />
+          <ImpostazioniInterruttore v-model="modulo.smtp_use_tls" etichetta="Usa TLS" descrizione="Cifra il collegamento con il server di posta. Lascialo acceso." />
         </div>
         <div class="md:col-6">
-          <CampoForm v-model="modulo.smtp_user" etichetta="SMTP utente" autocomplete="off" :errori="err.smtp_user" />
+          <CampoForm v-model="modulo.smtp_user" etichetta="SMTP utente" aiuto="Il nome con cui Plancia entra nel server di posta." autocomplete="off" :errori="err.smtp_user" />
         </div>
         <div class="md:col-6">
           <CampoForm
@@ -146,7 +148,7 @@ async function inviaTest(backend: 'smtp' | 'transazionale'): Promise<void> {
           />
         </div>
       </div>
-      <div v-else class="alert theme-success small" role="status">
+      <div v-else class="alert theme-success" role="status">
         <IconaBs nome="check-circle-fill" class="me-2" />I campi SMTP (host, porta, credenziali) sono
         sostituiti da <strong>Gmail OAuth2</strong>. Scollega l'account per tornare alla configurazione manuale.
       </div>
@@ -157,32 +159,33 @@ async function inviaTest(backend: 'smtp' | 'transazionale'): Promise<void> {
             <strong>Gmail OAuth2 (XOAUTH2)</strong>
             <span v-if="gmail.attivo && gmail.account" class="badge theme-success ms-2">Attivo: {{ gmail.account }}</span>
             <span v-else class="badge theme-secondary ms-2">Non attivo</span>
-            <div class="small fg-2">Sostituisce host, utente e password con l'autenticazione OAuth per smtp.gmail.com.</div>
+            <div>Sostituisce host, utente e password con l'autenticazione OAuth per smtp.gmail.com.</div>
           </div>
           <div class="d-flex gap-2 ms-auto">
-            <button type="button" class="btn btn-outline btn-sm theme-primary" :disabled="oauth.inCorso.value" @click="collegaGmail">
+            <button type="button" class="btn btn-outline theme-primary" :disabled="oauth.inCorso.value" @click="collegaGmail">
               <IconaBs nome="google" class="me-1" />{{ gmail.attivo ? 'Cambia account' : 'Collega Gmail' }}
             </button>
-            <button v-if="gmail.attivo" type="button" class="btn btn-outline btn-sm theme-danger" :disabled="oauth.inCorso.value" @click="scollegaGmail">
+            <button v-if="gmail.attivo" type="button" class="btn btn-outline theme-danger" :disabled="oauth.inCorso.value" @click="scollegaGmail">
               Scollega
             </button>
           </div>
         </div>
-        <p class="small fg-2 mt-3 mb-0">
+        <p class="mt-3 mb-0">
           In Google Cloud Console aggiungi <code class="text-break">{{ callbackGmail }}</code> come URI di
           reindirizzamento autorizzato (stesso client OAuth di Drive).
         </p>
       </div>
 
       <h3 class="h6 border-top pt-5 mb-4">
-        Backend provider transazionale <span class="badge theme-info fw-normal ms-1">tracking bounce/errori</span>
+        Provider di posta
       </h3>
       <div class="row">
         <div class="md:col-4 mb-5">
           <label for="email-provider" class="form-label">Provider email</label>
-          <select id="email-provider" v-model="modulo.email_provider" class="form-control">
+          <select id="email-provider" v-model="modulo.email_provider" class="form-control" aria-describedby="email-provider-aiuto">
             <option v-for="s in scelte.email_provider" :key="s.valore" :value="s.valore">{{ s.etichetta }}</option>
           </select>
+          <div id="email-provider-aiuto" class="form-text">Il servizio esterno che spedisce e avvisa quando un’email non arriva.</div>
           <div v-for="m in err.email_provider" :key="m" class="invalid-feedback d-block">{{ m }}</div>
         </div>
         <div class="md:col-4">
@@ -191,7 +194,7 @@ async function inviaTest(backend: 'smtp' | 'transazionale'): Promise<void> {
             etichetta="API key provider"
             tipo="password"
             autocomplete="new-password"
-            :aiuto="e.email_provider_api_key_impostato ? 'Impostata: lascia vuoto per non cambiarla.' : 'Non impostata.'"
+            :aiuto="`La chiave che ti dà il provider. ${e.email_provider_api_key_impostato ? 'Impostata: lascia vuoto per non cambiarla.' : 'Non impostata.'}`"
             :errori="err.email_provider_api_key"
           />
         </div>
@@ -201,13 +204,13 @@ async function inviaTest(backend: 'smtp' | 'transazionale'): Promise<void> {
             etichetta="Webhook secret"
             tipo="password"
             autocomplete="new-password"
-            :aiuto="e.email_provider_webhook_secret_impostato ? 'Impostato: lascia vuoto per non cambiarlo.' : 'Non impostato.'"
+            :aiuto="`Serve a Plancia per fidarsi degli avvisi di consegna. ${e.email_provider_webhook_secret_impostato ? 'Impostato: lascia vuoto per non cambiarlo.' : 'Non impostato.'}`"
             :errori="err.email_provider_webhook_secret"
           />
         </div>
       </div>
-      <p class="small fg-2">
-        <IconaBs nome="info-circle" class="me-1" />URL del webhook da configurare nel provider:
+      <p>
+        <IconaBs nome="info-circle" class="me-1" />Scrivi nel provider questo indirizzo (webhook), per sapere se le email arrivano:
         <code class="text-break">{{ dati.email.webhook_url }}</code>
       </p>
       <div class="d-flex justify-content-end border-top pt-5">
@@ -220,19 +223,19 @@ async function inviaTest(backend: 'smtp' | 'transazionale'): Promise<void> {
 
   <section class="card mb-6" aria-labelledby="titolo-test-email">
     <div class="card-body">
-      <h2 id="titolo-test-email" class="h5">Test invio mail</h2>
-      <p class="small fg-2">
-        Invia una mail di test a <strong>{{ sessione.me?.email }}</strong> con il backend configurato
-        (ignora la modalità simulata). Salva prima le modifiche.
+      <h2 id="titolo-test-email" class="h5">Prova l’invio</h2>
+      <p>
+        Invia un’email di prova a <strong>{{ mostraEmail(sessione.me?.email) }}</strong>.
+        Parte davvero, anche in modalità simulata. Salva prima le modifiche.
       </p>
       <div class="d-flex flex-wrap gap-3">
         <button type="button" class="btn btn-outline theme-info" :disabled="!!testInCorso" @click="inviaTest('smtp')">
           <span v-if="testInCorso === 'smtp'" class="spinner-border spinner-border-sm me-1" aria-hidden="true" />
-          <IconaBs v-else nome="send" class="me-1" />Test SMTP
+          <IconaBs v-else nome="send" class="me-1" />Prova SMTP
         </button>
         <button type="button" class="btn btn-outline theme-secondary" :disabled="!!testInCorso" @click="inviaTest('transazionale')">
           <span v-if="testInCorso === 'transazionale'" class="spinner-border spinner-border-sm me-1" aria-hidden="true" />
-          <IconaBs v-else nome="send" class="me-1" />Test provider transazionale
+          <IconaBs v-else nome="send" class="me-1" />Prova il provider
         </button>
       </div>
     </div>

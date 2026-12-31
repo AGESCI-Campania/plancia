@@ -16,11 +16,16 @@ export type EsitoRiprova = Schemi['RiprovaOut']
 export type SocioAutocomplete = Schemi['SocioAutocompleteSchema']
 export type EdizioneBreve = Pick<Schemi['EdizioneSchema'], 'id' | 'anno' | 'stato' | 'stato_display'>
 
-/** Testi della scheda di un tracciato (come nella pagina Django `imports/log_list.html`). */
+/** Testi del percorso di import per ogni tipo di file. */
 export interface DescrizioneTracciato {
   icona: string
+  /** Che cosa fa l'import (passo 1). */
   descrizione: string
-  /** Etichetta accanto al titolo ("opzionale", "xlsx"). */
+  /** Da dove si prende il file (passo 2). */
+  origine?: string
+  /** Colonne (o fogli) che Plancia legge, per controllare il file (passo 2). */
+  colonne?: string[]
+  /** Etichetta accanto al nome ("facoltativo"). */
   nota?: string
   /** Testo della prima voce del selettore edizione quando l'edizione è facoltativa. */
   edizioneVuota?: string
@@ -31,34 +36,35 @@ export interface DescrizioneTracciato {
 export const DESCRIZIONI_TRACCIATI: Record<string, DescrizioneTracciato> = {
   coca: {
     icona: 'person-badge',
-    descrizione:
-      "Importa i capi dal tracciato Co.Ca. (export da BuonaStrada). Deve essere eseguito prima " +
-      "dell'import squadriglie per consentire l'abbinamento del Capo Reparto.",
+    descrizione: 'Aggiunge o aggiorna i capi. Fallo prima delle squadriglie: serve ad abbinare il Capo Reparto.',
+    origine: 'L’elenco dei capi (Co.Ca.) esportato da BuonaStrada.',
+    colonne: ['CODICE SOCIO', 'NOME', 'COGNOME', 'EMAIL', 'CELLULARE', 'ZONA', 'GRUPPO', 'BRANCA', 'STATUS SOCIO'],
   },
   squadriglie: {
     icona: 'flag',
-    descrizione:
-      "Importa le squadriglie dal CSV dell'evento su BuonaCaccia. Crea i diari e abbina il " +
-      'Capo Reparto per email. Le anomalie (Capo Reparto non trovato) si recuperano con ' +
-      '"Riprova anomalie" dopo aver completato l\'import capi.',
+    descrizione: 'Crea le squadriglie iscritte, i Capi Squadriglia e i diari, e abbina il Capo Reparto.',
+    origine: 'L’elenco degli iscritti all’evento, esportato da BuonaCaccia.',
+    colonne: [
+      'Codice', 'Nome', 'Cognome', 'Indirizzo mail capo squadriglia', 'NomeReferente', 'EmailReferente',
+      'Zona', 'Gruppo', 'Nome reparto', 'Nome squadriglia', 'Specialità di squadriglia',
+    ],
   },
   ragazzi: {
     icona: 'people',
-    nota: 'opzionale',
+    nota: 'facoltativo',
     descrizione:
-      'Importa i ragazzi dal tracciato (export da BuonaStrada). Arricchisce i dati dei Capi ' +
-      'Squadriglia tramite codice socio. Se non eseguito, i Capi Squadriglia potranno ' +
-      'correggere i propri dati in autonomia dalla piattaforma.',
+      'Completa i dati dei Capi Squadriglia usando il codice socio. Se lo salti, possono correggerli da soli.',
+    origine: 'L’elenco dei ragazzi esportato da BuonaStrada.',
+    colonne: ['CODICE SOCIO', 'NOME', 'COGNOME', 'CELLULARE', 'ZONA', 'GRUPPO', 'BRANCA', 'STATUS SOCIO'],
   },
   risposte_eg: {
     icona: 'journal-check',
-    nota: 'xlsx',
     edizioneFacoltativa: true,
     edizioneVuota: 'Edizione più recente aperta',
     descrizione:
-      'Importa i diari dal file Excel del Jotform EG (fogli "Risposte EG" e "Risposte staff"). ' +
-      "L'elaborazione avviene in background; gli amministratori riceveranno una mail al " +
-      'termine con il resoconto completo.',
+      'Crea i diari dalle risposte del modulo Jotform. Alla fine gli amministratori ricevono un’email con il risultato.',
+    origine: 'Il file Excel scaricato dal modulo Jotform di Branca E/G.',
+    colonne: ['foglio «Risposte EG»', 'foglio «Risposte staff»'],
   },
 }
 
@@ -116,9 +122,9 @@ export function tipoAvvisoRiprova(risolte: number, aperte: number): 'success' | 
   return 'info'
 }
 
-/** "scartata" / "scartate" con l'articolo giusto: "1 riga scartata", "3 righe scartate". */
+/** "1 riga non importata", "3 righe non importate". */
 export function righeScartate(n: number): string {
-  return n === 1 ? '1 riga scartata' : `${n} righe scartate`
+  return n === 1 ? '1 riga non importata' : `${n} righe non importate`
 }
 
 export function dataOra(iso: string): string {
@@ -133,4 +139,15 @@ export function dataOra(iso: string): string {
 
 export function etichettaEdizione(e: Pick<EdizioneBreve, 'anno'>): string {
   return `Edizione ${e.anno}`
+}
+
+/** Messaggio dopo "Riprova ad abbinare", in parole semplici. */
+export function messaggioRiprova(risolte: number, aperte: number): string {
+  const righe = (n: number) => (n === 1 ? '1 riga' : `${n} righe`)
+  if (risolte) {
+    const resto = aperte ? ` Da abbinare a mano: ${righe(aperte)}.` : ''
+    return `Abbinate: ${righe(risolte)}.${resto}`
+  }
+  if (aperte) return 'Nessuna riga abbinata: i Capi Reparto non ci sono ancora. Importa i capi, poi riprova.'
+  return 'Non ci sono righe da abbinare.'
 }

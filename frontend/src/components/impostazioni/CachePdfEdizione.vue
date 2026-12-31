@@ -24,13 +24,13 @@ watch([offset, () => props.edizione.pdf_in_cache], file.esegui, { immediate: tru
 
 const azione = useSalvataggio()
 async function elimina(f: FilePdf): Promise<void> {
-  if (await azione.esegui(() => api.delete(`/impostazioni/cache-pdf/file/${f.id}`).then(() => true), 'PDF eliminato dalla cache.')) {
+  if (await azione.esegui(() => api.delete(`/impostazioni/cache-pdf/file/${f.id}`).then(() => true), 'PDF eliminato.')) {
     emit('cambiata')
   }
 }
 async function invalida(): Promise<void> {
   const n = props.edizione.pdf_in_cache
-  if (!(await conferma(`Eliminare tutti i ${n} PDF dalla cache per ${props.edizione.nome}?`, { testoConferma: 'Invalida', pericolosa: true }))) return
+  if (!(await conferma(`Eliminare tutti i ${n} PDF pronti di ${props.edizione.nome}?`, { testoConferma: 'Elimina', pericolosa: true }))) return
   const r = await azione.esegui(() => api.post<{ detail: string }>('/impostazioni/cache-pdf/invalida', { edizione_id: props.edizione.id }))
   if (r) {
     azione.errori.value = {}
@@ -43,18 +43,19 @@ async function invalida(): Promise<void> {
   <section class="card mb-6" :aria-labelledby="`cache-${edizione.id}`">
     <div class="card-body">
       <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
-        <h2 :id="`cache-${edizione.id}`" class="h6 mb-0"><IconaBs nome="archive" class="me-2" />{{ edizione.nome }}</h2>
+        <h2 :id="`cache-${edizione.id}`" class="h5 mb-0"><IconaBs nome="archive" class="me-2" />{{ edizione.nome }}</h2>
         <span class="badge theme-secondary">{{ edizione.pdf_in_cache }} PDF</span>
         <span v-if="edizione.generazione_in_corso" class="badge theme-warning">
           <IconaBs nome="hourglass-split" class="me-1" />generazione in corso
         </span>
-        <button type="button" class="btn btn-outline btn-sm theme-danger ms-auto" :disabled="azione.inCorso.value" @click="invalida">
-          <IconaBs nome="trash" class="me-1" />Invalida tutti
+        <button type="button" class="btn btn-outline theme-danger ms-auto" :disabled="azione.inCorso.value" @click="invalida">
+          <IconaBs nome="trash" class="me-1" />Elimina tutti<span class="visually-hidden"> i PDF di {{ edizione.nome }}</span>
         </button>
       </div>
       <StatoCaricamento :in-corso="file.inCorso.value && !file.dati.value" :errore="file.errore.value" @riprova="file.esegui">
         <div class="table-responsive">
-          <table class="table align-middle mb-0">
+          <table class="table md:table-stacked align-middle mb-0">
+            <caption class="visually-hidden">PDF già pronti di {{ edizione.nome }}</caption>
             <thead>
               <tr>
                 <th scope="col">Squadriglia</th>
@@ -66,31 +67,27 @@ async function invalida(): Promise<void> {
             </thead>
             <tbody>
               <tr v-for="f in file.dati.value?.items" :key="f.id">
-                <td class="small">{{ f.squadriglia || '—' }}</td>
-                <td class="small fg-2 text-break">{{ f.nome || '—' }}</td>
-                <td class="small fg-2 text-nowrap">{{ dimensioneLeggibile(f.dimensione) }}</td>
-                <td class="small fg-2 text-nowrap">{{ dataOra(f.caricato_at) }}</td>
-                <td class="text-end text-nowrap">
+                <td data-cell="Squadriglia">{{ f.squadriglia || '—' }}</td>
+                <td class="text-break" data-cell="Nome file">{{ f.nome || '—' }}</td>
+                <td data-cell="Dimensione">{{ dimensioneLeggibile(f.dimensione) }}</td>
+                <td data-cell="Caricato">{{ dataOra(f.caricato_at) }}</td>
+                <td class="plancia-azioni-riga">
                   <button
                     type="button"
-                    class="btn btn-outline btn-sm theme-danger"
+                    class="btn btn-outline theme-danger"
                     :disabled="azione.inCorso.value"
-                    :aria-label="`Elimina dalla cache il PDF di ${f.squadriglia ?? f.nome}`"
-                    title="Elimina dalla cache"
                     @click="elimina(f)"
                   >
-                    <IconaBs nome="trash" />
+                    Elimina<span class="visually-hidden"> il PDF di {{ f.squadriglia ?? f.nome }}</span>
                   </button>
                   <a
                     v-if="f.url_esterno"
                     :href="f.url_esterno"
                     target="_blank"
                     rel="noopener"
-                    class="btn btn-outline btn-sm theme-secondary ms-2"
-                    :aria-label="`Apri su Drive il PDF di ${f.squadriglia ?? f.nome}`"
-                    title="Apri su Drive"
+                    class="btn btn-outline theme-secondary ms-2"
                   >
-                    <IconaBs nome="box-arrow-up-right" />
+                    Apri su Drive<span class="visually-hidden">: PDF di {{ f.squadriglia ?? f.nome }}</span>
                   </a>
                 </td>
               </tr>

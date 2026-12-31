@@ -484,6 +484,9 @@ html.plancia-lettura-facile {
 }
 .plancia-campo-stretto { max-width: 24rem; }
 
+// Percorso di import: un passo alla volta, righe non troppo lunghe
+.plancia-percorso { max-width: 44rem; }
+
 // Il diario e, accanto, la valutazione: sul computer il pannello resta in vista
 .plancia-affiancati {
   display: grid;
@@ -543,3 +546,6 @@ ul.plancia-foto-lettura {
   list-style: none;
   img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 0.5rem; }
 }
+
+// «Mostra i numeri» e simili: area di tocco di almeno 44 px.
+.plancia-dettagli > summary { padding-block: 0.625rem; }

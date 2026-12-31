@@ -8,6 +8,7 @@ import IconaBs from '@/components/IconaBs.vue'
 import PaginazioneElenco from '@/components/PaginazioneElenco.vue'
 import StatoCaricamento from '@/components/StatoCaricamento.vue'
 import type { LogExport } from '@/components/impostazioni/tipi'
+import { mostraEmail } from '@/components/utenti/formato'
 import { dataOra } from '@/composables/impostazioni-editor'
 import { useRichiesta } from '@/composables/richiesta'
 
@@ -28,10 +29,10 @@ const breve = (testo: string) => (testo.length > 80 ? `${testo.slice(0, 79)}…`
 <template>
   <div class="d-flex flex-wrap align-items-end gap-3 mb-5">
     <div>
-      <h1 class="h3 mb-1">Log generazione PDF / Excel</h1>
-      <small class="fg-2">{{ elenco.dati.value?.count ?? 0 }} eventi</small>
+      <h1 class="mb-1">Registro dei PDF ed Excel</h1>
+      <p class="fg-2 mb-0">{{ elenco.dati.value?.count ?? 0 }} eventi</p>
     </div>
-    <button type="button" class="btn btn-outline btn-sm theme-secondary ms-auto" :disabled="elenco.inCorso.value" @click="elenco.esegui">
+    <button type="button" class="btn btn-outline theme-secondary ms-auto" :disabled="elenco.inCorso.value" @click="elenco.esegui">
       <IconaBs nome="arrow-repeat" class="me-1" />Aggiorna
     </button>
   </div>
@@ -45,7 +46,8 @@ const breve = (testo: string) => (testo.length > 80 ? `${testo.slice(0, 79)}…`
   >
     <div class="card">
       <div class="table-responsive">
-        <table class="table align-middle mb-0">
+        <table class="table md:table-stacked align-middle mb-0">
+          <caption class="visually-hidden">Registro dei PDF e degli Excel generati</caption>
           <thead>
             <tr>
               <th scope="col">Data</th>
@@ -54,29 +56,27 @@ const breve = (testo: string) => (testo.length > 80 ? `${testo.slice(0, 79)}…`
               <th scope="col">Diario / Edizione</th>
               <th scope="col">Utente</th>
               <th scope="col">Messaggio</th>
-              <th scope="col"><span class="visually-hidden">Traceback</span></th>
+              <th scope="col"><span class="visually-hidden">Azioni</span></th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="log in elenco.dati.value?.items" :key="log.id">
-              <td class="small text-nowrap">{{ dataOra(log.creato_at) }}</td>
-              <td><span class="badge fw-normal" :class="log.tipo === 'pdf_massivo' ? 'theme-primary' : 'theme-secondary'">{{ log.tipo_display }}</span></td>
-              <td><span class="badge fw-normal" :class="log.stato === 'ok' ? 'theme-success' : 'theme-danger'">{{ log.stato_display }}</span></td>
-              <td class="small">
+              <td data-cell="Data">{{ dataOra(log.creato_at) }}</td>
+              <td data-cell="Tipo"><span class="badge fw-normal" :class="log.tipo === 'pdf_massivo' ? 'theme-primary' : 'theme-secondary'">{{ log.tipo_display }}</span></td>
+              <td data-cell="Stato"><span class="badge fw-normal" :class="log.stato === 'ok' ? 'theme-success' : 'theme-danger'">{{ log.stato_display }}</span></td>
+              <td data-cell="Diario / Edizione">
                 <span v-if="log.edizione" class="fg-2">{{ log.edizione }}</span><template v-if="log.edizione && log.diario"> — </template>{{ log.diario }}
               </td>
-              <td class="small fg-2">{{ log.utente || '—' }}</td>
-              <td class="small" :title="log.messaggio">{{ breve(log.messaggio) }}</td>
-              <td class="text-end">
+              <td data-cell="Utente">{{ log.utente ? mostraEmail(log.utente) : '—' }}</td>
+              <td class="text-break" data-cell="Messaggio">{{ breve(log.messaggio) || '—' }}</td>
+              <td class="plancia-azioni-riga">
                 <button
                   v-if="log.traceback_testo"
                   type="button"
-                  class="btn btn-outline btn-sm theme-secondary"
-                  :aria-label="`Traceback del ${dataOra(log.creato_at)}`"
-                  title="Traceback"
+                  class="btn btn-outline theme-secondary"
                   @click="mostra(log)"
                 >
-                  <IconaBs nome="terminal" />
+                  Dettagli dell’errore<span class="visually-hidden"> del {{ dataOra(log.creato_at) }}</span>
                 </button>
               </td>
             </tr>
@@ -87,9 +87,10 @@ const breve = (testo: string) => (testo.length > 80 ? `${testo.slice(0, 79)}…`
     <PaginazioneElenco v-model:offset="offset" :totale="elenco.dati.value?.count ?? 0" :limite="LIMITE" />
   </StatoCaricamento>
 
-  <FinestraDialogo v-model:aperta="aperta" :titolo="dettaglio ? `Traceback — ${dettaglio.diario || dettaglio.edizione} — ${dataOra(dettaglio.creato_at)}` : 'Traceback'" class="dialog-xl">
-    <p v-if="dettaglio?.messaggio" class="small">{{ dettaglio.messaggio }}</p>
-    <pre class="impostazioni-log small p-4 rounded mb-0">{{ dettaglio?.traceback_testo }}</pre>
+  <FinestraDialogo v-model:aperta="aperta" :titolo="dettaglio ? `Dettagli dell’errore — ${dettaglio.diario || dettaglio.edizione} — ${dataOra(dettaglio.creato_at)}` : 'Dettagli dell’errore'" class="dialog-xl">
+    <p>Testo tecnico: se l’errore si ripete, mandalo a chi gestisce il server.</p>
+    <p v-if="dettaglio?.messaggio">{{ dettaglio.messaggio }}</p>
+    <pre class="impostazioni-log p-4 rounded mb-0">{{ dettaglio?.traceback_testo }}</pre>
   </FinestraDialogo>
 </template>
 

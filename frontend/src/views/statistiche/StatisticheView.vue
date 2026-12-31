@@ -1,13 +1,13 @@
 <script setup lang="ts">
 /**
  * Dashboard statistiche per zona: scelta dell'edizione, indicatori globali, grafici e tabella
- * per zona, ticket dell'helpdesk, "Pubblica tutti gli esiti confermati" (se il backend lo
- * consente). Sostituisce `templates/stats/dashboard.html`.
+ * per zona, messaggi di aiuto e, se il backend lo consente, il link all'elenco degli esiti da
+ * controllare e pubblicare (`/edizioni/:id/esiti`): da qui non si pubblica niente.
  */
 import { computed, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 
-import { api, ErroreApi } from '@/api/http'
+import { api } from '@/api/http'
 import IconaBs from '@/components/IconaBs.vue'
 import StatisticheGraficoBarre from '@/components/statistiche/StatisticheGraficoBarre.vue'
 import {
@@ -22,13 +22,10 @@ import {
   type Statistiche,
 } from '@/components/statistiche/grafici'
 import StatoCaricamento from '@/components/StatoCaricamento.vue'
-import { conferma } from '@/composables/conferma'
 import { useRichiesta } from '@/composables/richiesta'
-import { useAvvisiStore } from '@/stores/avvisi'
 
 const route = useRoute()
 const router = useRouter()
-const avvisi = useAvvisiStore()
 
 const edizioneId = ref(typeof route.query.edizione === 'string' ? route.query.edizione : '')
 const stat = useRichiesta(() =>
@@ -67,39 +64,14 @@ const STATI_EDIZIONE: Record<string, string> = {
   in_valutazione: 'In valutazione',
   chiusa: 'Chiusa',
 }
-
-// --- Pubblica tutti gli esiti confermati -----------------------------------------------------
-const inPubblicazione = ref(false)
-async function pubblicaTutti(): Promise<void> {
-  const ed = stat.dati.value?.edizione
-  if (!ed) return
-  const ok = await conferma(
-    `Pubblicare tutti gli esiti confermati dell'edizione ${ed.anno}? I Capi Reparto li vedranno subito.`,
-    { titolo: 'Pubblica esiti', testoConferma: 'Pubblica tutti', pericolosa: true },
-  )
-  if (!ok) return
-  inPubblicazione.value = true
-  try {
-    const r = await api.post<{ pubblicati: number }>(`/edizioni/${ed.id}/pubblica-esiti`)
-    avvisi.mostra(
-      r.pubblicati === 1 ? 'Pubblicato 1 esito.' : `Pubblicati ${r.pubblicati} esiti.`,
-      r.pubblicati ? 'success' : 'info',
-    )
-    await stat.esegui()
-  } catch (e) {
-    avvisi.mostra(e instanceof ErroreApi ? e.message : 'Errore imprevisto.', 'danger')
-  } finally {
-    inPubblicazione.value = false
-  }
-}
 </script>
 
 <template>
   <div class="d-flex flex-wrap align-items-end gap-3 mb-6">
-    <h1 class="h3 mb-0 me-auto">Statistiche</h1>
+    <h1 class="mb-0 me-auto">Statistiche</h1>
     <div v-if="stat.dati.value?.edizioni.length">
-      <label for="stat-edizione" class="form-label small mb-1">Edizione</label>
-      <select id="stat-edizione" v-model="edizioneMostrata" class="form-control form-control-sm" :disabled="stat.inCorso.value">
+      <label for="stat-edizione" class="form-label mb-1">Edizione</label>
+      <select id="stat-edizione" v-model="edizioneMostrata" class="form-control" :disabled="stat.inCorso.value">
         <option v-for="ed in stat.dati.value.edizioni" :key="ed.id" :value="String(ed.id)">
           Edizione {{ ed.anno }} ({{ STATI_EDIZIONE[ed.stato] ?? ed.stato }})
         </option>
@@ -119,7 +91,7 @@ async function pubblicaTutti(): Promise<void> {
               <div class="card h-100 text-center">
                 <div class="card-body py-3">
                   <div class="h3 mb-0 plancia-numero" :class="k.classe">{{ k.valore }}</div>
-                  <div class="small fg-2">{{ k.etichetta }}</div>
+                  <div>{{ k.etichetta }}</div>
                 </div>
               </div>
             </li>
@@ -160,7 +132,7 @@ async function pubblicaTutti(): Promise<void> {
           <h2 id="titolo-zone" class="h5 mb-3">Per zona</h2>
           <p v-if="!stat.dati.value.per_zona.length" class="fg-2">Nessun dato.</p>
           <div v-else class="table-responsive">
-            <table class="table table-sm table-hover align-middle">
+            <table class="table md:table-stacked align-middle">
               <caption class="visually-hidden">Diari ed esiti per zona</caption>
               <thead>
                 <tr>
@@ -168,20 +140,20 @@ async function pubblicaTutti(): Promise<void> {
                   <th scope="col" class="text-end">Totale</th>
                   <th scope="col" class="text-end">Approvati</th>
                   <th scope="col" class="text-end">Non approvati</th>
-                  <th scope="col" class="text-end">Maggiori info</th>
+                  <th scope="col" class="text-end">Maggiori informazioni</th>
                   <th scope="col" class="text-end">Pubblicati</th>
                   <th scope="col">% Approvati</th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="r in stat.dati.value.per_zona" :key="r.zona.id">
-                  <th scope="row" class="fw-normal">{{ r.zona.nome }}</th>
-                  <td class="text-end">{{ r.totale }}</td>
-                  <td class="text-end fg-success">{{ r.approvati }}</td>
-                  <td class="text-end fg-danger">{{ r.non_approvati }}</td>
-                  <td class="text-end">{{ r.maggiori_info }}</td>
-                  <td class="text-end">{{ r.pubblicati }}</td>
-                  <td class="plancia-col-percentuale">
+                  <td class="fw-semibold" data-cell="Zona">{{ r.zona.nome }}</td>
+                  <td class="md:text-end" data-cell="Totale">{{ r.totale }}</td>
+                  <td class="md:text-end fg-success" data-cell="Approvati">{{ r.approvati }}</td>
+                  <td class="md:text-end fg-danger" data-cell="Non approvati">{{ r.non_approvati }}</td>
+                  <td class="md:text-end" data-cell="Maggiori informazioni">{{ r.maggiori_info }}</td>
+                  <td class="md:text-end" data-cell="Pubblicati">{{ r.pubblicati }}</td>
+                  <td class="plancia-col-percentuale" data-cell="% Approvati">
                     <div
                       class="progress"
                       role="progressbar"
@@ -192,7 +164,7 @@ async function pubblicaTutti(): Promise<void> {
                     >
                       <div class="progress-bar" :style="{ width: `${r.percentuale_approvati}%` }" />
                     </div>
-                    <span class="small plancia-numero">{{ r.percentuale_approvati }}%</span>
+                    <span class="plancia-numero">{{ r.percentuale_approvati }}%</span>
                   </td>
                 </tr>
               </tbody>
@@ -200,9 +172,9 @@ async function pubblicaTutti(): Promise<void> {
           </div>
         </section>
 
-        <!-- Ticket -->
+        <!-- Messaggi di aiuto -->
         <section v-if="stat.dati.value.ticket" aria-labelledby="titolo-ticket" class="mb-7">
-          <h2 id="titolo-ticket" class="h5 mb-3">Ticket helpdesk</h2>
+          <h2 id="titolo-ticket" class="h5 mb-3">Messaggi di aiuto</h2>
           <p>
             Totale: <strong>{{ stat.dati.value.ticket.totale }}</strong> — Aperti:
             <strong>{{ stat.dati.value.ticket.aperti }}</strong> — Chiusi:
@@ -213,7 +185,7 @@ async function pubblicaTutti(): Promise<void> {
               <section class="card h-100">
                 <div class="card-body">
                   <StatisticheGraficoBarre
-                    titolo="Ticket per categoria"
+                    titolo="Messaggi per categoria"
                     etichetta-riga="Categoria"
                     :serie="SERIE_TICKET"
                     :righe="righeTicket(stat.dati.value.ticket)"
@@ -225,8 +197,8 @@ async function pubblicaTutti(): Promise<void> {
               <section class="card h-100">
                 <div class="card-body">
                   <StatisticheGraficoBarre
-                    titolo="Ticket per stato"
-                    etichetta-riga="Ticket"
+                    titolo="Messaggi per stato"
+                    etichetta-riga="Messaggi"
                     :serie="SERIE_STATO_TICKET"
                     :righe="[rigaStatoTicket(stat.dati.value.ticket)]"
                   />
@@ -236,13 +208,12 @@ async function pubblicaTutti(): Promise<void> {
           </div>
         </section>
 
-        <!-- Pubblica tutti -->
+        <!-- Esiti da pubblicare -->
         <template v-if="stat.dati.value.puo_pubblicare_esiti">
           <hr class="my-6" />
-          <button type="button" class="btn btn-solid theme-primary" :disabled="inPubblicazione" @click="pubblicaTutti">
-            <span v-if="inPubblicazione" class="spinner-border spinner-sm me-1" aria-hidden="true" />
-            <IconaBs v-else nome="megaphone" class="me-1" />Pubblica tutti gli esiti confermati
-          </button>
+          <RouterLink :to="`/edizioni/${stat.dati.value.edizione.id}/esiti`" class="btn btn-solid theme-primary">
+            <IconaBs nome="megaphone" class="me-1" />Controlla e pubblica gli esiti
+          </RouterLink>
         </template>
       </div>
     </template>

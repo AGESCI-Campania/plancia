@@ -7,7 +7,6 @@
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 
 import { api, ErroreApi } from '@/api/http'
-import IconaBs from '@/components/IconaBs.vue'
 import type { SocioAutocomplete } from '@/components/utenti/tipi'
 
 const scelto = defineModel<SocioAutocomplete | null>({ default: null })
@@ -160,10 +159,9 @@ onBeforeUnmount(() => {
           v-if="scelto"
           type="button"
           class="btn btn-subtle theme-secondary"
-          aria-label="Togli il socio scelto"
           @click="pulisci"
         >
-          <IconaBs nome="x-lg" />
+          Togli<span class="visually-hidden"> il socio scelto</span>
         </button>
       </div>
       <ul

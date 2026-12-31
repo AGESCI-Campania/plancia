@@ -9,13 +9,14 @@ withDefaults(defineProps<{ accessi: LoginEvent[]; conProvider?: boolean }>(), { 
 <template>
   <p v-if="!accessi.length" class="fg-2 mb-0">Nessun evento registrato.</p>
   <div v-else class="table-responsive">
-    <table class="table table-sm md:table-stacked mb-0">
+    <table class="table md:table-stacked mb-0">
+      <caption class="visually-hidden">Ultimi accessi</caption>
       <thead>
         <tr>
           <th scope="col">Data</th>
           <th scope="col">Esito</th>
           <th scope="col">IP</th>
-          <th v-if="conProvider" scope="col">Provider</th>
+          <th v-if="conProvider" scope="col">Come</th>
         </tr>
       </thead>
       <tbody>
@@ -25,7 +26,7 @@ withDefaults(defineProps<{ accessi: LoginEvent[]; conProvider?: boolean }>(), { 
             <span class="badge" :class="`theme-${coloreEsitoAccesso(ev.esito)}`">{{ ev.esito_display }}</span>
           </td>
           <td data-cell="IP"><code>{{ ev.ip || '—' }}</code></td>
-          <td v-if="conProvider" data-cell="Provider">{{ ev.provider || 'email' }}</td>
+          <td v-if="conProvider" data-cell="Come">{{ ev.provider || 'Email e password' }}</td>
         </tr>
       </tbody>
     </table>

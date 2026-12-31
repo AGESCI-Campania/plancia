@@ -58,7 +58,7 @@ export const SERIE_STATO_TICKET: Serie[] = [
   { chiave: 'chiusi', etichetta: 'Chiusi', colore: COLORE.primario },
 ]
 
-export const SERIE_TICKET: Serie[] = [{ chiave: 'count', etichetta: 'Ticket', colore: COLORE.primario }]
+export const SERIE_TICKET: Serie[] = [{ chiave: 'count', etichetta: 'Messaggi', colore: COLORE.primario }]
 
 const nonNegativo = (n: number) => Math.max(0, n)
 
@@ -111,7 +111,7 @@ export function rigaPubblicazione(g: StatGlobali): RigaGrafico {
 
 export function rigaStatoTicket(t: StatTicket): RigaGrafico {
   return {
-    etichetta: 'Ticket',
+    etichetta: 'Messaggi',
     valori: { aperti: t.aperti, chiusi: t.chiusi, altri: nonNegativo(t.totale - t.aperti - t.chiusi) },
   }
 }

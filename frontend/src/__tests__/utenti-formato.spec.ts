@@ -9,10 +9,25 @@ import {
   dataOra,
   descriviBrowser,
   messaggioErrore,
+  mostraEmail,
   offsetQuery,
   testoQuery,
 } from '@/components/utenti/formato'
 import type { RigaInviti } from '@/components/utenti/tipi'
+
+describe('mostraEmail', () => {
+  it('lascia le email vere e nasconde quelle segnaposto o mancanti', () => {
+    expect(mostraEmail('ada@example.org')).toBe('ada@example.org')
+    expect(mostraEmail('noemail.990101@noemail.internal')).toBe('Nessuna email')
+    expect(mostraEmail('')).toBe('Nessuna email')
+    expect(mostraEmail(null)).toBe('Nessuna email')
+  })
+
+  it('pulisce anche i messaggi che contengono il segnaposto', () => {
+    expect(mostraEmail('Utente noemail.990101@noemail.internal creato.')).toBe('Utente Nessuna email creato.')
+    expect(mostraEmail('Ada <NOEMAIL.1@NOEMAIL.INTERNAL>')).toBe('Ada <Nessuna email>')
+  })
+})
 
 describe('date', () => {
   it('formatta in italiano e gestisce i valori mancanti', () => {

@@ -60,22 +60,22 @@ async function predefinito(): Promise<void> {
     <template v-if="pagina.dati.value">
       <div class="d-flex flex-wrap align-items-start gap-3 mb-5">
         <div class="flex-grow-1">
-          <h1 class="h3 mb-1">{{ pagina.dati.value.slug_display }}</h1>
-          <small class="fg-2">{{ pagina.dati.value.aggiornato_at ? `Aggiornata il ${dataOra(pagina.dati.value.aggiornato_at)}` : 'Mai salvata.' }}</small>
+          <h1 class="mb-1">{{ pagina.dati.value.slug_display }}</h1>
+          <p class="fg-2 mb-0">{{ pagina.dati.value.aggiornato_at ? `Aggiornata il ${dataOra(pagina.dati.value.aggiornato_at)}` : 'Mai salvata.' }}</p>
         </div>
         <div class="d-flex flex-wrap gap-2">
-          <RouterLink :to="`/pagine/${slug}`" target="_blank" class="btn btn-outline btn-sm theme-secondary">
+          <RouterLink :to="`/pagine/${slug}`" target="_blank" class="btn btn-outline theme-secondary">
             <IconaBs nome="box-arrow-up-right" class="me-1" />Visualizza
           </RouterLink>
-          <button type="button" class="btn btn-outline btn-sm theme-secondary" :disabled="salvataggio.inCorso.value" @click="predefinito">
+          <button type="button" class="btn btn-outline theme-secondary" :disabled="salvataggio.inCorso.value" @click="predefinito">
             <IconaBs nome="download" class="me-1" />Carica predefinito
           </button>
         </div>
       </div>
       <form class="card" novalidate @submit.prevent="salva">
         <div class="card-body">
-          <CampoForm v-model="titolo" etichetta="Titolo" obbligatorio :errori="salvataggio.errori.value.titolo" />
-          <ImpostazioniEditorHtml v-model="contenuto" etichetta="Contenuto" :errori="salvataggio.errori.value.contenuto" altezza="28rem" />
+          <CampoForm v-model="titolo" etichetta="Titolo" aiuto="Il titolo in cima alla pagina." obbligatorio :errori="salvataggio.errori.value.titolo" />
+          <ImpostazioniEditorHtml v-model="contenuto" etichetta="Contenuto" aiuto="Il testo che chiunque legge aprendo la pagina." :errori="salvataggio.errori.value.contenuto" altezza="28rem" />
           <div class="d-flex justify-content-end gap-3">
             <RouterLink to="/impostazioni/pagine" class="btn btn-outline theme-secondary">Annulla</RouterLink>
             <button type="submit" class="btn btn-solid theme-primary" :disabled="salvataggio.inCorso.value">

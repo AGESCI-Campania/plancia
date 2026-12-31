@@ -22,7 +22,8 @@ function stato(n: Nomina): { testo: string; colore: string } {
 <template>
   <p v-if="!nomine.length" class="fg-2 mb-0">Nessuna nomina registrata.</p>
   <div v-else class="table-responsive">
-    <table class="table table-sm md:table-stacked mb-0">
+    <table class="table md:table-stacked mb-0">
+      <caption class="visually-hidden">Storico delle nomine</caption>
       <thead>
         <tr>
           <th scope="col">Ruolo</th>
@@ -39,19 +40,19 @@ function stato(n: Nomina): { testo: string; colore: string } {
           <td data-cell="Ruolo">{{ n.ruolo.etichetta }}</td>
           <td data-cell="Stato">
             <span class="badge" :class="`theme-${stato(n).colore}`">{{ stato(n).testo }}</span>
-            <span v-if="n.da_sso" class="badge theme-info ms-1" title="Ruolo assegnato da Sestante">
-              <IconaBs nome="shield-check" class="me-1" />Sestante
+            <span v-if="n.da_sso" class="badge theme-info ms-1">
+              <IconaBs nome="shield-check" class="me-1" />Data da Sestante
             </span>
           </td>
           <td data-cell="Nominato da">{{ n.nominato_da?.nome_completo ?? '—' }}</td>
           <td data-cell="Edizione">{{ n.edizione ?? '—' }}</td>
           <td data-cell="Scadenza">{{ data(n.scadenza) }}</td>
           <td data-cell="Data">{{ data(n.creato_at) }}</td>
-          <td class="text-end">
+          <td class="plancia-azioni-riga">
             <button
               v-if="revocabile(n)"
               type="button"
-              class="btn btn-text btn-sm theme-danger"
+              class="btn btn-text theme-danger"
               @click="$emit('revoca', n)"
             >
               Revoca<span class="visually-hidden"> la nomina {{ n.ruolo.etichetta }}</span>
