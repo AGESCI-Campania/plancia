@@ -313,6 +313,19 @@ def test_impersona_e_termina(client_di, utenti):
     assert eventi == [(utenti["segreteria"].pk, utenti["csq"].pk)] * 2
 
 
+def test_chi_impersona_non_cambia_l_email(client_di, utenti):
+    csq = utenti["csq"]
+    assert client_di("csq").get("/api/v1/me").json()["puo_modificare_email"] is True
+    c = client_di("segreteria")
+    assert c.post(f"/api/v1/utenti/{csq.pk}/impersona").status_code == 200
+    assert c.get("/api/v1/me").json()["puo_modificare_email"] is False
+    prima = csq.email
+    r = c.patch("/api/v1/me", **json_body({"email": "altra@example.org"}))
+    assert r.status_code == 403
+    csq.refresh_from_db()
+    assert csq.email == prima
+
+
 def test_segreteria_non_impersona_chi_ha_nomina_admin(client_di, utenti):
     u = utenti["crp"]
     Nomina.objects.create(utente=u, ruolo=Ruolo.ADMIN)

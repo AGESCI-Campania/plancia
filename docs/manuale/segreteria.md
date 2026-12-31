@@ -132,7 +132,7 @@ di chi ha il ruolo Admin.
 **Impersona utente** (in alto nella scheda) fa vedere Plancia come la vede quella persona, utile
 per l'assistenza. In cima a ogni pagina compare la fascia *"Stai operando come …"* con **Torna al
 tuo account**. La Segreteria non può impersonare chi ha il ruolo Admin; ogni impersonazione viene
-registrata.
+registrata. Mentre impersoni un Capo Squadriglia non puoi cambiargli l'email dal suo profilo.
 
 ---
 

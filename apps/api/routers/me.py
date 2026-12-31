@@ -155,7 +155,7 @@ def me_schema(request, user: User) -> MeEstesoSchema:
         mfa_da_configurare=mfa_da_configurare(request, user),
         menu=MenuSchema(**services.flag_menu(user)),
         impersonato_da=utente_breve(operatore),
-        puo_modificare_email=services.puo_modificare_email(user),
+        puo_modificare_email=operatore is None and services.puo_modificare_email(user),
         puo_modificare_nome=services.puo_modificare_nome(user),
         avatar_url=url_avatar(user, "/me/avatar"),
     )
@@ -178,12 +178,15 @@ def get_me(request):
     "/me", response={200: MeEstesoSchema, **_ERRORI}, summary="Modifica il proprio profilo"
 )
 def patch_me(request, payload: ProfiloPatchSchema):
-    """Email (solo Capo Squadriglia, aggiorna anche il Socio); nome e cognome (solo senza Socio)."""
+    """Email (solo Capo Squadriglia e mai durante un'impersonazione: 403; aggiorna anche il
+    Socio); nome e cognome (solo senza Socio)."""
     from django.db import transaction
 
     from apps.accounts import services
 
     user = request.auth
+    if payload.email is not None and services.impersonato_da(request):
+        raise PermissionDenied("L'email di un'altra persona non si cambia dal suo profilo.")
     with transaction.atomic():
         if payload.email is not None:
             services.aggiorna_email(user, payload.email)

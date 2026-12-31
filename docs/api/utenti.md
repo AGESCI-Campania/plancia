@@ -14,7 +14,7 @@ esclusività Capo Squadriglia, `can_hijack`), `apps/org/services.py` (ricerca so
 | Metodo | Percorso | Ruoli | Descrizione |
 |---|---|---|---|
 | GET | `/me` | tutti | Campi storici (`id`, `email`, `nome_completo`, `ruolo`, `ruoli_attivi`, `is_staff_plancia`, `is_superuser`) + `first_name`, `last_name`, `socio` (codice, nome, cognome, categoria, gruppo, zona), `mfa_attiva`, `mfa_richiesta` (`ruolo_richiede_mfa`), `mfa_da_configurare` (stesse esenzioni del middleware MFA), `menu` (flag della sidebar), `impersonato_da`, `puo_modificare_email` |
-| PATCH | `/me` | autenticato | Campi facoltativi: `email` (solo Capo Squadriglia: aggiorna anche il Socio; unicità, formato), `first_name`/`last_name` (solo utenti senza Socio, `puo_modificare_nome`; nome obbligatorio) |
+| PATCH | `/me` | autenticato | Campi facoltativi: `email` (solo Capo Squadriglia, `puo_modificare_email`; `403` durante un'impersonazione: aggiorna anche il Socio; unicità, formato), `first_name`/`last_name` (solo utenti senza Socio, `puo_modificare_nome`; nome obbligatorio) |
 | GET | `/me/profilo` | tutti | Pagina profilo: `utente` (come `/me`), `nomine`, ultimi 10 `accessi`, `social_accounts` collegati (lo scollegamento è in allauth headless) |
 | GET | `/me/nomine` | tutti | Storico delle proprie nomine (anche revocate/scadute) |
 | GET | `/me/avatar` | tutti | La propria immagine del profilo (da Sestante), inline; `404` se non c'è. `/me` la indica in `avatar_url` (con `?v=` dall'hash, per la cache) |
