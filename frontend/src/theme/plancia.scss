@@ -484,6 +484,9 @@ html.plancia-lettura-facile {
 }
 .plancia-campo-stretto { max-width: 24rem; }
 
+// Percorso di import: un passo alla volta, righe non troppo lunghe
+.plancia-percorso { max-width: 44rem; }
+
 // Il diario e, accanto, la valutazione: sul computer il pannello resta in vista
 .plancia-affiancati {
   display: grid;

@@ -29,7 +29,7 @@ describe('ImportazioniSchedaTracciato', () => {
   afterEach(() => vi.unstubAllGlobals())
 
   it("non invia con l'estensione sbagliata o senza edizione obbligatoria", async () => {
-    const w = mount(ImportazioniSchedaTracciato, { props: { tracciato: squadriglie, numero: 2, edizioni } })
+    const w = mount(ImportazioniSchedaTracciato, { props: { tracciato: squadriglie, passo: 3 as const, edizioni } })
     await scegliFile(w, 'sq.xlsx')
     expect(w.text()).toContain('Il file deve essere in formato .csv.')
     await scegliFile(w, 'sq.csv')
@@ -40,7 +40,7 @@ describe('ImportazioniSchedaTracciato', () => {
 
   it('202: multipart con file ed edizione, avviso e evento', async () => {
     fetchMock.mockResolvedValue(json({ tracciato: 'squadriglie', task_id: 'x', messaggio: 'Import avviato.' }, 202))
-    const w = mount(ImportazioniSchedaTracciato, { props: { tracciato: squadriglie, numero: 2, edizioni } })
+    const w = mount(ImportazioniSchedaTracciato, { props: { tracciato: squadriglie, passo: 3 as const, edizioni } })
     await scegliFile(w, 'sq.csv')
     await w.find('select').setValue('7')
     await w.find('form').trigger('submit')
@@ -56,7 +56,7 @@ describe('ImportazioniSchedaTracciato', () => {
 
   it('422: errori per campo dal backend', async () => {
     fetchMock.mockResolvedValue(json({ detail: 'Dati non validi.', errori: { edizione_pk: ['Edizione inesistente.'] } }, 422))
-    const w = mount(ImportazioniSchedaTracciato, { props: { tracciato: squadriglie, numero: 2, edizioni } })
+    const w = mount(ImportazioniSchedaTracciato, { props: { tracciato: squadriglie, passo: 3 as const, edizioni } })
     await scegliFile(w, 'sq.csv')
     await w.find('select').setValue('7')
     await w.find('form').trigger('submit')

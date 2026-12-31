@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
- * Scheda di lancio di un tracciato: file (con controllo dell'estensione), edizione dove
- * serve, avvio. L'import gira in background: il 202 porta il messaggio da mostrare.
+ * Passi 2 e 3 del percorso di import: che file serve, poi scelta del file (con controllo
+ * dell'estensione), edizione dove serve e avvio. L'import gira in background: il 202 porta il
+ * messaggio da mostrare. Il passo 3 resta montato, così tornando indietro il file non si perde.
  */
 import { computed, ref, useId, useTemplateRef } from 'vue'
 
@@ -18,8 +19,8 @@ import {
 } from '@/components/importazioni/importazioni'
 import { useAvvisiStore } from '@/stores/avvisi'
 
-const props = defineProps<{ tracciato: Tracciato; numero: number; edizioni: EdizioneBreve[] }>()
-const emit = defineEmits<{ avviato: [esito: EsitoLancio] }>()
+const props = defineProps<{ tracciato: Tracciato; passo: 2 | 3; edizioni: EdizioneBreve[] }>()
+const emit = defineEmits<{ avviato: [esito: EsitoLancio]; avanti: []; indietro: [] }>()
 
 const avvisi = useAvvisiStore()
 const id = useId()
@@ -72,73 +73,76 @@ async function avvia(): Promise<void> {
 </script>
 
 <template>
-  <section class="card h-100" :aria-labelledby="`${id}-titolo`">
-    <div class="card-header flex-row flex-wrap align-items-center gap-2 small fw-semibold">
-      <IconaBs :nome="info.icona" />
-      <h3 :id="`${id}-titolo`" class="h6 mb-0">{{ numero }}. {{ tracciato.etichetta }}</h3>
-      <span v-if="info.nota" class="badge theme-secondary fw-normal">{{ info.nota }}</span>
+  <div>
+    <div v-if="passo === 2">
+      <p>{{ info.origine }} Il file deve finire con <strong>{{ tracciato.estensione }}</strong>.</p>
+      <template v-if="info.colonne">
+        <p class="mb-1">Aprilo e controlla che ci siano queste voci, scritte così:</p>
+        <ul>
+          <li v-for="c in info.colonne" :key="c">{{ c }}</li>
+        </ul>
+      </template>
+      <p>Non c’è un modello da scaricare: usa il file così come esce dal programma.</p>
+      <div class="d-flex flex-wrap gap-3 mt-4">
+        <button type="button" class="btn btn-outline theme-secondary" @click="emit('indietro')">Indietro</button>
+        <button type="button" class="btn btn-solid theme-primary" @click="emit('avanti')">Il file è pronto, avanti</button>
+      </div>
     </div>
-    <form class="card-body d-flex flex-column" novalidate @submit.prevent="avvia">
-      <p v-if="info.descrizione" class="small fg-2 mb-4">{{ info.descrizione }}</p>
 
-      <div v-if="conEdizione" class="mb-3">
-        <label :for="`${id}-edizione`" class="form-label small">
+    <form v-show="passo === 3" novalidate @submit.prevent="avvia">
+      <div v-if="conEdizione" class="mb-4">
+        <label :for="`${id}-edizione`" class="form-label">
           Edizione<span v-if="tracciato.edizione_obbligatoria"> (obbligatoria)</span>
         </label>
         <select
           :id="`${id}-edizione`"
           v-model="edizionePk"
-          class="form-control form-control-sm"
+          class="form-control"
           :class="{ 'is-invalid': errori.edizione_pk?.length }"
           :required="tracciato.edizione_obbligatoria"
-          :aria-describedby="errori.edizione_pk?.length ? `${id}-edizione-err` : undefined"
+          :aria-describedby="`${id}-edizione-aiuto${errori.edizione_pk?.length ? ` ${id}-edizione-err` : ''}`"
         >
           <option value="">
-            {{ tracciato.edizione_obbligatoria ? '— Seleziona edizione —' : `— ${info.edizioneVuota ?? 'Nessuna'} —` }}
+            {{ tracciato.edizione_obbligatoria ? 'Scegli l’edizione' : (info.edizioneVuota ?? 'Nessuna') }}
           </option>
           <option v-for="ed in edizioni" :key="ed.id" :value="String(ed.id)">
             {{ etichettaEdizione(ed) }} ({{ ed.stato_display }})
           </option>
         </select>
-        <div v-if="errori.edizione_pk?.length" :id="`${id}-edizione-err`" class="invalid-feedback">
+        <div :id="`${id}-edizione-aiuto`" class="form-text">I diari finiscono in questa edizione.</div>
+        <div v-if="errori.edizione_pk?.length" :id="`${id}-edizione-err`" class="invalid-feedback d-block">
           {{ errori.edizione_pk.join(' ') }}
         </div>
       </div>
 
       <div class="mb-4">
-        <label :for="`${id}-file`" class="form-label small">File {{ tracciato.estensione }}</label>
+        <label :for="`${id}-file`" class="form-label">File {{ tracciato.estensione }}</label>
         <input
           :id="`${id}-file`"
           ref="inputFile"
           type="file"
           name="file"
           :accept="tracciato.estensione"
-          class="form-control form-control-sm"
+          class="form-control"
           :class="{ 'is-invalid': errori.file?.length }"
           required
           :aria-describedby="errori.file?.length ? `${id}-file-err` : undefined"
           @change="sceltoFile"
         />
-        <div v-if="errori.file?.length" :id="`${id}-file-err`" class="invalid-feedback">
+        <div v-if="errori.file?.length" :id="`${id}-file-err`" class="invalid-feedback d-block">
           {{ errori.file.join(' ') }}
         </div>
       </div>
 
-      <div v-if="erroreGenerale" class="alert theme-danger small py-2" role="alert">{{ erroreGenerale }}</div>
+      <div v-if="erroreGenerale" class="alert theme-danger" role="alert">{{ erroreGenerale }}</div>
 
-      <button type="submit" class="btn btn-outline theme-primary btn-sm w-100 mt-auto plancia-btn-a-capo" :disabled="inCorso">
-        <span v-if="inCorso" class="spinner-border spinner-sm me-1" aria-hidden="true" />
-        <IconaBs v-else nome="upload" class="me-1" />
-        Importa {{ tracciato.etichetta }}
-      </button>
+      <div class="d-flex flex-wrap gap-3">
+        <button type="button" class="btn btn-outline theme-secondary" @click="emit('indietro')">Indietro</button>
+        <button type="submit" class="btn btn-solid theme-primary" :disabled="inCorso">
+          <span v-if="inCorso" class="spinner-border spinner-sm me-1" aria-hidden="true" />
+          <IconaBs v-else nome="upload" class="me-1" />Importa il file
+        </button>
+      </div>
     </form>
-  </section>
+  </div>
 </template>
-
-<style scoped>
-/* Etichette lunghe ("Importa Squadriglie iscritte") vanno a capo invece di uscire dal bordo */
-.plancia-btn-a-capo {
-  white-space: normal;
-  height: auto;
-}
-</style>

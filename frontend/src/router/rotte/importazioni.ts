@@ -6,7 +6,7 @@ export const rotte: RouteRecordRaw[] = [
     path: 'import',
     name: 'importazioni',
     component: () => import('@/views/importazioni/ImportazioniView.vue'),
-    meta: { titolo: 'Import tracciati', breadcrumb: [{ label: 'Home', to: '/' }, { label: 'Import' }] },
+    meta: { titolo: 'Importa dati', breadcrumb: [{ label: 'Home', to: '/' }, { label: 'Importa dati' }] },
   },
   {
     path: 'import/:id(\\d+)',
@@ -17,7 +17,7 @@ export const rotte: RouteRecordRaw[] = [
       titolo: 'Dettaglio import',
       breadcrumb: [
         { label: 'Home', to: '/' },
-        { label: 'Import', to: '/import' },
+        { label: 'Importa dati', to: '/import' },
         { label: 'Dettaglio import' },
       ],
     },

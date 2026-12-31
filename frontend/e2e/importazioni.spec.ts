@@ -35,46 +35,52 @@ test.describe('importazioni', () => {
     await accedi(page)
   })
 
-  test('lancio: schede dei tracciati, controllo estensione, storico filtrabile', async ({ page }, info) => {
+  test('lancio: percorso a passi, controllo estensione, storico filtrabile', async ({ page }, info) => {
     await page.goto('/import')
-    await expect(page.getByRole('heading', { name: 'Import tracciati' })).toBeVisible()
-    const capi = page.getByRole('region', { name: /1\. Capi/ })
-    await expect(capi).toBeVisible()
-    await expect(page.getByRole('region', { name: /Squadriglie iscritte/ }).getByLabel(/Edizione/)).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Importa dati' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '1. Scegli che cosa importare' })).toBeVisible()
+    await page.getByRole('radio', { name: /Capi/ }).first().check()
+    await page.getByRole('button', { name: 'Avanti', exact: true }).click()
+    await page.getByRole('button', { name: 'Il file è pronto, avanti' }).click()
 
     // File con estensione sbagliata: errore immediato, nessun invio
-    await capi.getByLabel('File .csv').setInputFiles({ name: 'capi.xlsx', mimeType: 'application/octet-stream', buffer: Buffer.from('x') })
-    await expect(capi.getByText('Il file deve essere in formato .csv.')).toBeVisible()
+    await page.getByLabel('File .csv').setInputFiles({ name: 'capi.xlsx', mimeType: 'application/octet-stream', buffer: Buffer.from('x') })
+    await expect(page.getByText('Il file deve essere in formato .csv.')).toBeVisible()
+    await page.getByRole('button', { name: 'Indietro' }).click()
+    await page.getByRole('button', { name: 'Indietro' }).click()
+
     // Squadriglie senza edizione: errore lato client
-    const sq = page.getByRole('region', { name: /Squadriglie iscritte/ })
-    await sq.getByLabel('File .csv').setInputFiles({ name: 'sq.csv', mimeType: 'text/csv', buffer: Buffer.from('a;b\n') })
-    await sq.getByRole('button', { name: /Importa/ }).click()
-    await expect(sq.getByText("Seleziona un'edizione per l'import squadriglie iscritte.")).toBeVisible()
+    await page.getByRole('radio', { name: /Squadriglie iscritte/ }).check()
+    await page.getByRole('button', { name: 'Avanti', exact: true }).click()
+    await page.getByRole('button', { name: 'Il file è pronto, avanti' }).click()
+    await page.getByLabel('File .csv').setInputFiles({ name: 'sq.csv', mimeType: 'text/csv', buffer: Buffer.from('a;b\n') })
+    await page.getByRole('button', { name: 'Importa il file' }).click()
+    await expect(page.getByText("Seleziona un'edizione per l'import squadriglie iscritte.")).toBeVisible()
 
     await expect(page.getByRole('heading', { name: 'Storico import' })).toBeVisible()
-    await page.getByLabel('Tipo').selectOption('coca')
+    await page.getByLabel('Tipo di file').selectOption('coca')
     await expect(page).toHaveURL(/tipo=coca/)
     await foto(page, 'import', info.project.name)
   })
 
-  test('dettaglio: riconciliazione con selettore Socio, scarti, CSV', async ({ page }, info) => {
+  test('risultato: abbinamento con selettore Socio, righe non importate, CSV', async ({ page }, info) => {
     test.skip(!logId || !ricercaCapo, 'log di prova o socio capo non impostati')
     await page.goto(`/import/${logId}`)
-    await expect(page.getByRole('heading', { name: /Import Squadriglie iscritte del/ })).toBeVisible()
-    await expect(page.getByRole('heading', { name: /Righe scartate/ })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /Risultato: Squadriglie iscritte del/ })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /Righe non importate/ })).toBeVisible()
     await foto(page, 'import-dettaglio', info.project.name)
 
     const download = page.waitForEvent('download')
-    await page.getByRole('button', { name: 'Scarica CSV' }).click()
+    await page.getByRole('button', { name: 'Scarica queste righe (CSV)' }).click()
     expect((await download).suggestedFilename()).toMatch(/^scarti_import_\d+\.csv$/)
 
     const riga = page.getByRole('article').first()
     const prima = await page.getByRole('article').count()
-    const campo = riga.getByRole('combobox', { name: 'Seleziona il Capo Reparto' })
+    const campo = riga.getByRole('combobox', { name: 'Scegli il Capo Reparto' })
     await campo.fill(ricercaCapo!)
     await riga.getByRole('option').first().click()
-    await riga.getByRole('button', { name: /Associa/ }).click()
-    await expect(page.getByText(/riconciliata con/)).toBeVisible()
+    await riga.getByRole('button', { name: /Abbina/ }).click()
+    await expect(page.getByText(/abbinata a/)).toBeVisible()
     await expect(page.getByRole('article')).toHaveCount(prima - 1)
   })
 })

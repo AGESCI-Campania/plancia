@@ -4,6 +4,7 @@ import {
   campiValorizzati,
   chiedeEdizione,
   estensioneValida,
+  messaggioRiprova,
   ordinaTracciati,
   righeScartate,
   tipoAvvisoRiprova,
@@ -73,8 +74,14 @@ describe('righe del log', () => {
     expect(tipoAvvisoRiprova(0, 0)).toBe('info')
   })
 
+  it('spiega l’esito di "Riprova ad abbinare"', () => {
+    expect(messaggioRiprova(2, 1)).toBe('Abbinate: 2 righe. Da abbinare a mano: 1 riga.')
+    expect(messaggioRiprova(0, 3)).toContain('Importa i capi')
+    expect(messaggioRiprova(0, 0)).toBe('Non ci sono righe da abbinare.')
+  })
+
   it('singolare e plurale degli scarti', () => {
-    expect(righeScartate(1)).toBe('1 riga scartata')
-    expect(righeScartate(4)).toBe('4 righe scartate')
+    expect(righeScartate(1)).toBe('1 riga non importata')
+    expect(righeScartate(4)).toBe('4 righe non importate')
   })
 })

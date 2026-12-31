@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
- * Import tracciati: lancio (una scheda per tracciato) e storico paginato dei log con filtro
- * per tipo. Sostituisce `templates/imports/log_list.html`.
+ * Importa dati: un percorso in quattro passi (che cosa, quale file, carica, risultato), una cosa
+ * alla volta, e sotto lo storico paginato dei log con filtro per tipo.
  */
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { api, type Pagina } from '@/api/http'
@@ -11,9 +11,11 @@ import IconaBs from '@/components/IconaBs.vue'
 import ImportazioniSchedaTracciato from '@/components/importazioni/ImportazioniSchedaTracciato.vue'
 import {
   dataOra,
+  descrizione,
   etichettaEdizione,
   ordinaTracciati,
   type EdizioneBreve,
+  type EsitoLancio,
   type LogImportazione,
   type Tracciato,
 } from '@/components/importazioni/importazioni'
@@ -25,7 +27,7 @@ const LIMITE = 30
 const route = useRoute()
 const router = useRouter()
 
-// --- Tracciati ed edizioni per le schede di lancio ------------------------------------------
+// --- Tracciati ed edizioni per il percorso --------------------------------------------------
 const tracciati = useRichiesta(async () => ordinaTracciati(await api.get<Tracciato[]>('/importazioni/tracciati')))
 const edizioni = useRichiesta(async () =>
   (await api.get<EdizioneBreve[]>('/edizioni')).sort((a, b) => b.anno - a.anno),
@@ -54,55 +56,96 @@ onMounted(() => {
   void storico.esegui()
 })
 
-function avviato(): void {
+// --- Percorso a passi ------------------------------------------------------------------------
+const TITOLI = {
+  1: 'Scegli che cosa importare',
+  2: 'Scarica il modello o controlla il file',
+  3: 'Carica il file',
+  4: 'Controlla il risultato',
+} as const
+const passo = ref<keyof typeof TITOLI>(1)
+const chiave = ref('')
+const scelto = computed(() => tracciati.dati.value?.find((t) => t.chiave === chiave.value))
+const messaggio = ref('')
+
+const titoloPasso = useTemplateRef<HTMLElement>('titoloPasso')
+async function vai(n: keyof typeof TITOLI): Promise<void> {
+  passo.value = n
+  await nextTick()
+  titoloPasso.value?.focus()
+}
+
+function avviato(esito: EsitoLancio): void {
+  messaggio.value = esito.messaggio
+  void vai(4)
   // Il task parte in background: il log compare quando il worker lo crea.
   void storico.esegui()
   setTimeout(() => void storico.esegui(), 3000)
 }
+
+function ricomincia(): void {
+  chiave.value = ''
+  void vai(1)
+}
 </script>
 
 <template>
-  <h1 class="h3 mb-6">Import tracciati</h1>
+  <h1 class="mb-5">Importa dati</h1>
 
-  <section class="card mb-7" aria-labelledby="titolo-carica">
-    <div class="card-header flex-row flex-wrap align-items-center gap-2">
-      <IconaBs nome="cloud-upload" class="fg-success" />
-      <h2 id="titolo-carica" class="h5 mb-0">Carica tracciato</h2>
-    </div>
-    <div class="card-body">
-      <p class="small fg-2 mb-1">
-        Carica il file e avvia l'import. L'ordine consigliato è:
-        <strong>1. Capi</strong> → <strong>2. Squadriglie iscritte</strong> → <strong>3. Ragazzi</strong>
-        (opzionale).
-      </p>
-      <p class="small fg-2 mb-5">
-        L'import squadriglie iscritte crea i Capi Squadriglia (ragazzi) direttamente dal file; l'import
-        Ragazzi è opzionale e aggiorna i dati tramite codice socio.
-      </p>
-      <StatoCaricamento :in-corso="tracciati.inCorso.value" :errore="tracciati.errore.value" @riprova="tracciati.esegui()">
-        <div v-if="edizioni.errore.value" class="alert theme-warning small" role="alert">
+  <section class="mb-8" aria-labelledby="titolo-passo">
+    <h2 id="titolo-passo" ref="titoloPasso" tabindex="-1" class="h4 mb-4">{{ passo }}. {{ TITOLI[passo] }}</h2>
+    <StatoCaricamento :in-corso="tracciati.inCorso.value" :errore="tracciati.errore.value" @riprova="tracciati.esegui()">
+      <form v-if="passo === 1" class="plancia-percorso" novalidate @submit.prevent="scelto && vai(2)">
+        <fieldset class="mb-4" aria-labelledby="titolo-passo">
+          <label v-for="t in tracciati.dati.value ?? []" :key="t.chiave" class="plancia-scelta">
+            <input v-model="chiave" type="radio" class="radio" name="tipo-import" :value="t.chiave" />
+            <span>
+              <strong class="d-block">{{ t.etichetta }}<template v-if="descrizione(t.chiave).nota"> ({{ descrizione(t.chiave).nota }})</template></strong>
+              <span class="fw-normal">{{ descrizione(t.chiave).descrizione }}</span>
+            </span>
+          </label>
+        </fieldset>
+        <p>Di solito l’ordine è: prima i capi, poi le squadriglie iscritte, poi, se serve, i ragazzi.</p>
+        <button type="submit" class="btn btn-solid theme-primary" :disabled="!scelto">Avanti</button>
+      </form>
+
+      <div v-else-if="(passo === 2 || passo === 3) && scelto" class="plancia-percorso">
+        <p class="fw-semibold">Stai importando: {{ scelto.etichetta }}</p>
+        <div v-if="edizioni.errore.value" class="alert theme-warning" role="alert">
           Elenco delle edizioni non disponibile: {{ edizioni.errore.value }}
         </div>
-        <div class="row g-4">
-          <div v-for="(t, i) in tracciati.dati.value ?? []" :key="t.chiave" class="col-12 md:col-6 xl:col-3">
-            <ImportazioniSchedaTracciato :tracciato="t" :numero="i + 1" :edizioni="edizioni.dati.value ?? []" @avviato="avviato" />
-          </div>
-        </div>
-      </StatoCaricamento>
-    </div>
+        <ImportazioniSchedaTracciato
+          :key="scelto.chiave"
+          :tracciato="scelto"
+          :passo="passo"
+          :edizioni="edizioni.dati.value ?? []"
+          @avanti="vai(3)"
+          @indietro="vai(passo === 3 ? 2 : 1)"
+          @avviato="avviato"
+        />
+      </div>
+
+      <div v-else class="plancia-percorso">
+        <p role="status">{{ messaggio }}</p>
+        <p v-if="chiave !== 'risposte_eg'">
+          Tra qualche istante il risultato compare nello storico qui sotto. Se non lo vedi premi «Aggiorna», poi «Apri».
+        </p>
+        <button type="button" class="btn btn-outline theme-primary" @click="ricomincia">Importa un altro file</button>
+      </div>
+    </StatoCaricamento>
   </section>
 
   <section aria-labelledby="titolo-storico">
     <div class="d-flex flex-wrap align-items-end gap-3 mb-4">
-      <h2 id="titolo-storico" class="h5 mb-0 me-auto">Storico import</h2>
+      <h2 id="titolo-storico" class="h4 mb-0 me-auto">Storico import</h2>
       <div>
-        <label for="filtro-tipo" class="form-label small mb-1">Tipo</label>
-        <select id="filtro-tipo" v-model="tipo" class="form-control form-control-sm">
+        <label for="filtro-tipo" class="form-label mb-1">Tipo di file</label>
+        <select id="filtro-tipo" v-model="tipo" class="form-control">
           <option value="">Tutti</option>
           <option v-for="t in tipiStorico" :key="t.chiave" :value="t.chiave">{{ t.etichetta }}</option>
         </select>
       </div>
-      <button type="button" class="btn btn-outline theme-secondary btn-sm" :disabled="storico.inCorso.value" @click="storico.esegui()">
+      <button type="button" class="btn btn-outline theme-secondary" :disabled="storico.inCorso.value" @click="storico.esegui()">
         <IconaBs nome="arrow-clockwise" class="me-1" />Aggiorna
       </button>
     </div>
