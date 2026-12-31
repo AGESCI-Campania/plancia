@@ -32,7 +32,7 @@ async function recupera(voce: VoceCoda): Promise<void> {
 }
 
 async function scarta(voce: VoceCoda): Promise<void> {
-  const ok = await conferma('Le modifiche fatte offline su questo modulo andranno perse.', {
+  const ok = await conferma('Quello che hai scritto senza rete in questa pagina andrà perso.', {
     titolo: 'Scartare le modifiche offline?',
     testoConferma: 'Scarta',
     pericolosa: true,
@@ -47,7 +47,7 @@ async function scarta(voce: VoceCoda): Promise<void> {
       <p class="mb-2">
         <strong>Modifiche fatte offline il {{ data(v.creatoAt) }} non salvate.</strong>
         <template v-if="v.stato === 'conflitto'">
-          Nel frattempo il modulo è stato modificato da un altro dispositivo o da un'altra persona.
+          Nel frattempo qualcuno ha cambiato queste risposte, forse da un altro dispositivo.
         </template>
         <template v-else>{{ v.errore }}</template>
       </p>

@@ -40,7 +40,7 @@ async function aggiungi(): Promise<void> {
 async function rimuovi(riga: R, indice: number): Promise<void> {
   if (riga.id != null) {
     const ok = await conferma(`Rimuovere ${props.nomeRiga} ${indice + 1}?`, {
-      titolo: 'Rimuovi riga',
+      titolo: `Rimuovi ${props.nomeRiga}`,
       testoConferma: 'Rimuovi',
       pericolosa: true,
     })
