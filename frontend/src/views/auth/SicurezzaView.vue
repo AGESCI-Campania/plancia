@@ -88,7 +88,8 @@ async function aggiungiPasskey(): Promise<void> {
     const r = await allauth.aggiungiPasskey(nomePasskey.value || 'Passkey', credenziale)
     if (r.status === 400) errori.value = erroriAllauth(r)
     nomePasskey.value = ''
-    await caricaAutenticatori()
+    // Anche il profilo: con la MFA configurata cade il blocco su questa pagina (router)
+    await Promise.all([caricaAutenticatori(), sessione.caricaProfilo()])
   } catch (e) {
     errori.value = { passkey: [e instanceof Error ? e.message : 'Passkey non creata.'] }
   }
@@ -96,7 +97,7 @@ async function aggiungiPasskey(): Promise<void> {
 async function eliminaPasskey(id: number | undefined): Promise<void> {
   if (id === undefined) return
   await conRiautenticazioneAllauth(() => allauth.eliminaPasskey([id]))
-  await caricaAutenticatori()
+  await Promise.all([caricaAutenticatori(), sessione.caricaProfilo()])
 }
 
 // --- Codici di recupero --------------------------------------------------------------------

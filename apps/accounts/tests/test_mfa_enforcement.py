@@ -274,3 +274,13 @@ class TestRiconfermaPerConfigurareLaMfa:
         r = client.post(f"{self.URL}/recovery-codes", data={}, content_type="application/json")
         assert r.status_code == 401
         assert "mfa_reauthenticate" in {f["id"] for f in r.json()["data"]["flows"]}
+
+    def test_in_impersonazione_resta_obbligatoria(self, client, utente_admin, utente_crp):
+        """Chi impersona non deve poter registrare la propria MFA sull'account altrui."""
+        utente_crp.set_unusable_password()
+        utente_crp.save()
+        _attiva_totp(utente_admin)
+        client.force_login(utente_admin)
+        r = client.post(f"/api/v1/utenti/{utente_crp.pk}/impersona")
+        assert r.status_code == 200, r.content
+        assert self._attiva_totp_via_api(client).status_code == 401

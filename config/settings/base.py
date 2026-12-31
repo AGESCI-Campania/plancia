@@ -101,6 +101,7 @@ THIRD_PARTY_APPS = [
     "hijack",  # solo helper/segnali/middleware per l'impersonazione via API (nessun URL)
     "anymail",
     "corsheaders",
+    "ninja",  # Swagger di /api/v1/docs dai file statici locali (la CSP blocca il CDN)
 ]
 
 LOCAL_APPS = [
@@ -312,8 +313,9 @@ AUTH_PASSWORD_VALIDATORS = [
 # --- Content-Security-Policy ------------------------------------------------
 # Uguale in sviluppo, test e produzione (linee guida § 6.1). Vale per le risposte di Django:
 # admin, pagine d'errore e di manutenzione (CSS inline), callback OAuth (solo redirect), API
-# JSON. La SPA ha la sua CSP, impostata da nginx (deploy/nginx/sicurezza-spa.inc). I proxy Mailpit/Flower (solo Admin) hanno una CSP più larga
-# (`apps.siteconfig.views.CSP_STRUMENTI`), perché sono interfacce di terzi (deroga in CLAUDE.md).
+# JSON. La SPA ha la sua CSP, impostata da nginx (deploy/nginx/sicurezza-spa.inc). I proxy
+# Mailpit/Flower (solo Admin) hanno una CSP più larga (`apps.siteconfig.views.CSP_STRUMENTI`),
+# perché sono interfacce di terzi (deroga in CLAUDE.md).
 SECURE_CSP = {
     "default-src": [CSP.SELF],
     "script-src": [CSP.SELF],

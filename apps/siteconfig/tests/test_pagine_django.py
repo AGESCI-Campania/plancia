@@ -122,6 +122,13 @@ def test_csp_attiva_anche_nei_test(client):
 
 
 @pytest.mark.django_db
+def test_documentazione_api_senza_cdn(client):
+    """Swagger dai file statici locali: la CSP blocca gli script esterni."""
+    html = client.get("/api/v1/docs").content.decode()
+    assert "/static/ninja/" in html and "cdn.jsdelivr.net" not in html
+
+
+@pytest.mark.django_db
 def test_proxy_csp_larga_e_solo_admin(client):
     from unittest import mock
 

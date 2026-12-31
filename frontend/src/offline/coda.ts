@@ -154,6 +154,10 @@ export function fotoInCoda(diarioId: string | number, modulo: string): VoceCoda[
 }
 
 // --- Sincronizzazione --------------------------------------------------------------------------
+/** 403 di chi deve ancora configurare la MFA: la modifica è valida, va solo rimandata. */
+const mfaDaConfigurare = (e: ErroreApi): boolean =>
+  e.stato === 403 && (e.corpo as { mfa_da_configurare?: boolean } | null)?.mfa_da_configurare === true
+
 /** Esito dell'invio di una voce: `continua` = passa alla successiva, `ferma` = rete/sessione giù. */
 async function inviaVoce(voce: VoceCoda): Promise<'continua' | 'ferma'> {
   try {
@@ -178,8 +182,8 @@ async function inviaVoce(voce: VoceCoda): Promise<'continua' | 'ferma'> {
     await db.coda.delete(voce.id!)
     return 'continua'
   } catch (e) {
-    if (!(e instanceof ErroreApi) || transitorio(e) || e.stato === 401) {
-      // Rete, server o sessione scaduta: si riprova più tardi (dopo un nuovo accesso).
+    if (!(e instanceof ErroreApi) || transitorio(e) || e.stato === 401 || mfaDaConfigurare(e)) {
+      // Rete, server, sessione scaduta o MFA ancora da configurare: si riprova più tardi.
       await db.coda.update(voce.id!, { tentativi: voce.tentativi + 1 })
       return 'ferma'
     }

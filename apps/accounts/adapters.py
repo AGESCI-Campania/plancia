@@ -144,6 +144,8 @@ class PlanciaAccountAdapter(DefaultAccountAdapter):
         if (
             app == "allauth.mfa"
             and user.is_authenticated
+            # Mai per chi sta impersonando: registrerebbe la propria MFA sull'account altrui
+            and not getattr(user, "is_hijacked", False)
             and not user.has_usable_password()
             and not Authenticator.objects.filter(user=user).exists()
         ):
