@@ -1,26 +1,27 @@
 <script setup lang="ts">
 /**
- * Struttura comune delle pagine dei moduli: intestazione del diario, navigazione tra i
- * moduli, avvisi (sola lettura, conflitto, errori), il form (slot) e la barra di salvataggio.
+ * Struttura comune delle pagine dei passi: stato del salvataggio, a che passo si è, avvisi (sola
+ * lettura, conflitto, errori), le domande (slot), «Indietro» e «Avanti». Con `#campo-…`
+ * nell'indirizzo (elenco delle risposte mancanti) porta a quella domanda.
  */
-import { computed } from 'vue'
+import { computed, nextTick, watch } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
 
-import BadgeStato from '@/components/BadgeStato.vue'
 import IconaBs from '@/components/IconaBs.vue'
 import StatoCaricamento from '@/components/StatoCaricamento.vue'
 import { conferma } from '@/composables/conferma'
 import type { DiarioDettaglio } from '@/composables/diarioCompilazione'
 import type { ModuloDiario } from '@/composables/moduloDiario'
+import { passo as passoDi, PASSI, percorsoPasso, type ChiavePasso } from '@/domande'
+import { inAttesa } from '@/offline/coda'
 
 import IndicatoreSalvataggio from './IndicatoreSalvataggio.vue'
 import ModificheOffline from './ModificheOffline.vue'
-import NavigazioneModuli from './NavigazioneModuli.vue'
-import { voceModulo, type ChiaveModulo } from './elenco'
 
 const props = withDefaults(
   defineProps<{
     diarioId: number | string
-    chiave: ChiaveModulo
+    chiave: ChiavePasso
     diario: DiarioDettaglio | null
     erroreDiario?: string
     inCorsoDiario?: boolean
@@ -37,7 +38,34 @@ const props = withDefaults(
 )
 const emit = defineEmits<{ ricaricaDiario: [] }>()
 
-const voce = computed(() => voceModulo(props.chiave))
+const passo = computed(() => passoDi(props.chiave))
+/** Posizione tra i cinque passi; -1 per la relazione finale. */
+const indice = computed(() => PASSI.findIndex((p) => p.chiave === props.chiave))
+const diarioTo = computed(() => `/diari/${props.diarioId}`)
+const indietro = computed(() =>
+  indice.value > 0 ? percorsoPasso(props.diarioId, PASSI[indice.value - 1]!.chiave) : diarioTo.value,
+)
+const avanti = computed(() => {
+  const successivo = indice.value >= 0 ? PASSI[indice.value + 1] : undefined
+  if (successivo) return { to: percorsoPasso(props.diarioId, successivo.chiave), testo: 'Avanti' }
+  return props.solaLettura
+    ? { to: diarioTo.value, testo: 'Torna al diario' }
+    : { to: `${diarioTo.value}/invia`, testo: 'Controlla' }
+})
+
+const route = useRoute()
+watch(
+  () => Boolean(props.modulo.dati.value && props.diario),
+  async (pronto) => {
+    if (!pronto || !route.hash.startsWith('#campo-')) return
+    await nextTick()
+    const campo = document.getElementById(route.hash.slice(1))
+    campo?.scrollIntoView({ block: 'center' })
+    campo?.focus({ preventScroll: true })
+  },
+  { immediate: true, flush: 'post' },
+)
+
 const m = props.modulo
 const inCorso = computed(() => props.inCorsoDiario || m.caricamento.value)
 const erroreTotale = computed(() => props.erroreDiario || m.erroreCaricamento.value)
@@ -49,36 +77,44 @@ function riprovaCaricamento(): void {
 
 async function sovrascrivi(): Promise<void> {
   const ok = await conferma(
-    'Le modifiche salvate altrove su questo modulo verranno sostituite da quelle che vedi in questa pagina.',
-    { titolo: 'Sovrascrivere il modulo?', testoConferma: 'Sovrascrivi', pericolosa: true },
+    'Quello che è stato scritto dall’altro dispositivo in questo passo verrà cancellato.',
+    { titolo: 'Tenere quello che vedi qui?', testoConferma: 'Sì, tieni questa', pericolosa: true },
   )
   if (ok) await m.sovrascrivi()
 }
 
 async function ricarica(): Promise<void> {
-  const ok = await conferma('Le modifiche fatte in questa pagina e non salvate andranno perse.', {
-    titolo: 'Ricaricare il modulo?',
-    testoConferma: 'Ricarica',
+  const ok = await conferma('Quello che hai scritto qui e non è stato salvato andrà perso.', {
+    titolo: 'Tenere l’altra versione?',
+    testoConferma: 'Sì, tieni l’altra',
   })
   if (ok) await m.ricarica()
 }
 </script>
 
 <template>
+  <IndicatoreSalvataggio
+    v-if="diario"
+    :stato="m.stato.value"
+    :ultimo-salvataggio="m.ultimoSalvataggio.value"
+    :in-ripetizione="m.inRipetizione.value"
+    :sola-lettura="solaLettura"
+    :sul-dispositivo="inAttesa > 0"
+    @ripeti="m.ripeti()"
+  />
+  <div v-else class="plancia-salvataggio" />
   <header class="mb-5">
-    <h1 class="h3 mb-1">
-      <span class="fg-2 fw-normal">Modulo {{ voce.numero }} —</span> {{ voce.titolo }}
-    </h1>
-    <p v-if="diario" class="mb-0 d-flex flex-wrap align-items-center gap-2">
-      <RouterLink :to="`/diari/${diario.id}`" class="fw-semibold">Squadriglia {{ diario.squadriglia }}</RouterLink>
-      <span class="fg-2">{{ diario.reparto }} · {{ diario.gruppo }} · Edizione {{ diario.edizione_anno }}</span>
-      <BadgeStato :stato="diario.stato" :etichetta="diario.stato_display" />
-      <span class="badge theme-secondary">{{ diario.tipo_display }}</span>
-    </p>
-    <p v-if="descrizione" class="fg-2 small mt-2 mb-0">{{ descrizione }}</p>
+    <RouterLink :to="diarioTo" class="plancia-indietro">
+      <IconaBs nome="arrow-left" class="me-2" />{{ indice >= 0 ? 'Tutti i passi' : 'Torna al diario' }}
+    </RouterLink>
+    <p v-if="indice >= 0" class="mb-1">Passo {{ indice + 1 }} di {{ PASSI.length }}</p>
+    <h1 class="mb-3">{{ passo.nome }}</h1>
+    <div v-if="indice >= 0" class="plancia-avanzamento" aria-hidden="true">
+      <span :style="{ width: `${((indice + 1) / PASSI.length) * 100}%` }" />
+    </div>
+    <p v-if="diario" class="fg-2 mt-3 mb-0">Squadriglia {{ diario.squadriglia }}, {{ diario.reparto }}</p>
+    <p v-if="descrizione" class="fg-2 mt-2 mb-0">{{ descrizione }}</p>
   </header>
-
-  <NavigazioneModuli v-if="diario" :diario="diario" :attivo="chiave" />
 
   <StatoCaricamento :in-corso="inCorso" :errore="erroreTotale" @riprova="riprovaCaricamento">
     <div v-if="solaLettura && avvisoSolaLettura" class="alert theme-info d-flex gap-2" role="note">
@@ -89,16 +125,15 @@ async function ricarica(): Promise<void> {
     <div v-if="m.conflitto.value" class="alert theme-danger" role="alert">
       <div>
       <p class="fw-semibold mb-2">
-        <IconaBs nome="exclamation-octagon-fill" class="me-1" />Questo modulo è stato modificato altrove
+        <IconaBs nome="exclamation-octagon-fill" class="me-1" />Queste risposte sono cambiate da un altro dispositivo
       </p>
       <p class="mb-3">
-        Qualcuno (o tu da un altro dispositivo) ha salvato il modulo dopo che hai aperto questa pagina.
-        Puoi ricaricare la versione salvata, perdendo le modifiche fatte qui, oppure sovrascriverla con
-        quella che vedi.
+        Qualcuno, o tu da un altro telefono, ha scritto qui dopo che hai aperto la pagina. Scegli quale
+        versione tenere.
       </p>
       <div class="d-flex flex-wrap gap-2">
-        <button type="button" class="btn btn-solid theme-primary btn-sm" @click="ricarica">Ricarica la versione salvata</button>
-        <button type="button" class="btn btn-outline theme-danger btn-sm" @click="sovrascrivi">Sovrascrivi con le mie modifiche</button>
+        <button type="button" class="btn btn-solid theme-primary btn-sm" @click="ricarica">Tieni quella dell’altro dispositivo</button>
+        <button type="button" class="btn btn-outline theme-danger btn-sm" @click="sovrascrivi">Tieni quella che vedo qui</button>
       </div>
       </div>
     </div>
@@ -122,15 +157,10 @@ async function ricarica(): Promise<void> {
 
     <form v-if="m.dati.value" novalidate @submit.prevent="m.salvaOra()">
       <slot />
-      <IndicatoreSalvataggio
-        :stato="m.stato.value"
-        :ultimo-salvataggio="m.ultimoSalvataggio.value"
-        :in-ripetizione="m.inRipetizione.value"
-        :sola-lettura="solaLettura"
-        :diario-id="diarioId"
-        @salva="m.salvaOra()"
-        @ripeti="m.ripeti()"
-      />
+      <div class="plancia-avanti-indietro">
+        <RouterLink :to="indietro" class="btn btn-outline theme-primary">Indietro</RouterLink>
+        <RouterLink :to="avanti.to" class="btn btn-solid theme-primary">{{ avanti.testo }}</RouterLink>
+      </div>
     </form>
   </StatoCaricamento>
 </template>

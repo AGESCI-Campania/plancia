@@ -15,6 +15,12 @@ indicate qui.
   risposta. Senza, il diario non si invia né al Capo Reparto né allo staff.
 - **Esiti riservati fino alla pubblicazione**: Capo Squadriglia e Capo Reparto vedevano nello stato
   del diario l'esito appena deciso. Ora vedono «In valutazione» finché non viene pubblicato.
+- **Nuovo percorso per le squadriglie**: la Home dice a che punto è il diario e qual è la prossima
+  cosa da fare; il diario sono cinque passi con domande semplici, suggerimenti e «Avanti». Prima
+  dell'invio Plancia elenca le risposte che mancano e porta a ciascuna. Sul telefono il menu è in
+  basso: Home, Diario, Foto, Aiuto.
+- **Aiuto e lettura facilitata**: nuova pagina Aiuto con le domande frequenti e l'opzione «Testo più
+  grande e spaziato», disponibile per tutti anche nel profilo. L'helpdesk ora si chiama «Messaggi».
 - **Foto**: ogni foto può avere una breve descrizione, riportata anche nel PDF.
 - **Pannello admin**: le valutazioni sono in sola lettura; esito e stato si cambiano da Plancia.
 - **Tema AGESCI 3.0.0a9** con testi più leggibili; caratteri serviti da Plancia e non più da Google.

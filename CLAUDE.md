@@ -175,6 +175,13 @@ PLANCIA_DEMO_PASSWORD=… npm run manuale:schermate [-- gruppo…]   # screensho
   (dal `browser-check.js` del tema, ES5, fuori dal bundle) avvisa i browser più vecchi.
 - **Dialog/drawer** Bootstrap 6 sul `<dialog>` nativo (`FinestraDialogo.vue`, sidebar);
   i menu usano la data API di Bootstrap (`import 'bootstrap'` in `main.ts`).
+- **Percorso dei ragazzi**: testi delle domande, aiuti e spunti solo in `src/domande.ts` (un campo
+  obbligatorio nuovo in `completezza.py` deve avere lì la sua domanda: c'è un test); logica in
+  `components/ragazzi/percorso.ts`; stati e risposte mancanti arrivano sempre da
+  `stato_moduli.passi`. `HomeView` e `DiarioView` scelgono la versione per ruolo. I campi hanno
+  `id` `campo-<nome>`: `/diari/:id/…#campo-<nome>` porta alla domanda (usato da `/diari/:id/invia`).
+  Il Capo Squadriglia ha quattro voci di menu (`vociSquadriglia`), sul telefono in `BarraInferiore`.
+  Con lui si parla in modo semplice: niente «modulo», «ticket», «anagrafica», «autosave».
 - Componenti: icone `IconaBs` (sprite di bootstrap-icons), mai `<i class="bi">`.
 - **Sidebar**: sezioni con titolo (e icona, `SezioneMenu.icona` in `layouts/menu.ts`) chiuse di default, una sola aperta alla volta (resta aperta
   quella della pagina corrente; da compressa si vedono tutte le icone): `sezioneAperta` in

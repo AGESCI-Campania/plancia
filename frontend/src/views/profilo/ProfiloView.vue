@@ -11,6 +11,7 @@ import { allauth, erroriAllauth } from '@/api/allauth'
 import { api, ErroreApi } from '@/api/http'
 import type { Me } from '@/api/tipi'
 import CampoForm from '@/components/CampoForm.vue'
+import InterruttoreLettura from '@/components/InterruttoreLettura.vue'
 import IconaBs from '@/components/IconaBs.vue'
 import StatoCaricamento from '@/components/StatoCaricamento.vue'
 import UtentiBadgeRuolo from '@/components/utenti/UtentiBadgeRuolo.vue'
@@ -162,6 +163,7 @@ onMounted(() => {
         <section class="card g-col-12 md:g-col-6" aria-labelledby="titolo-account">
           <div class="card-body">
             <h2 id="titolo-account" class="h5">Dati account</h2>
+            <InterruttoreLettura class="mb-4" />
             <div v-if="u.avatar_url || collegatoASestante" class="d-flex align-items-center gap-4 mb-5">
               <img v-if="u.avatar_url" :src="u.avatar_url" alt="La tua immagine del profilo" class="foto-profilo" />
               <p v-if="collegatoASestante" class="small fg-2 mb-0">

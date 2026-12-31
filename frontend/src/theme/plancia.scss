@@ -200,3 +200,229 @@ html.plancia-lettura-facile {
     }
   }
 }
+
+// --- Percorso del diario -----------------------------------------------------------
+:root {
+  --gv: #377f2e;
+  --gv-scuro: #1f5a19;
+  --gv-chiaro: #e6f4e3;
+  --gv-oro: #ffcc1e;
+}
+
+// Sotto lg scorre tutta la pagina: con «hidden» la striscia del salvataggio non resterebbe in alto
+.plancia-corpo {
+  overflow: clip;
+  @media (min-width: 1024px) {
+    overflow: hidden;
+  }
+}
+
+// Una colonna sola, righe corte: pagine dei ragazzi e di invio
+.plancia-colonna {
+  max-width: 40rem;
+  margin-inline: auto;
+}
+
+.plancia-eroe {
+  padding: 1.5rem 1.25rem 1.75rem;
+  background: var(--gv);
+  color: #fff;
+  border-radius: 1rem;
+  h1 { color: inherit; }
+}
+.plancia-btn-oro,
+.plancia-btn-largo {
+  min-height: 3.25rem;
+  width: 100%;
+  font-weight: 700;
+}
+.plancia-btn-oro {
+  background: var(--gv-oro);
+  color: #1e2420;
+  &:hover { background: #ffd952; color: #1e2420; }
+}
+.plancia-scadenza {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1rem;
+  padding: 1rem 1.25rem;
+  background: #fff6d6;
+  color: #1e2420;
+  border-radius: 1rem;
+  &__giorni {
+    font-family: Montserrat, sans-serif;
+    font-size: 2.25rem;
+    line-height: 1;
+  }
+}
+.plancia-riquadro {
+  margin-block: 1.25rem;
+  padding: 1.25rem;
+  background: var(--gv-chiaro);
+  color: #1e2420;
+  border-radius: 0.75rem;
+  ol { padding-inline-start: 1.5rem; }
+}
+
+.plancia-passi,
+.plancia-mancanti {
+  margin: 1rem 0 1.5rem;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--border-color, #d5ddd6);
+  a { border-bottom: 1px solid var(--border-color, #d5ddd6); }
+}
+.plancia-passi {
+  a {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0.75rem;
+    align-items: center;
+    min-height: 4rem;
+    padding-block: 0.875rem;
+    color: inherit;
+    text-decoration: none;
+    &:hover strong { text-decoration: underline; }
+  }
+  &__sotto {
+    display: block;
+    color: var(--fg-2, #4b554e);
+  }
+  &__stato {
+    padding: 0.2rem 0.65rem;
+    border-radius: 1rem;
+    font-size: 0.875rem;
+    font-weight: 700;
+    white-space: nowrap;
+    &--completo { background: #d7f0d2; color: #174a12; }
+    &--iniziato { background: #ffe9a3; color: #4f3a00; }
+    &--vuoto { background: #e9edea; color: #3b443d; }
+  }
+}
+.plancia-mancanti a {
+  display: flex;
+  align-items: center;
+  min-height: 3.25rem;
+  padding-block: 0.5rem;
+  font-weight: 600;
+}
+
+.plancia-avanzamento {
+  height: 0.625rem;
+  overflow: hidden;
+  background: #e1e8e2;
+  border-radius: 0.375rem;
+  span {
+    display: block;
+    height: 100%;
+    background: var(--gv);
+  }
+}
+.plancia-indietro {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-weight: 600;
+}
+.plancia-domanda {
+  float: none;
+  margin-bottom: 0.25rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+// Le domande si distinguono dalle risposte e dagli aiuti
+.plancia-corpo form .form-label { font-weight: 600; }
+.plancia-spunti {
+  summary {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    color: var(--gv-scuro);
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+}
+.plancia-a-capo { white-space: pre-line; }
+.plancia-dati {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.375rem 1rem;
+  dt { font-weight: 400; }
+  dd { margin: 0; font-weight: 600; }
+}
+.plancia-interruttore {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+// L'area di testo cresce con il racconto (dove il browser lo sa fare; altrimenti resta com'è)
+:is(main, dialog.dialog) textarea.form-control.plancia-testo-lungo {
+  height: auto;
+  @supports (field-sizing: content) {
+    field-sizing: content;
+    min-height: 5lh;
+    max-block-size: 70vh;
+  }
+}
+
+.plancia-salvataggio {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  min-height: 2.75rem;
+  margin-top: -1rem;
+  margin-bottom: 0.5rem;
+  background: var(--bg-body, #fff);
+  border-bottom: 1px solid var(--border-color, #d5ddd6);
+}
+.plancia-avanti-indietro {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin-top: 2rem;
+  .btn { min-height: 3.25rem; }
+}
+
+// Menu in basso del Capo Squadriglia (telefono)
+.plancia-barra-inferiore {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 20;
+  display: grid;
+  @media (min-width: 1024px) {
+    display: none;
+  }
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: #fff;
+  border-top: 1px solid var(--border-color, #d5ddd6);
+  a {
+    display: grid;
+    justify-items: center;
+    gap: 0.125rem;
+    min-height: 3.75rem;
+    padding: 0.5rem 0.125rem;
+    border-top: 4px solid transparent;
+    color: #4b554e;
+    font-size: 0.875rem;
+    line-height: 1.3;
+    letter-spacing: 0;
+    word-spacing: 0;
+    text-decoration: none;
+  }
+  a[aria-current] {
+    border-top-color: var(--gv);
+    color: var(--gv-scuro);
+    font-weight: 700;
+  }
+  .icona { width: 1.5rem; height: 1.5rem; }
+}
+@media (max-width: 1023.98px) {
+  .plancia-corpo--barra { padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px)); }
+  // Il campo con il focus non finisce sotto la barra in basso né sotto la striscia in alto
+  html:has(.plancia-barra-inferiore) { scroll-padding-block: 4rem calc(5.5rem + env(safe-area-inset-bottom, 0px)); }
+}

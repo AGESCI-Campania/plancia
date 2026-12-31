@@ -3,16 +3,18 @@
  * Layout delle pagine autenticate: header con stato offline, sidebar (fissa da lg, drawer
  * sotto lg), breadcrumb dalla rotta, banner di impersonazione e manutenzione, footer.
  */
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 
 import { api } from '@/api/http'
 import IconaBs from '@/components/IconaBs.vue'
 import SaltaAlContenuto from '@/components/SaltaAlContenuto.vue'
 import { useOnline } from '@/composables/online'
-import { vociMenu } from '@/layouts/menu'
+import BarraInferiore from '@/layouts/BarraInferiore.vue'
+import { voceAttiva, vociMenu } from '@/layouts/menu'
 import PiePagina from '@/components/PiePagina.vue'
 import { inAttesa, sincronizzaCoda, sincronizzazioneInCorso } from '@/offline/coda'
+import { useDiarioSquadrigliaStore } from '@/stores/diarioSquadriglia'
 import { useSessioneStore } from '@/stores/sessione'
 import { useSitoStore } from '@/stores/sito'
 import emblema from '@/assets/EMBLEMA_CAMPANIA_WHITE.svg'
@@ -25,7 +27,20 @@ const online = useOnline()
 
 const sidebar = ref<HTMLDialogElement>()
 const compressa = ref(leggiPreferenza())
-const sezioni = computed(() => (sessione.me ? vociMenu(sessione.me) : []))
+const csq = computed(() => sessione.me?.ruolo.chiave === 'csq')
+const diarioSquadriglia = useDiarioSquadrigliaStore()
+// Finché il suo diario non è letto vale quello aperto, così il menu non cambia sotto il dito
+const diarioAperto = computed(() => Number(/^\/diari\/(\d+)/.exec(route.path)?.[1]) || null)
+const sezioni = computed(() => (sessione.me ? vociMenu(sessione.me, diarioSquadriglia.id ?? diarioAperto.value) : []))
+// Diario del Capo Squadriglia per il menu; la Home lo rilegge da sola
+watch(
+  csq,
+  (si) => {
+    if (si && !diarioSquadriglia.diario && route.path !== '/') void diarioSquadriglia.carica().catch(() => undefined)
+  },
+  { immediate: true },
+)
+onBeforeUnmount(() => (diarioSquadriglia.diario = null))
 const breadcrumb = computed(
   () => (route.meta.breadcrumb as { label: string; to?: string }[] | undefined) ?? [],
 )
@@ -55,6 +70,7 @@ function chiudiMenu(): void {
 watch(() => route.fullPath, chiudiMenu)
 
 function attiva(to: string): boolean {
+  if (csq.value) return voceAttiva(sezioni.value[0]?.voci ?? [], route.path) === to
   return to === '/' ? route.path === '/' : route.path.startsWith(to)
 }
 
@@ -141,6 +157,7 @@ async function terminaImpersonazione(): Promise<void> {
           <IconaBs nome="cloud-upload" class="me-1" />{{ inAttesa }} da inviare
         </button>
         <button
+          v-if="!csq"
           type="button"
           class="ag-header-toggler lg:d-none"
           aria-controls="agSidebar"
@@ -151,7 +168,7 @@ async function terminaImpersonazione(): Promise<void> {
         </button>
       </div>
     </div>
-    <div v-if="breadcrumb.length" class="ag-header-bottom">
+    <div v-if="breadcrumb.length && !csq" class="ag-header-bottom">
       <nav aria-label="Percorso" class="breadcrumb-agesci">
         <ol class="breadcrumb mb-0 py-3 px-5">
           <template v-for="(voce, i) in breadcrumb" :key="i">
@@ -168,7 +185,7 @@ async function terminaImpersonazione(): Promise<void> {
     </div>
   </header>
 
-  <div class="plancia-corpo d-flex flex-grow-1 overflow-hidden">
+  <div class="plancia-corpo d-flex flex-grow-1" :class="{ 'plancia-corpo--barra': csq }">
     <dialog
       id="agSidebar"
       ref="sidebar"
@@ -283,4 +300,5 @@ async function terminaImpersonazione(): Promise<void> {
       <PiePagina />
     </div>
   </div>
+  <BarraInferiore v-if="csq" :voci="sezioni[0]?.voci ?? []" />
 </template>

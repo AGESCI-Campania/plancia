@@ -12,10 +12,10 @@ test('modulo compilato offline: resta sul dispositivo e parte alla riconnessione
   await page.getByLabel('Email').fill(email!)
   await page.getByLabel('Password', { exact: true }).fill(password!)
   await page.getByRole('button', { name: 'Accedi', exact: true }).click()
-  await expect(page.getByRole('heading', { name: /Benvenuto/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /Benvenuto|Ciao|Diario inviato|L’esito/ })).toBeVisible()
 
   await page.goto(`/diari/${diario}/presentazione`)
-  const campo = page.getByLabel('Cosa sappiamo fare')
+  const campo = page.getByLabel('Che cosa sapete fare bene?')
   await expect(campo).toBeVisible()
 
   await context.setOffline(true)
@@ -29,5 +29,5 @@ test('modulo compilato offline: resta sul dispositivo e parte alla riconnessione
   await expect(page.getByRole('button', { name: /da inviare/ })).toBeHidden({ timeout: 15_000 })
 
   await page.reload()
-  await expect(page.getByLabel('Cosa sappiamo fare')).toHaveValue(testo)
+  await expect(page.getByLabel('Che cosa sapete fare bene?')).toHaveValue(testo)
 })

@@ -101,14 +101,14 @@ test.describe('staff', () => {
   test('helpdesk: apertura, risposta e chiusura di un ticket', async ({ page }) => {
     await accedi(page, staff!)
     await page.goto('/helpdesk')
-    await page.getByRole('link', { name: 'Nuovo ticket' }).click()
-    await page.getByRole('button', { name: 'Apri ticket' }).click()
-    await expect(page.getByText('Scrivi l’oggetto.')).toBeVisible()
+    await page.getByRole('link', { name: 'Scrivi un messaggio' }).click()
+    await page.getByRole('button', { name: 'Invia il messaggio' }).click()
+    await expect(page.getByText('Scrivi di che cosa si tratta.')).toBeVisible()
     const oggetto = `Prova e2e ${Date.now()}`
-    await page.getByLabel('Oggetto').fill(oggetto)
-    await page.getByLabel('Categoria').selectOption('tecnico')
-    await page.getByLabel('Descrizione').fill('Riga uno\nRiga due')
-    await page.getByRole('button', { name: 'Apri ticket' }).click()
+    await page.getByLabel('Di che cosa si tratta?').fill(oggetto)
+    await page.getByLabel('Argomento').selectOption('tecnico')
+    await page.getByLabel('Che cosa succede?').fill('Riga uno\nRiga due')
+    await page.getByRole('button', { name: 'Invia il messaggio' }).click()
     await expect(page.getByRole('heading', { name: new RegExp(oggetto) })).toBeVisible()
 
     await page.getByLabel('La tua risposta').fill('Ci pensiamo noi.')
@@ -116,9 +116,9 @@ test.describe('staff', () => {
     await expect(page.getByText('Ci pensiamo noi.')).toBeVisible()
     await expect(page.getByText('In lavorazione', { exact: true })).toBeVisible()
 
-    await page.getByRole('button', { name: 'Chiudi ticket' }).click()
-    await confermaDialogo(page, 'Chiudi ticket')
-    await expect(page.getByText(/Ticket chiuso il/)).toBeVisible()
+    await page.getByRole('button', { name: 'Chiudi la conversazione' }).click()
+    await confermaDialogo(page, 'Chiudi la conversazione')
+    await expect(page.getByText(/Conversazione chiusa il/)).toBeVisible()
     await expect(page.getByLabel('La tua risposta')).toHaveCount(0)
   })
 
@@ -166,7 +166,7 @@ test.describe('Capo Reparto', () => {
   test('helpdesk: solo i propri ticket, senza presa in carico', async ({ page }) => {
     await accedi(page, crp!)
     await page.goto('/helpdesk')
-    await expect(page.getByText('Le tue richieste di assistenza', { exact: false })).toBeVisible()
+    await expect(page.getByText('I messaggi che hai scritto', { exact: false })).toBeVisible()
     await expect(page.getByRole('columnheader', { name: 'Assegnato a' })).toHaveCount(0)
     const primo = page.getByRole('link', { name: /#\d+/ }).first()
     if (await primo.count()) {

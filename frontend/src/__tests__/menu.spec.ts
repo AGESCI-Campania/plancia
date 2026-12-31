@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Me, Menu } from '@/api/tipi'
-import { vociMenu } from '@/layouts/menu'
+import { voceAttiva, vociMenu, vociSquadriglia } from '@/layouts/menu'
 
 const nessunFlag: Menu = {
   puo_vedere_diari: false,
@@ -41,9 +41,25 @@ function utente(ruolo: string, flag: Partial<Menu> = {}): Me {
 
 describe('vociMenu', () => {
   it('il Capo Squadriglia non vede gestione né sistema', () => {
-    const sezioni = vociMenu(utente('csq', { puo_vedere_diari: true }))
+    const sezioni = vociMenu(utente('csq', { puo_vedere_diari: true }), 7)
     expect(sezioni).toHaveLength(1)
-    expect(sezioni[0]!.voci.map((v) => v.to)).toEqual(['/', '/diari', '/helpdesk'])
+    expect(sezioni[0]!.voci.map((v) => v.to)).toEqual(['/', '/diari/7', '/diari/7/allegati', '/aiuto'])
+  })
+
+  it('senza un diario nell’edizione attiva niente foto', () => {
+    expect(vociSquadriglia(null).map((v) => v.to)).toEqual(['/', '/diari', '/aiuto'])
+  })
+
+  it.each([
+    ['/', '/'],
+    ['/diari/7', '/diari/7'],
+    ['/diari/7/imprese/1', '/diari/7'],
+    ['/diari/7/allegati', '/diari/7/allegati'],
+    ['/helpdesk/nuovo', '/aiuto'],
+    ['/profilo', '/aiuto'],
+    ['/diari/71', undefined],
+  ])('voce attiva di %s: %s', (percorso, attesa) => {
+    expect(voceAttiva(vociSquadriglia(7), percorso)).toBe(attesa)
   })
 
   it('la Pattuglia vede i diari assegnati', () => {

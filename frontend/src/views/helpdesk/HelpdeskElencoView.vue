@@ -47,13 +47,13 @@ onMounted(() => {
 
 <template>
   <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
-    <h1 class="h3 mb-0">Helpdesk</h1>
+    <h1 class="h3 mb-0">Messaggi</h1>
     <RouterLink to="/helpdesk/nuovo" class="btn btn-solid theme-primary ms-auto">
-      <IconaBs nome="plus-lg" class="me-2" />Nuovo ticket
+      <IconaBs nome="plus-lg" class="me-2" />Scrivi un messaggio
     </RouterLink>
   </div>
   <p class="fg-2 mb-6">
-    {{ staff ? 'Tutte le richieste di assistenza.' : 'Le tue richieste di assistenza alla Segreteria e agli Incaricati EG.' }}
+    {{ staff ? 'Tutte le richieste di assistenza.' : 'I messaggi che hai scritto a chi segue i Guidoncini Verdi in Regione.' }}
   </p>
 
   <div class="d-flex flex-wrap align-items-end gap-4 mb-5">
@@ -70,7 +70,7 @@ onMounted(() => {
     :in-corso="elenco.inCorso.value && !elenco.dati.value"
     :errore="elenco.errore.value"
     :vuoto="elenco.dati.value?.count === 0"
-    :messaggio-vuoto="stato ? 'Nessun ticket in questo stato.' : 'Nessun ticket.'"
+    :messaggio-vuoto="stato ? 'Nessun messaggio in questo stato.' : 'Non ci sono ancora messaggi.'"
     @riprova="elenco.esegui"
   >
     <div v-if="elenco.dati.value" class="table-card table-responsive" :aria-busy="elenco.inCorso.value">

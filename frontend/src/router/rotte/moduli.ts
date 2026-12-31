@@ -5,18 +5,25 @@ const briciole = (voce: string) => [{ label: 'Home', to: '/' }, { label: 'Diari'
 
 export const rotte: RouteRecordRaw[] = [
   {
+    path: 'diari/:id(\\d+)/invia',
+    name: 'moduli-invia',
+    component: () => import('@/views/diari/InviaDiarioView.vue'),
+    props: true,
+    meta: { titolo: 'Controlla e invia', breadcrumb: briciole('Controlla e invia') },
+  },
+  {
     path: 'diari/:id(\\d+)/anagrafica',
     name: 'moduli-anagrafica',
     component: () => import('@/views/moduli/ModuloAnagraficaView.vue'),
     props: true,
-    meta: { titolo: 'Anagrafica', breadcrumb: briciole('Anagrafica') },
+    meta: { titolo: 'La squadriglia', breadcrumb: briciole('La squadriglia') },
   },
   {
     path: 'diari/:id(\\d+)/presentazione',
     name: 'moduli-presentazione',
     component: () => import('@/views/moduli/ModuloPresentazioneView.vue'),
     props: true,
-    meta: { titolo: 'Presentazione della squadriglia', breadcrumb: briciole('Presentazione') },
+    meta: { titolo: 'Chi siamo', breadcrumb: briciole('Chi siamo') },
   },
   {
     path: 'diari/:id(\\d+)/imprese/:numero(1|2)',

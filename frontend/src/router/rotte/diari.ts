@@ -11,7 +11,7 @@ export const rotte: RouteRecordRaw[] = [
   {
     path: 'diari/:id(\\d+)',
     name: 'diari-dettaglio',
-    component: () => import('@/views/diari/DiarioDettaglioView.vue'),
+    component: () => import('@/views/diari/DiarioView.vue'),
     props: (r) => ({ id: Number(r.params.id) }),
     meta: {
       titolo: 'Diario',

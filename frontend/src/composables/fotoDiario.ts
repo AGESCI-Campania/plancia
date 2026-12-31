@@ -257,8 +257,15 @@ export function useGalleriaFoto(diarioId: number | string, modulo: string, opzio
     void svuotaCoda()
   }
 
+  /** Salva «Che cosa si vede?» (testo alternativo della foto, anche nel PDF). */
+  async function descrivi(allegato: Allegato, didascalia: string): Promise<void> {
+    const salvata = await api.patch<Allegato>(`/diari/${diarioId}/allegati/${allegato.id}`, { didascalia })
+    foto.value = foto.value.map((a) => (a.id === salvata.id ? salvata : a))
+    opzioni.dopoModifica?.()
+  }
+
   async function elimina(allegato: Allegato): Promise<boolean> {
-    const ok = await conferma(`Eliminare la foto «${allegato.nome}»? L'operazione non si può annullare.`, {
+    const ok = await conferma(`Eliminare questa foto${allegato.didascalia ? ` («${allegato.didascalia}»)` : ''}? Non si può annullare.`, {
       titolo: 'Elimina foto',
       testoConferma: 'Elimina',
       pericolosa: true,
@@ -278,5 +285,5 @@ export function useGalleriaFoto(diarioId: number | string, modulo: string, opzio
     for (const v of invii.value) URL.revokeObjectURL(v.anteprima)
   })
 
-  return { foto, invii, caricamento, errore, carica, aggiungi, riprova, togli, elimina }
+  return { foto, invii, caricamento, errore, carica, aggiungi, riprova, togli, descrivi, elimina }
 }

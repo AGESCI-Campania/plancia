@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Modulo 2 — Presentazione della squadriglia: cosa sappiamo fare e membri.
+// Passo 2 — Chi siamo: che cosa sappiamo fare e membri.
 import { computed } from 'vue'
 
 import type { components } from '@/api/schema'
@@ -8,10 +8,12 @@ import PaginaModulo from '@/components/moduli/PaginaModulo.vue'
 import RigheRipetute from '@/components/moduli/RigheRipetute.vue'
 import { nuovaRiga } from '@/composables/moduloDiario'
 import { usePaginaModulo } from '@/composables/paginaModulo'
+import { idCampo, passo } from '@/domande'
 
 type Membro = Omit<components['schemas']['MembroSqSchema'], 'id'> & { id: number | null; _k?: string }
 type Presentazione = { cosa_sappiamo_fare: string; membri: Membro[] }
 
+const DOMANDE = passo('presentazione').domande
 const props = defineProps<{ id: string }>()
 const pagina = usePaginaModulo<Presentazione>(props.id, 'presentazione', {
   // Una riga aggiunta e lasciata senza nome non si invia
@@ -44,22 +46,22 @@ const nuovoMembro = (): Membro => nuovaRiga({ id: null, nome: '', ruolo: '', sen
           tipo="textarea"
           :righe="5"
           :maxlength="10000"
-          etichetta="Cosa sappiamo fare"
-          segnaposto="Descrivete le competenze e le attività che la vostra squadriglia sa fare meglio..."
+          campo="cosa_sappiamo_fare"
+          :domanda="DOMANDE.cosa_sappiamo_fare"
           :errori="modulo.erroriDi('cosa_sappiamo_fare')"
           :sola-lettura="solaLettura"
         />
       </div>
 
       <fieldset class="mb-4">
-        <legend class="h5 border-bottom pb-2 mb-2">Membri della squadriglia</legend>
-        <p class="fg-2 small mb-4">Inserite il nome completo di ogni membro, il ruolo e la tappa del sentiero.</p>
+        <legend class="plancia-domanda">{{ DOMANDE.membri!.testo }}</legend>
+        <p class="form-text mt-0 mb-4">{{ DOMANDE.membri!.aiuto }}</p>
         <RigheRipetute
           v-model="d.membri"
           :nuova="nuovoMembro"
-          nome-riga="membro"
-          etichetta-aggiungi="Aggiungi membro"
-          messaggio-vuoto="Nessun membro inserito."
+          nome-riga="persona"
+          etichetta-aggiungi="Aggiungi una persona"
+          :id-aggiungi="idCampo('membri')"
           :sola-lettura="solaLettura"
         >
           <template #default="{ riga }">
@@ -67,7 +69,6 @@ const nuovoMembro = (): Membro => nuovaRiga({ id: null, nome: '', ruolo: '', sen
               <CampoModulo
                 v-model="riga.nome"
                 etichetta="Nome e cognome"
-                segnaposto="Nome e cognome"
                 :maxlength="120"
                 :errori="modulo.erroriRiga('membri', riga).nome"
                 :sola-lettura="solaLettura"
@@ -78,7 +79,7 @@ const nuovoMembro = (): Membro => nuovaRiga({ id: null, nome: '', ruolo: '', sen
                 v-model="riga.ruolo"
                 tipo="select"
                 etichetta="Ruolo in squadriglia"
-                vuota="—"
+                vuota="Scegli"
                 :opzioni="opzioni?.ruoli_squadriglia ?? []"
                 :errori="modulo.erroriRiga('membri', riga).ruolo"
                 :sola-lettura="solaLettura"
@@ -88,7 +89,7 @@ const nuovoMembro = (): Membro => nuovaRiga({ id: null, nome: '', ruolo: '', sen
               <CampoModulo
                 v-model="riga.sentiero"
                 tipo="select"
-                etichetta="Tappa sentiero"
+                etichetta="Tappa del sentiero"
                 :opzioni="opzioni?.sentieri ?? []"
                 :errori="modulo.erroriRiga('membri', riga).sentiero"
                 :sola-lettura="solaLettura"

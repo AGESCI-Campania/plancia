@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Modulo 5 — Missione: titolo, data, descrizione e svolgimento, foto.
+// Passo 5 — Missione: titolo, data, descrizione e svolgimento, foto.
 import { computed } from 'vue'
 
 import type { components } from '@/api/schema'
@@ -7,9 +7,11 @@ import CampoModulo from '@/components/moduli/CampoModulo.vue'
 import GalleriaFoto from '@/components/moduli/GalleriaFoto.vue'
 import PaginaModulo from '@/components/moduli/PaginaModulo.vue'
 import { usePaginaModulo } from '@/composables/paginaModulo'
+import { passo } from '@/domande'
 
 type Missione = components['schemas']['MissioneSchema']
 
+const DOMANDE = passo('missione').domande
 const props = defineProps<{ id: string }>()
 const pagina = usePaginaModulo<Missione>(props.id, 'missione')
 const { diario, opzioni, modulo, solaLettura } = pagina
@@ -33,22 +35,22 @@ const facoltativa = computed(() => diario.value?.stato_moduli?.missione_obbligat
     @ricarica-diario="pagina.ricaricaDiario()"
   >
     <div v-if="facoltativa" class="alert theme-info" role="note">
-      Per i diari di rinnovo la missione è facoltativa: compilala solo se l'avete svolta.
+      Per un rinnovo la missione non è obbligatoria: raccontatela solo se l’avete svolta.
     </div>
     <template v-if="dati">
       <div class="row g-4 mb-6">
         <div class="col-12 md:col-8">
           <CampoModulo
             v-model="d.titolo"
-            etichetta="Titolo"
-            segnaposto="Titolo della missione"
+            campo="titolo"
+            :domanda="DOMANDE.titolo"
             :maxlength="200"
             :errori="modulo.erroriDi('titolo')"
             :sola-lettura="solaLettura"
           />
         </div>
         <div class="col-12 md:col-4">
-          <CampoModulo v-model="d.data" tipo="date" etichetta="Data" :errori="modulo.erroriDi('data')" :sola-lettura="solaLettura" />
+          <CampoModulo v-model="d.data" tipo="date" campo="data" :domanda="DOMANDE.data" :errori="modulo.erroriDi('data')" :sola-lettura="solaLettura" />
         </div>
         <div class="col-12">
           <CampoModulo
@@ -56,8 +58,8 @@ const facoltativa = computed(() => diario.value?.stato_moduli?.missione_obbligat
             tipo="textarea"
             :righe="6"
             :maxlength="10000"
-            etichetta="Descrizione e svolgimento"
-            segnaposto="Descrizione e svolgimento della Missione; che obiettivi vi sono stati dati; quali le tecniche usate; quali competenze ha richiesto la missione; eventuali problemi, ecc."
+            campo="descrizione_svolgimento"
+            :domanda="DOMANDE.descrizione_svolgimento"
             :errori="modulo.erroriDi('descrizione_svolgimento')"
             :sola-lettura="solaLettura"
           />

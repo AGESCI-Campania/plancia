@@ -2,9 +2,8 @@
 // Foto del diario, divise per modulo (1ª impresa, 2ª impresa, missione).
 import { onMounted } from 'vue'
 
-import BadgeStato from '@/components/BadgeStato.vue'
+import IconaBs from '@/components/IconaBs.vue'
 import GalleriaFoto from '@/components/moduli/GalleriaFoto.vue'
-import NavigazioneModuli from '@/components/moduli/NavigazioneModuli.vue'
 import { MODULI_FOTO } from '@/components/moduli/elenco'
 import StatoCaricamento from '@/components/StatoCaricamento.vue'
 import { useDiarioCompilazione } from '@/composables/diarioCompilazione'
@@ -16,18 +15,16 @@ onMounted(carica)
 
 <template>
   <header class="mb-5">
-    <h1 class="h3 mb-1">Foto del diario</h1>
-    <p v-if="diario" class="mb-0 d-flex flex-wrap align-items-center gap-2">
-      <RouterLink :to="`/diari/${diario.id}`" class="fw-semibold">Squadriglia {{ diario.squadriglia }}</RouterLink>
-      <span class="fg-2">{{ diario.reparto }} · {{ diario.gruppo }} · Edizione {{ diario.edizione_anno }}</span>
-      <BadgeStato :stato="diario.stato" :etichetta="diario.stato_display" />
-    </p>
+    <RouterLink :to="`/diari/${id}`" class="plancia-indietro">
+      <IconaBs nome="arrow-left" class="me-2" />Torna al diario
+    </RouterLink>
+    <h1>Le foto del diario</h1>
+    <p v-if="diario" class="fg-2 mb-0">Squadriglia {{ diario.squadriglia }}, {{ diario.reparto }}</p>
   </header>
-  <NavigazioneModuli v-if="diario" :diario="diario" attivo="allegati" />
   <StatoCaricamento :in-corso="inCorso && !diario" :errore="errore" @riprova="carica">
     <template v-if="diario">
       <p v-if="!diario.permessi?.puo_caricare_allegati" class="fg-2">
-        Nello stato attuale del diario non puoi aggiungere foto.
+        Il diario è nello stato «{{ diario.stato_display }}»: puoi guardare le foto, ma non aggiungerne.
       </p>
       <GalleriaFoto
         v-for="m in MODULI_FOTO"
@@ -44,7 +41,6 @@ onMounted(carica)
         :tipi="opzioni?.allegati_tipi"
         @modificata="aggiorna()"
       />
-      <RouterLink :to="`/diari/${id}`" class="btn btn-outline theme-secondary">Torna al diario</RouterLink>
     </template>
   </StatoCaricamento>
 </template>

@@ -27,9 +27,9 @@ const inCorso = ref(false)
 async function invia(): Promise<void> {
   errore.value = ''
   const locali: ErroriCampo = {}
-  if (!oggetto.value.trim()) locali.oggetto = ['Scrivi l’oggetto.']
-  if (!categoria.value) locali.categoria = ['Scegli la categoria.']
-  if (!corpo.value.trim()) locali.corpo = ['Descrivi il problema.']
+  if (!oggetto.value.trim()) locali.oggetto = ['Scrivi di che cosa si tratta.']
+  if (!categoria.value) locali.categoria = ['Scegli l’argomento.']
+  if (!corpo.value.trim()) locali.corpo = ['Racconta che cosa succede.']
   errori.value = locali
   if (Object.keys(locali).length) return
   inCorso.value = true
@@ -40,7 +40,7 @@ async function invia(): Promise<void> {
       categoria: categoria.value,
       diario_id: diario.value ? Number(diario.value) : null,
     })
-    avvisi.mostra('Ticket aperto con successo.')
+    avvisi.mostra('Messaggio inviato.')
     await router.push(`/helpdesk/${t.id}`)
   } catch (e) {
     if (e instanceof ErroreApi) {
@@ -57,13 +57,13 @@ onMounted(opzioni.esegui)
 
 <template>
   <div style="max-width: 40rem">
-    <h1 class="h3 mb-6">Apri un ticket di assistenza</h1>
+    <h1 class="h3 mb-6">Scrivi un messaggio</h1>
     <StatoCaricamento :in-corso="opzioni.inCorso.value" :errore="opzioni.errore.value" @riprova="opzioni.esegui">
       <form v-if="opzioni.dati.value" novalidate @submit.prevent="invia">
         <div v-if="errore" class="alert theme-danger" role="alert">{{ errore }}</div>
-        <CampoForm v-model="oggetto" etichetta="Oggetto" obbligatorio :errori="errori.oggetto" />
+        <CampoForm v-model="oggetto" etichetta="Di che cosa si tratta?" obbligatorio :errori="errori.oggetto" />
         <div class="mb-5">
-          <label for="ticket-categoria" class="form-label">Categoria</label>
+          <label for="ticket-categoria" class="form-label">Argomento</label>
           <select
             id="ticket-categoria"
             v-model="categoria"
@@ -77,7 +77,7 @@ onMounted(opzioni.esegui)
           <div v-for="e in errori.categoria ?? []" :key="e" class="invalid-feedback">{{ e }}</div>
         </div>
         <div class="mb-5">
-          <label for="ticket-corpo" class="form-label">Descrizione</label>
+          <label for="ticket-corpo" class="form-label">Che cosa succede?</label>
           <textarea
             id="ticket-corpo"
             v-model="corpo"
@@ -104,7 +104,7 @@ onMounted(opzioni.esegui)
           <div v-for="e in errori.diario ?? []" :key="e" class="invalid-feedback">{{ e }}</div>
         </div>
         <div class="d-flex gap-3">
-          <button type="submit" class="btn btn-solid theme-primary" :disabled="inCorso">Apri ticket</button>
+          <button type="submit" class="btn btn-solid theme-primary" :disabled="inCorso">Invia il messaggio</button>
           <RouterLink to="/helpdesk" class="btn btn-outline theme-secondary">Annulla</RouterLink>
         </div>
       </form>

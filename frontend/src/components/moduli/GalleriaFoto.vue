@@ -10,6 +10,7 @@ import FinestraDialogo from '@/components/FinestraDialogo.vue'
 import IconaBs from '@/components/IconaBs.vue'
 import type { Allegato } from '@/composables/diarioCompilazione'
 import { scaricaESalva } from '@/composables/file'
+import { useOnline } from '@/composables/online'
 import { formattaDimensione, useGalleriaFoto, type InviaFoto } from '@/composables/fotoDiario'
 import type { VoceCoda } from '@/offline/db'
 import { fotoInCoda, inviaFotoOffline, scartaVoce } from '@/offline/coda'
@@ -91,6 +92,22 @@ async function scarica(a: Allegato): Promise<void> {
   }
 }
 
+const online = useOnline()
+/** Descrizione a parole per chi non vede la foto: la didascalia, o almeno la posizione. */
+const alternativa = (a: Allegato, i: number) => a.didascalia || `Foto ${i + 1}, senza descrizione`
+const erroriDidascalia = ref<Record<number, string>>({})
+async function descrivi(a: Allegato, evento: Event): Promise<void> {
+  const testo = (evento.target as HTMLInputElement).value.trim()
+  delete erroriDidascalia.value[a.id]
+  if (testo === a.didascalia) return
+  try {
+    await g.descrivi(a, testo)
+    avvisi.mostra('Descrizione salvata.')
+  } catch (e) {
+    erroriDidascalia.value[a.id] = `Descrizione non salvata. ${e instanceof Error ? e.message : ''}`
+  }
+}
+
 const accetta = () => (props.tipi.length ? props.tipi.join(',') : 'image/*')
 </script>
 
@@ -110,22 +127,35 @@ const accetta = () => (props.tipi.length ? props.tipi.join(',') : 'image/*')
     </div>
 
     <ul v-if="foto.length || invii.length || inCoda.length" class="list-unstyled griglia-foto mb-4">
-      <li v-for="a in foto" :key="a.id" class="foto">
-        <button type="button" class="foto-miniatura" :aria-label="`Apri la foto ${a.nome}`" @click="apri(a)">
-          <img :src="a.miniatura_url" :alt="a.nome" loading="lazy" width="160" height="160" />
+      <li v-for="(a, i) in foto" :key="a.id" class="foto">
+        <button type="button" class="foto-miniatura" :aria-label="`Ingrandisci: ${alternativa(a, i)}`" @click="apri(a)">
+          <img :src="a.miniatura_url" alt="" loading="lazy" width="320" height="240" />
         </button>
-        <div class="foto-didascalia small">
-          <span class="text-truncate" :title="a.nome">{{ a.nome }}</span>
-          <button
-            v-if="puoEliminare"
-            type="button"
-            class="btn btn-text theme-danger btn-sm btn-icon"
-            :aria-label="`Elimina la foto ${a.nome}`"
-            @click="elimina(a)"
-          >
-            <IconaBs nome="trash" />
-          </button>
-        </div>
+        <template v-if="puoCaricare">
+          <label :for="`${id}-d${a.id}`" class="form-label mb-0">
+            Che cosa si vede? <span class="fw-normal fg-2">(se volete)</span>
+          </label>
+          <input
+            :id="`${id}-d${a.id}`"
+            type="text"
+            class="form-control"
+            :class="{ 'is-invalid': erroriDidascalia[a.id] }"
+            :value="a.didascalia"
+            maxlength="200"
+            autocomplete="off"
+            :readonly="!online"
+            :aria-invalid="erroriDidascalia[a.id] ? 'true' : undefined"
+            :aria-describedby="erroriDidascalia[a.id] ? `${id}-e${a.id}` : undefined"
+            @change="descrivi(a, $event)"
+          />
+          <div v-if="erroriDidascalia[a.id]" :id="`${id}-e${a.id}`" class="invalid-feedback" role="alert">
+            {{ erroriDidascalia[a.id] }}
+          </div>
+        </template>
+        <p v-else-if="a.didascalia" class="mb-0">{{ a.didascalia }}</p>
+        <button v-if="puoEliminare" type="button" class="btn btn-text theme-danger align-self-start px-0" @click="elimina(a)">
+          Elimina<span class="visually-hidden">: {{ alternativa(a, i) }}</span>
+        </button>
       </li>
       <li v-for="v in inCoda" :key="`coda-${v.id}`" class="foto foto-in-invio" :aria-label="`${v.nome} in attesa di invio`">
         <div class="foto-miniatura">
@@ -172,7 +202,10 @@ const accetta = () => (props.tipi.length ? props.tipi.join(',') : 'image/*')
         </div>
       </li>
     </ul>
-    <p v-else-if="!caricamento && !errore" class="fg-2">Nessuna foto per questo modulo.</p>
+    <p v-else-if="!caricamento && !errore" class="fg-2">Non ci sono ancora foto.</p>
+    <p v-if="puoCaricare && foto.length" class="form-text">
+      {{ online ? 'La descrizione serve anche a chi non vede bene le immagini.' : 'Le descrizioni si scrivono quando torni in rete.' }}
+    </p>
 
     <div v-if="puoCaricare" class="d-flex flex-wrap align-items-center gap-2">
       <button type="button" class="btn btn-outline theme-primary" @click="inputFotocamera?.click()">
@@ -205,10 +238,10 @@ const accetta = () => (props.tipi.length ? props.tipi.join(',') : 'image/*')
       />
     </div>
 
-    <FinestraDialogo v-model:aperta="finestraAperta" :titolo="aperta?.nome ?? 'Foto'" @chiusa="aperta = null">
+    <FinestraDialogo v-model:aperta="finestraAperta" :titolo="aperta?.didascalia || 'Foto'" @chiusa="aperta = null">
       <template v-if="aperta">
-        <img :src="aperta.anteprima_url" :alt="aperta.nome" class="foto-grande" />
-        <p class="fg-2 small mt-2 mb-0">{{ formattaDimensione(aperta.dimensione) }}</p>
+        <img :src="aperta.anteprima_url" :alt="aperta.didascalia || 'Foto senza descrizione'" class="foto-grande" />
+        <p class="fg-2 small mt-2 mb-0">{{ aperta.nome }}, {{ formattaDimensione(aperta.dimensione) }}</p>
       </template>
       <template #piede>
         <button v-if="aperta && puoEliminare" type="button" class="btn btn-outline theme-danger me-auto" @click="elimina(aperta)">
@@ -225,8 +258,8 @@ const accetta = () => (props.tipi.length ? props.tipi.join(',') : 'image/*')
 <style scoped>
 .griglia-foto {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
-  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: 1.5rem;
 }
 .foto {
   display: flex;
@@ -238,7 +271,7 @@ const accetta = () => (props.tipi.length ? props.tipi.join(',') : 'image/*')
   position: relative;
   display: block;
   width: 100%;
-  aspect-ratio: 1;
+  aspect-ratio: 4 / 3;
   padding: 0;
   overflow: hidden;
   background: var(--bg-1, #f1f3f5);

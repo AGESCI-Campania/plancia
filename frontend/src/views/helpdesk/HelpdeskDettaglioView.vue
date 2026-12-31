@@ -22,7 +22,7 @@ const ticket = useRichiesta(() => api.get<TicketDettaglio>(`/helpdesk/${props.id
 const t = computed(() => ticket.dati.value)
 
 watch(t, (dati) => {
-  if (dati) document.title = `Ticket #${dati.id} · Plancia`
+  if (dati) document.title = `Messaggio #${dati.id} · Plancia`
 })
 
 const testo = ref('')
@@ -65,16 +65,16 @@ async function rispondi(): Promise<void> {
 }
 
 function prendiInCarico(): void {
-  void esegui(() => api.post(`/helpdesk/${props.id}/prendi-in-carico`), 'Ticket preso in carico.')
+  void esegui(() => api.post(`/helpdesk/${props.id}/prendi-in-carico`), 'Messaggio preso in carico.')
 }
 
 async function chiudi(): Promise<void> {
-  const ok = await conferma('Chiudere il ticket? Non si potranno più aggiungere risposte.', {
-    titolo: 'Chiudi ticket',
-    testoConferma: 'Chiudi ticket',
+  const ok = await conferma('Chiudere la conversazione? Non si potranno più aggiungere risposte.', {
+    titolo: 'Chiudi la conversazione',
+    testoConferma: 'Chiudi la conversazione',
     pericolosa: true,
   })
-  if (ok) await esegui(() => api.post(`/helpdesk/${props.id}/chiudi`), 'Ticket chiuso.')
+  if (ok) await esegui(() => api.post(`/helpdesk/${props.id}/chiudi`), 'Conversazione chiusa.')
 }
 
 watch(
@@ -91,7 +91,7 @@ onMounted(ticket.esegui)
         <RouterLink to="/helpdesk" class="btn btn-subtle btn-sm theme-secondary" aria-label="Torna all'helpdesk">
           <IconaBs nome="arrow-left" />
         </RouterLink>
-        <h1 class="h4 mb-0">Ticket #{{ t.id }}: {{ t.oggetto }}</h1>
+        <h1 class="h4 mb-0">Messaggio #{{ t.id }}: {{ t.oggetto }}</h1>
         <HelpdeskBadgeStato :stato="t.stato" :etichetta="t.stato_display" />
       </div>
 
@@ -160,12 +160,12 @@ onMounted(ticket.esegui)
           <IconaBs nome="person-check" class="me-2" />Prendi in carico
         </button>
         <button v-if="t.azioni.chiudi" type="button" class="btn btn-outline theme-danger" :disabled="inCorso" @click="chiudi">
-          <IconaBs nome="x-circle" class="me-2" />Chiudi ticket
+          <IconaBs nome="x-circle" class="me-2" />Chiudi la conversazione
         </button>
       </div>
 
       <div v-if="t.stato === 'chiuso'" class="alert theme-secondary" role="status">
-        Ticket chiuso il {{ dataOra(t.chiuso_at) }}.
+        Conversazione chiusa il {{ dataOra(t.chiuso_at) }}.
       </div>
     </template>
   </StatoCaricamento>

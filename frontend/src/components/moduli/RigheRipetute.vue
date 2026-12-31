@@ -19,8 +19,10 @@ const props = withDefaults(
     nomeRiga: string
     solaLettura?: boolean
     messaggioVuoto?: string
+    /** `id` del pulsante «Aggiungi» (ci porta l'elenco delle risposte mancanti). */
+    idAggiungi?: string
   }>(),
-  { solaLettura: false, messaggioVuoto: 'Nessuna riga.' },
+  { solaLettura: false, messaggioVuoto: '', idAggiungi: undefined },
 )
 
 const contenitore = ref<HTMLElement>()
@@ -50,8 +52,8 @@ async function rimuovi(riga: R, indice: number): Promise<void> {
 
 <template>
   <div ref="contenitore">
-    <p v-if="!righe.length" class="fg-2 mb-4">{{ messaggioVuoto }}</p>
-    <ol v-else class="list-unstyled mb-4 righe-ripetute">
+    <p v-if="!righe.length && messaggioVuoto" class="fg-2 mb-4">{{ messaggioVuoto }}</p>
+    <ol v-if="righe.length" class="list-unstyled mb-4 righe-ripetute">
       <li
         v-for="(riga, indice) in righe"
         :key="riga._k ?? indice"
@@ -74,7 +76,7 @@ async function rimuovi(riga: R, indice: number): Promise<void> {
         </button>
       </li>
     </ol>
-    <button v-if="!solaLettura" type="button" class="btn btn-outline theme-secondary btn-sm" @click="aggiungi">
+    <button v-if="!solaLettura" :id="idAggiungi" type="button" class="btn btn-outline theme-primary" @click="aggiungi">
       <IconaBs nome="plus-lg" class="me-1" />{{ etichettaAggiungi }}
     </button>
   </div>

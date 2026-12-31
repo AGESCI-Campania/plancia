@@ -16,10 +16,33 @@ export interface SezioneMenu {
 }
 
 /**
+ * Le quattro voci del Capo Squadriglia (barra in basso sul telefono, sidebar sul computer).
+ * Senza un diario nell'edizione attiva «Diario» porta all'elenco dei suoi diari.
+ */
+export function vociSquadriglia(diarioId: number | null): VoceMenu[] {
+  return [
+    { etichetta: 'Home', icona: 'house', to: '/' },
+    { etichetta: 'Diario', icona: 'journal-text', to: diarioId ? `/diari/${diarioId}` : '/diari' },
+    ...(diarioId ? [{ etichetta: 'Foto', icona: 'images', to: `/diari/${diarioId}/allegati` }] : []),
+    { etichetta: 'Aiuto', icona: 'question-circle', to: '/aiuto' },
+  ]
+}
+
+/** Percorso della voce attiva: la più precisa tra quelle che contengono la pagina corrente. */
+export function voceAttiva(voci: VoceMenu[], percorso: string): string | undefined {
+  // Messaggi e profilo si aprono da «Aiuto»
+  const p = /^\/(helpdesk|profilo)(\/|$)/.test(percorso) && voci.some((v) => v.to === '/aiuto') ? '/aiuto' : percorso
+  return voci
+    .filter((v) => !v.esterno && (v.to === '/' ? p === '/' : p === v.to || p.startsWith(`${v.to}/`)))
+    .sort((a, b) => b.to.length - a.to.length)[0]?.to
+}
+
+/**
  * Voci della sidebar per il ruolo attivo. Le condizioni sono i flag calcolati dal backend
  * (`/api/v1/me`, `puo_*`): qui solo la presentazione, nessuna regola di permesso.
  */
-export function vociMenu(me: Me): SezioneMenu[] {
+export function vociMenu(me: Me, diarioId: number | null = null): SezioneMenu[] {
+  if (me.ruolo.chiave === 'csq') return [{ voci: vociSquadriglia(diarioId) }]
   const flag = (nome: FlagMenu) => me.menu?.[nome] ?? false
   const ruolo = me.ruolo.chiave
   const principali: VoceMenu[] = [{ etichetta: 'Home', icona: 'house-fill', to: '/' }]
@@ -31,7 +54,7 @@ export function vociMenu(me: Me): SezioneMenu[] {
   if (flag('puo_gestire_inviti_crp')) {
     principali.push({ etichetta: 'Inviti', icona: 'envelope', to: '/inviti' })
   }
-  principali.push({ etichetta: 'Helpdesk', icona: 'headset', to: '/helpdesk' })
+  principali.push({ etichetta: 'Messaggi', icona: 'headset', to: '/helpdesk' })
 
   const gestione: VoceMenu[] = []
   if (flag('puo_gestire_edizioni')) gestione.push({ etichetta: 'Edizioni', icona: 'calendar3', to: '/edizioni' })

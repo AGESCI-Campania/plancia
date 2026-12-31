@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Modulo 6 — Relazione finale del Capo Reparto (mai visibile al Capo Squadriglia).
+// Relazione finale del Capo Reparto (mai visibile al Capo Squadriglia).
 import { computed } from 'vue'
 
 import type { components } from '@/api/schema'
@@ -7,6 +7,7 @@ import IconaBs from '@/components/IconaBs.vue'
 import CampoModulo from '@/components/moduli/CampoModulo.vue'
 import PaginaModulo from '@/components/moduli/PaginaModulo.vue'
 import { usePaginaModulo } from '@/composables/paginaModulo'
+import { RELAZIONE } from '@/domande'
 
 type Relazione = components['schemas']['RelazioneFinaleSchema']
 
@@ -32,32 +33,17 @@ const conquistata = computed<string | null | undefined>({
   },
 })
 
-const SINTESI = [
-  {
-    campo: 'sintesi_impresa_1',
-    etichetta: 'Sintesi 1ª impresa',
-    segnaposto:
-      'Sintesi del percorso fatto dalla Squadriglia durante la prima impresa (oggetto, tempi, luoghi, cambiamenti che ti aspettavi in fase progettuale, obiettivi raggiunti, eventuali problematiche).',
-  },
-  {
-    campo: 'sintesi_impresa_2',
-    etichetta: 'Sintesi 2ª impresa',
-    segnaposto:
-      'Sintesi del percorso fatto dalla Squadriglia durante la seconda impresa (oggetto, tempi, luoghi, cambiamenti che ti aspettavi in fase progettuale, obiettivi raggiunti, eventuali problematiche).',
-  },
-  {
-    campo: 'sintesi_missione',
-    etichetta: 'Sintesi missione',
-    segnaposto:
-      'Sintesi del percorso fatto dalla Squadriglia durante la missione (obiettivi, tempi, luoghi, cambiamenti, obiettivi raggiunti, eventuali problematiche).',
-  },
-  {
-    campo: 'considerazioni',
-    etichetta: 'Considerazioni finali',
-    segnaposto:
-      'Alla fine del percorso verso la specialità, le competenze acquisite hanno avuto una ricaduta concreta nella vita di squadriglia/reparto o sono rimaste fini a se stesse? Nella conquista della specialità, i membri della squadriglia hanno acquisito specialità individuali/brevetti di competenza?',
-  },
-] as const
+type CampoTesto = 'sintesi_impresa_1' | 'sintesi_impresa_2' | 'sintesi_missione' | 'considerazioni'
+const CAMPI: CampoTesto[] = ['sintesi_impresa_1', 'sintesi_impresa_2', 'sintesi_missione', 'considerazioni']
+/** Seconda impresa e missione si commentano solo se dovute o svolte (stessa regola del backend). */
+const campi = computed(() => {
+  const passi = diario.value?.stato_moduli?.passi ?? []
+  const serve = (chiave: string) => passi.some((p) => p.chiave === chiave && (p.obbligatorio || p.stato !== 'vuoto'))
+  return CAMPI.filter((campo) => {
+    const passo = /^sintesi_(impresa_2|missione)$/.exec(campo)?.[1]
+    return !passo || serve(passo) || Boolean(d.value[campo])
+  })
+})
 </script>
 
 <template>
@@ -80,18 +66,18 @@ const SINTESI = [
   >
     <div class="alert theme-warning d-flex align-items-center gap-2 small" role="note">
       <IconaBs nome="lock-fill" />
-      Questo modulo è riservato al Capo Reparto. Non è visibile al Capo Squadriglia.
+      Il Capo Squadriglia non vede questa pagina.
     </div>
     <template v-if="dati">
       <div class="row g-4 mb-4">
-        <div v-for="s in SINTESI" :key="s.campo" class="col-12">
+        <div v-for="campo in campi" :key="campo" class="col-12">
           <CampoModulo
-            v-model="d[s.campo]"
+            v-model="d[campo]"
             tipo="textarea"
             :maxlength="10000"
-            :etichetta="s.etichetta"
-            :segnaposto="s.segnaposto"
-            :errori="modulo.erroriDi(s.campo)"
+            :campo="campo"
+            :domanda="RELAZIONE.domande[campo]"
+            :errori="modulo.erroriDi(campo)"
             :sola-lettura="solaLettura"
           />
         </div>
@@ -99,7 +85,8 @@ const SINTESI = [
           <CampoModulo
             v-model="conquistata"
             tipo="select"
-            etichetta="Ritieni che la specialità di squadriglia sia stata conquistata?"
+            campo="specialita_conquistata"
+            :etichetta="RELAZIONE.domande.specialita_conquistata!.testo"
             vuota="Non ancora deciso"
             :opzioni="SCELTE_CONQUISTATA"
             :errori="modulo.erroriDi('specialita_conquistata')"

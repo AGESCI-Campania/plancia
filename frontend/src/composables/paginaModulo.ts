@@ -4,17 +4,17 @@
  */
 import { computed, onMounted } from 'vue'
 
-import { voceModulo, type ChiaveModulo } from '@/components/moduli/elenco'
 import { useDiarioCompilazione } from '@/composables/diarioCompilazione'
 import { useModuloDiario, type OpzioniModuloDiario } from '@/composables/moduloDiario'
 import { useUscitaModulo } from '@/composables/uscitaModulo'
+import { passo, type ChiavePasso } from '@/domande'
 import { trasportoOffline } from '@/offline/coda'
 
 const STATI_PRIMA_DELLA_RELAZIONE = new Set(['non_iniziato', 'in_compilazione'])
 
 export function usePaginaModulo<T extends object>(
   diarioId: string,
-  chiave: ChiaveModulo,
+  chiave: ChiavePasso,
   opzioni: Pick<OpzioniModuloDiario, 'righeVuote'> = {},
 ) {
   const compilazione = useDiarioCompilazione(diarioId)
@@ -27,7 +27,7 @@ export function usePaginaModulo<T extends object>(
     return relazione ? !p.puo_modificare_relazione : !p.puo_modificare_moduli
   })
 
-  const modulo = useModuloDiario<T>(diarioId, voceModulo(chiave).segmento, {
+  const modulo = useModuloDiario<T>(diarioId, passo(chiave).segmento, {
     ...opzioni,
     // Offline le scritture vanno in coda sul dispositivo (Fase 5)
     trasporto: trasportoOffline,
@@ -48,7 +48,7 @@ export function usePaginaModulo<T extends object>(
     if (!d) return ''
     if (relazione && STATI_PRIMA_DELLA_RELAZIONE.has(d.stato))
       return 'La relazione del Capo Reparto è disponibile solo dopo che il Capo Squadriglia ha inviato la propria parte.'
-    return `Il modulo è in sola lettura: con il diario nello stato «${d.stato_display}» non puoi modificarlo.`
+    return `Il diario è nello stato «${d.stato_display}»: puoi leggerlo, ma non modificarlo.`
   })
 
   async function carica(): Promise<void> {

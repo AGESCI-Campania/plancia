@@ -46,12 +46,12 @@ async function elimina(id: number, nome: string): Promise<void> {
           :href="a.anteprima_url"
           target="_blank"
           rel="noopener"
-          :title="a.nome"
+          :title="a.didascalia || a.nome"
         >
           <img
             :src="a.miniatura_url"
             loading="lazy"
-            :alt="a.nome"
+            :alt="a.didascalia || `Foto ${a.nome}`"
             class="rounded-4 border"
             width="90"
             height="90"

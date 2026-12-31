@@ -2,13 +2,22 @@
 /**
  * Campo di un modulo del diario: testo, area di testo (con contatore vicino al limite), data,
  * email, telefono, link o scelta; etichetta, aiuto, errori del server, sola lettura.
+ * Con `domanda` testo, aiuto e spunti arrivano da `domande.ts`; con `campo` l'`id` è fisso,
+ * così l'elenco delle risposte mancanti può portarci.
  */
 import { computed, useId } from 'vue'
+
+import { idCampo, type Domanda } from '@/domande'
 
 const valore = defineModel<string | null | undefined>({ default: '' })
 const props = withDefaults(
   defineProps<{
-    etichetta: string
+    etichetta?: string
+    domanda?: Domanda
+    /** Nome del campo nell'API. */
+    campo?: string
+    /** Aggiunge «(se volete)» all'etichetta. */
+    facoltativo?: boolean
     tipo?: 'text' | 'email' | 'tel' | 'url' | 'date' | 'textarea' | 'select'
     opzioni?: { valore: string; etichetta: string }[]
     /** Voce vuota in testa alla scelta (es. "— Scegli —"). */
@@ -25,6 +34,10 @@ const props = withDefaults(
     etichettaNascosta?: boolean
   }>(),
   {
+    etichetta: '',
+    domanda: undefined,
+    campo: undefined,
+    facoltativo: false,
     tipo: 'text',
     opzioni: () => [],
     vuota: undefined,
@@ -39,7 +52,9 @@ const props = withDefaults(
     etichettaNascosta: false,
   },
 )
-const id = useId()
+const idCasuale = useId()
+const id = computed(() => (props.campo ? idCampo(props.campo) : idCasuale))
+const testoAiuto = computed(() => props.aiuto || props.domanda?.aiuto || '')
 
 const testo = computed({
   get: () => valore.value ?? '',
@@ -51,21 +66,23 @@ const mostraContatore = computed(
   () => props.maxlength !== undefined && !props.solaLettura && lunghezza.value >= props.maxlength * 0.8,
 )
 const descrittori = computed(
-  () => [props.aiuto ? `${id}-aiuto` : '', props.errori.length ? `${id}-errori` : ''].filter(Boolean).join(' ') || undefined,
+  () => [testoAiuto.value ? `${id.value}-aiuto` : '', props.errori.length ? `${id.value}-errori` : ''].filter(Boolean).join(' ') || undefined,
 )
 </script>
 
 <template>
   <div class="form-field">
     <label :for="id" class="form-label" :class="{ 'visually-hidden': etichettaNascosta }">
-      {{ etichetta }}
+      {{ etichetta || domanda?.testo }}
+      <span v-if="facoltativo || domanda?.facoltativa" class="fw-normal fg-2">(se volete)</span>
       <span v-if="badge" class="badge theme-secondary ms-1 fw-normal">{{ badge }}</span>
     </label>
+    <p v-if="testoAiuto" :id="`${id}-aiuto`" class="form-text mt-0 mb-2">{{ testoAiuto }}</p>
     <textarea
       v-if="tipo === 'textarea'"
       :id="id"
       v-model="testo"
-      class="form-control"
+      class="form-control plancia-testo-lungo"
       :class="{ 'is-invalid': errori.length }"
       :rows="righe"
       :maxlength="maxlength"
@@ -104,14 +121,15 @@ const descrittori = computed(
       :aria-invalid="errori.length ? 'true' : undefined"
       :aria-describedby="descrittori"
     />
-    <div v-if="aiuto || mostraContatore" class="d-flex gap-3">
-      <div v-if="aiuto" :id="`${id}-aiuto`" class="form-text">{{ aiuto }}</div>
-      <div v-if="mostraContatore" class="form-text ms-auto text-nowrap" aria-live="polite">
-        {{ lunghezza }} / {{ maxlength }}
-      </div>
-    </div>
+    <div v-if="mostraContatore" class="form-text text-end" aria-live="polite">{{ lunghezza }} / {{ maxlength }}</div>
     <div v-if="errori.length" :id="`${id}-errori`" class="invalid-feedback">
       <div v-for="e in errori" :key="e">{{ e }}</div>
     </div>
+    <details v-if="domanda?.spunti && !solaLettura" class="plancia-spunti">
+      <summary>Non sai da dove iniziare?</summary>
+      <ul>
+        <li v-for="s in domanda.spunti" :key="s">{{ s }}</li>
+      </ul>
+    </details>
   </div>
 </template>

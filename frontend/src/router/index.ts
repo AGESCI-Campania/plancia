@@ -44,6 +44,12 @@ export const rotte: RouteRecordRaw[] = [
     children: [
       { path: '', name: 'home', component: () => import('@/views/HomeView.vue'), meta: { titolo: 'Home' } },
       {
+        path: 'aiuto',
+        name: 'aiuto',
+        component: () => import('@/views/AiutoView.vue'),
+        meta: { titolo: 'Aiuto', breadcrumb: [{ label: 'Home', to: '/' }, { label: 'Aiuto' }] },
+      },
+      {
         path: 'profilo/sicurezza',
         name: 'sicurezza',
         component: () => import('@/views/auth/SicurezzaView.vue'),

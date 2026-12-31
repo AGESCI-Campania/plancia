@@ -6,15 +6,15 @@ export const rotte: RouteRecordRaw[] = [
     path: 'helpdesk',
     name: 'helpdesk-elenco',
     component: () => import('@/views/helpdesk/HelpdeskElencoView.vue'),
-    meta: { titolo: 'Helpdesk', breadcrumb: [{ label: 'Home', to: '/' }, { label: 'Helpdesk' }] },
+    meta: { titolo: 'Messaggi', breadcrumb: [{ label: 'Home', to: '/' }, { label: 'Messaggi' }] },
   },
   {
     path: 'helpdesk/nuovo',
     name: 'helpdesk-nuovo',
     component: () => import('@/views/helpdesk/HelpdeskNuovoView.vue'),
     meta: {
-      titolo: 'Nuovo ticket',
-      breadcrumb: [{ label: 'Home', to: '/' }, { label: 'Helpdesk', to: '/helpdesk' }, { label: 'Nuovo ticket' }],
+      titolo: 'Scrivi un messaggio',
+      breadcrumb: [{ label: 'Home', to: '/' }, { label: 'Messaggi', to: '/helpdesk' }, { label: 'Scrivi un messaggio' }],
     },
   },
   {
@@ -23,8 +23,8 @@ export const rotte: RouteRecordRaw[] = [
     component: () => import('@/views/helpdesk/HelpdeskDettaglioView.vue'),
     props: (to) => ({ id: Number(to.params.id) }),
     meta: {
-      titolo: 'Ticket',
-      breadcrumb: [{ label: 'Home', to: '/' }, { label: 'Helpdesk', to: '/helpdesk' }, { label: 'Ticket' }],
+      titolo: 'Messaggio',
+      breadcrumb: [{ label: 'Home', to: '/' }, { label: 'Messaggi', to: '/helpdesk' }, { label: 'Messaggio' }],
     },
   },
 ]
