@@ -4,8 +4,8 @@ L'Admin ha accesso completo: oltre a tutte le funzioni di gestione (vedi la
 [guida della Segreteria](segreteria.md) e quella dell'[Incaricato EG](incaricato.md)) configura la
 piattaforma, l'accesso, Google Drive e la posta, segue i PDF e aggiorna il server dal web.
 
-> Per l'Admin la **verifica in due passaggi** è sempre obbligatoria (salvo accesso con SSO AGESCI
-> Campania, dove la chiede l'SSO).
+> La **verifica in due passaggi** è obbligatoria per l'Admin e per tutti i ruoli tranne il Capo
+> Squadriglia (salvo accesso con SSO AGESCI Campania, dove la chiede l'SSO).
 
 ---
 
@@ -77,8 +77,8 @@ rinnova da solo.
 
 ### Sicurezza
 
-- **MFA obbligatoria per Segreteria e Incaricati EG**: attiva per impostazione predefinita;
-  spegnendola la verifica in due passaggi resta obbligatoria solo per gli Admin.
+- **Verifica in due passaggi (MFA)**: obbligatoria per tutti i ruoli tranne il Capo Squadriglia. Non
+  si può disattivare.
 - **Protezione dai tentativi di accesso**: *Tentativi prima del blocco*, *Minuti di blocco
   automatico* (0 = blocco permanente fino allo sblocco), *Scadenza dei tentativi*.
 - **IP bloccati**: elenco con **Sblocca** e **Sblocca tutti**.
@@ -284,9 +284,9 @@ ed Excel restano su Drive.
 ## Backup
 
 Ogni notte alle 02:30 il server esegue `scripts/backup.sh` (timer `plancia-backup.timer`): un
-archivio con dump del database, file `.env` e allegati non ancora caricati su Drive, nella
+archivio con dump del database, file `.env`, versione di Plancia e file caricati, nella
 cartella `backups/`, conservato 14 giorni (`BACKUP_DIR` e `BACKUP_GIORNI` in `.env`). Ogni
-aggiornamento salva anche un dump del database. Stato: `systemctl status plancia-backup.timer`.
+aggiornamento salva anche un dump del database. Stato: `systemctl status plancia-backup.timer`. Ripristino: [guida di installazione](../installazione.md#ripristino).
 
 ---
 

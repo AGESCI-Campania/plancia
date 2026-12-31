@@ -124,8 +124,9 @@ e premi **Invia il link**: riceverai un'email con il link per scegliere una nuov
 
 ### Verifica in due passaggi
 
-Admin, Segreteria e Incaricati EG devono usare la **verifica in due passaggi** (MFA). Dopo email
-e password Plancia chiede il **Codice** dell'app di autenticazione (Google Authenticator, Aegis,
+Tutti i ruoli tranne il Capo Squadriglia devono usare la **verifica in due passaggi** (MFA): quindi
+Admin, Segreteria, Incaricati EG, Pattuglia GV e Capi Reparto. Vale anche per l'app mobile. Dopo
+l'accesso Plancia chiede il **Codice** dell'app di autenticazione (Google Authenticator, Aegis,
 Authy…) oppure uno dei codici di recupero; in alternativa **Usa una passkey**.
 
 ![Verifica in due passaggi](screenshots/verifica_due_passaggi.png)

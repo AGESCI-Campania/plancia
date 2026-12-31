@@ -4,13 +4,17 @@ Il Capo Reparto segue i diari delle squadriglie del proprio reparto: ne legge tu
 consegna ai Capi Squadriglia i link di attivazione e compila, in esclusiva, il **Modulo 6 —
 Relazione finale**, che il Capo Squadriglia non vede mai. Infine invia il diario allo staff.
 
+> Il Capo Reparto deve usare la **verifica in due passaggi**: al primo accesso Plancia porta alla
+> pagina *Password e sicurezza* per configurarla (salvo accesso con SSO AGESCI Campania).
+
 ---
 
 ## Primo accesso
 
 La Segreteria regionale ti invia un'email con il link personale di attivazione. Aprilo: la
-pagina di attivazione ti fa entrare (o, se hai già credenziali tue, ti rimanda alla pagina di
-accesso). Da quel momento puoi entrare con la tua email e la password, scelta dal menu utente →
+pagina di attivazione ti fa entrare (o, se hai già credenziali tue o la verifica in due passaggi,
+ti rimanda alla pagina di accesso). Da quel momento puoi entrare con la tua email e la password,
+scelta dal menu utente →
 **Password e sicurezza** (o con **Password dimenticata?** dalla pagina di accesso), oppure con
 **Accedi con SSO AGESCI Campania** se hai l'account regionale.
 

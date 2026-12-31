@@ -4,6 +4,9 @@ I membri della Pattuglia GV valutano i diari che un Incaricato EG assegna loro: 
 moduli, compresa la Relazione finale del Capo Reparto, e **propongono** un esito che un Incaricato
 EG conferma prima della pubblicazione.
 
+> Chi è nella Pattuglia GV deve usare la **verifica in due passaggi**: al primo accesso Plancia porta
+> alla pagina *Password e sicurezza* per configurarla (salvo accesso con SSO AGESCI Campania).
+
 ---
 
 ## Home

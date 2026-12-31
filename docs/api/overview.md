@@ -185,7 +185,9 @@ con `errori` per campo (`apps/api/errors.py`).
 
 ### MFA obbligatoria
 
-Chi ha un ruolo che richiede la verifica in due passaggi e non l'ha ancora configurata riceve
+La verifica in due passaggi è obbligatoria per tutti i ruoli attivi tranne il Capo Squadriglia (e per
+i superuser). Vale anche per l'app mobile. Chi ha un ruolo che la richiede e non l'ha ancora
+configurata riceve
 `403` con `"mfa_da_configurare": true` su tutto `/api/v1/`, tranne `/api/v1/me…` (serve alla SPA
 per mostrare la configurazione in Profilo → Sicurezza). Regola unica: `adapters.mfa_da_configurare`.
 
