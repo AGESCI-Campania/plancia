@@ -13,6 +13,8 @@ indicate qui.
   Incaricati EG. Parte da questa versione: per i passaggi precedenti non ci sono dati.
 - **Diario completo**: un passo è completo solo quando tutte le domande non facoltative hanno una
   risposta. Senza, il diario non si invia né al Capo Reparto né allo staff.
+- **Esiti riservati fino alla pubblicazione**: Capo Squadriglia e Capo Reparto vedevano nello stato
+  del diario l'esito appena deciso. Ora vedono «In valutazione» finché non viene pubblicato.
 - **Foto**: ogni foto può avere una breve descrizione, riportata anche nel PDF.
 - **Pannello admin**: le valutazioni sono in sola lettura; esito e stato si cambiano da Plancia.
 - **Tema AGESCI 3.0.0a9** con testi più leggibili; caratteri serviti da Plancia e non più da Google.

@@ -289,6 +289,10 @@ fine-grained (es. "è il CSQ *di questo* diario?").
 accessibili per ruolo. Usata dal router API `/diari` e da `puo_vedere_diario`.
 Non duplicare questa logica altrove.
 
+**Lo stato mostrato** a Capo Squadriglia e Capo Reparto è «In valutazione» finché l'esito non è
+pubblicato: ogni `stato` che esce verso un utente passa da `stato_mostrato(user, diario)` o, nei
+queryset, da `con_stato_mostrato(qs, user)`; mai `diario.stato` nudo in una risposta.
+
 ### Middleware — MFA e manutenzione
 
 - `MFAEnforcementMiddleware` (`apps/accounts/middleware.py`): sui percorsi Django rimasti

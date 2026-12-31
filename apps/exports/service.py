@@ -317,7 +317,9 @@ def _header_export_diari() -> list[str]:
     ]
 
 
-def _riga_export_diario(diario, mostra_valutazione: bool) -> list:
+def _riga_export_diario(diario, user, mostra_valutazione: bool) -> list:
+    from apps.diaries.visibility import stato_mostrato
+
     sq = diario.squadriglia
     ana = getattr(diario, "anagrafica", None)
     pres = getattr(diario, "presentazione", None)
@@ -389,7 +391,7 @@ def _riga_export_diario(diario, mostra_valutazione: bool) -> list:
         sq.reparto.nome,
         sq.nome,
         diario.get_tipo_display(),
-        diario.get_stato_display(),
+        stato_mostrato(user, diario).label,
         _d(diario.scadenza_effettiva()) if hasattr(diario, "scadenza_effettiva") else "",
         # Anagrafica CRP
         (ana.crp_cognome if ana else ""),
@@ -458,7 +460,7 @@ def costruisci_tabella_diari(qs, user) -> tuple[list[str], list[list]]:
         d._imprese_cache = list(d.imprese.all())
 
     header = _header_export_diari()
-    righe = [_riga_export_diario(d, mostra_valutazione) for d in diari]
+    righe = [_riga_export_diario(d, user, mostra_valutazione) for d in diari]
     return header, righe
 
 

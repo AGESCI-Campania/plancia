@@ -383,9 +383,16 @@ class DiarioListaSchema(DiarioListSchema):
     def resolve_tipo_display(obj) -> str:
         return obj.get_tipo_display()
 
+    # `stato_mostrato` da `visibility.con_stato_mostrato`: mai un esito non pubblicato
+    @staticmethod
+    def resolve_stato(obj) -> str:
+        return obj.stato_mostrato
+
     @staticmethod
     def resolve_stato_display(obj) -> str:
-        return obj.get_stato_display()
+        from apps.diaries.models import StatoDiario
+
+        return str(StatoDiario(obj.stato_mostrato).label)
 
     @staticmethod
     def resolve_scadenza(obj):

@@ -69,6 +69,7 @@ from apps.api.schemas.diaries import (
     VersionedPutSchema,
 )
 from apps.diaries import completezza, permessi
+from apps.diaries.visibility import stato_mostrato
 
 router = Router(tags=["diari"])
 
@@ -337,7 +338,7 @@ _ORDINAMENTI: dict[str, tuple[str, ...]] = {
     "gruppo": ("squadriglia__reparto__gruppo__nome", "squadriglia__nome"),
     "zona": ("squadriglia__reparto__gruppo__zona__nome", "squadriglia__nome"),
     "tipo": ("tipo", "squadriglia__nome"),
-    "stato": ("stato", "squadriglia__nome"),
+    "stato": ("stato_mostrato", "squadriglia__nome"),
     "csq": ("csq__cognome", "csq__nome"),
     "crp": ("crp__cognome", "crp__nome"),
     "edizione": ("edizione__anno", "squadriglia__nome"),
@@ -383,7 +384,7 @@ def _filtra(
     if reparto_id is not None:
         qs = qs.filter(squadriglia__reparto_id=reparto_id)
     if stato:
-        qs = qs.filter(stato__in=[s.strip() for s in stato.split(",") if s.strip()])
+        qs = qs.filter(stato_mostrato__in=[s.strip() for s in stato.split(",") if s.strip()])
     if tipo:
         qs = qs.filter(tipo=tipo)
     if specialita:
@@ -422,10 +423,10 @@ def list_diari(
     ),
 ):
     """Diari di `diari_visibili` con i filtri della lista web. Paginata (`limit`, `offset`)."""
-    from apps.diaries.visibility import diari_visibili
+    from apps.diaries.visibility import con_stato_mostrato, diari_visibili
 
     qs = _filtra(
-        diari_visibili(request.auth),
+        con_stato_mostrato(diari_visibili(request.auth), request.auth),
         edizione_id=edizione_id,
         zona_id=zona_id,
         gruppo_id=gruppo_id,
@@ -652,6 +653,7 @@ def get_diario(request, diario_id: int):
     missione = getattr(d, "missione", None)
     rf = getattr(d, "relazione_finale", None)
     val = getattr(d, "valutazione", None)
+    stato = stato_mostrato(user, d)
     drive_url = (
         f"https://drive.google.com/drive/folders/{d.drive_folder_allegati_id}"
         if d.drive_folder_allegati_id
@@ -672,8 +674,8 @@ def get_diario(request, diario_id: int):
             reparto_id=sq.reparto_id,
             tipo=d.tipo,
             tipo_display=d.get_tipo_display(),
-            stato=d.stato,
-            stato_display=d.get_stato_display(),
+            stato=stato,
+            stato_display=stato.label,
             scadenza=d.scadenza_effettiva(),
             pubblicato=d.pubblicato,
             drive_folder_url=drive_url,
@@ -711,11 +713,12 @@ def get_diario(request, diario_id: int):
 def get_stato_diario(request, diario_id: int):
     """Equivalente di `GET /api/diari/<pk>/` della PWA, più le versioni dei moduli."""
     d = _diario_visibile(request, diario_id)
+    stato = stato_mostrato(request.auth, d)
     return Status(
         200,
         DiarioStatoLeggeroSchema(
-            stato=d.stato,
-            stato_display=d.get_stato_display(),
+            stato=stato,
+            stato_display=stato.label,
             tipo=d.tipo,
             puo_editare=permessi.puo_modificare_moduli(request.auth, d),
             moduli_csq_completi=d.moduli_csq_completi,

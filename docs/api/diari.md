@@ -20,6 +20,7 @@ un diario non visibile dà 403, inesistente 404.
 | GET | `/diari/da-fare` | tutti | Cose da fare nella Home secondo il ruolo, per l'edizione attiva; vuoto per il Capo Squadriglia |
 | GET | `/diari/{id}/storico` | Admin, Segreteria, Incaricati EG | Transizioni e decisioni sull'esito, in ordine di tempo |
 | GET | `/diari/{id}` | visibile | Dettaglio: moduli 1–5, relazione (mai al Capo Squadriglia), valutazione (solo se visibile), `csq`/`crp`, `scadenze`, `stato_moduli` (presenza, obbligatorietà per tipo, `versioni`, `passi` con stato `vuoto`/`iniziato`/`completo` e campi `mancanti`), `allegati`, `permessi` |
+| | | | `stato` nelle risposte e nei filtri: per Capo Squadriglia e Capo Reparto è `in_valutazione` finché l'esito non è pubblicato |
 | GET | `/diari/{id}/stato` | visibile | Stato leggero per la compilazione offline (equivale a `GET /api/diari/<pk>/` della PWA) + `versioni` |
 | GET | `/diari/{id}/permessi` | visibile | Solo i permessi calcolati (`puo_modificare_moduli`, `puo_vedere_relazione`, `puo_modificare_relazione`, `puo_vedere_valutazione`, `puo_inviare_csq`, `puo_inviare`, `puo_riaprire`, `puo_cambiare_csq`, `puo_cambiare_crp`, `puo_concedere_dilazione`, `puo_caricare_allegati`, `puo_eliminare_allegati`, `puo_pdf`) |
 | GET | `/diari/{id}/anagrafica` | visibile | Modulo 1 `{version, data}` (`version: 0` se mai salvato) |
