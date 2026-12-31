@@ -454,6 +454,9 @@ In `apps.accounts.roles`: `ROLE_REQUIRES_CATEGORY`, `ROLE_CREATABLE_BY`, `ROLE_R
 - **CI** (`.github/workflows/ci.yml`): Python, SPA, script e immagini, manuale in modalità strict,
   confronto di `_comune.sh` con quello del frontend. Un controllo che fallisce si corregge, non si toglie.
 - Niente segreti nel repo: tutto via `.env*`.
+- Le issue si aprono con `gh issue create --project "Segnalazioni AGESCI Campania"` e un'etichetta
+  tra `bug`, `richiesta` e `sicurezza`. I repo sono pubblici: mai dati personali nelle issue; le
+  vulnerabilità si segnalano solo in privato dalla scheda Security.
 
 ## Deploy e backup
 
