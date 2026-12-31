@@ -209,13 +209,25 @@ if ! docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"
 fi
 # Tengo gli ultimi 10 backup di aggiornamento
 find backups -maxdepth 1 -name 'plancia-db-*.sql.gz' | sort -r | tail -n +11 | xargs rm -f
-MIGRAZIONI_PRIMA="$(migrazioni)"
+if ! MIGRAZIONI_PRIMA="$(migrazioni)" || [[ -z "$MIGRAZIONI_PRIMA" ]]; then
+	togli_manutenzione
+	fallisci "Non riesco a leggere le migrazioni dal database: aggiornamento annullato."
+fi
 
 # --- La versione nuova ---------------------------------------------------------------------------
 # Prima del checkout: l'elenco delle immagini in uso è quello della versione installata
-conserva_immagini
+if ! conserva_immagini; then
+	togli_manutenzione
+	fallisci "Non riesco a conservare le immagini in uso: aggiornamento annullato."
+fi
 stato download "Passo al codice della $VERSIONE" 35
-git -c advice.detachedHead=false checkout --quiet "$VERSIONE"
+if ! git -c advice.detachedHead=false checkout --quiet "$VERSIONE"; then
+	# Un checkout interrotto a metà può lasciare file misti: si torna al codice di prima
+	git -c advice.detachedHead=false checkout --quiet --force "$PRIMA" \
+		|| avviso "Non riesco a ripristinare il codice della $NOME_PRIMA: git checkout --force $NOME_PRIMA"
+	togli_manutenzione
+	fallisci "Non riesco a passare al codice della $VERSIONE: resto alla $NOME_PRIMA."
+fi
 ricarica_funzioni
 stato build "Costruzione delle immagini (qualche minuto)" 45
 if ! costruisci_immagini --pull; then
