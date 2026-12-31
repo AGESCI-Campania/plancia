@@ -54,7 +54,8 @@ async function invalida(): Promise<void> {
       </div>
       <StatoCaricamento :in-corso="file.inCorso.value && !file.dati.value" :errore="file.errore.value" @riprova="file.esegui">
         <div class="table-responsive">
-          <table class="table align-middle mb-0">
+          <table class="table md:table-stacked align-middle mb-0">
+            <caption class="visually-hidden">PDF già pronti di {{ edizione.nome }}</caption>
             <thead>
               <tr>
                 <th scope="col">Squadriglia</th>
@@ -66,31 +67,27 @@ async function invalida(): Promise<void> {
             </thead>
             <tbody>
               <tr v-for="f in file.dati.value?.items" :key="f.id">
-                <td class="small">{{ f.squadriglia || '—' }}</td>
-                <td class="small fg-2 text-break">{{ f.nome || '—' }}</td>
-                <td class="small fg-2 text-nowrap">{{ dimensioneLeggibile(f.dimensione) }}</td>
-                <td class="small fg-2 text-nowrap">{{ dataOra(f.caricato_at) }}</td>
-                <td class="text-end text-nowrap">
+                <td data-cell="Squadriglia">{{ f.squadriglia || '—' }}</td>
+                <td class="text-break" data-cell="Nome file">{{ f.nome || '—' }}</td>
+                <td data-cell="Dimensione">{{ dimensioneLeggibile(f.dimensione) }}</td>
+                <td data-cell="Caricato">{{ dataOra(f.caricato_at) }}</td>
+                <td class="plancia-azioni-riga">
                   <button
                     type="button"
-                    class="btn btn-outline btn-sm theme-danger"
+                    class="btn btn-outline theme-danger"
                     :disabled="azione.inCorso.value"
-                    :aria-label="`Elimina dalla cache il PDF di ${f.squadriglia ?? f.nome}`"
-                    title="Elimina dalla cache"
                     @click="elimina(f)"
                   >
-                    <IconaBs nome="trash" />
+                    Elimina<span class="visually-hidden"> il PDF di {{ f.squadriglia ?? f.nome }}</span>
                   </button>
                   <a
                     v-if="f.url_esterno"
                     :href="f.url_esterno"
                     target="_blank"
                     rel="noopener"
-                    class="btn btn-outline btn-sm theme-secondary ms-2"
-                    :aria-label="`Apri su Drive il PDF di ${f.squadriglia ?? f.nome}`"
-                    title="Apri su Drive"
+                    class="btn btn-outline theme-secondary ms-2"
                   >
-                    <IconaBs nome="box-arrow-up-right" />
+                    Apri su Drive<span class="visually-hidden">: PDF di {{ f.squadriglia ?? f.nome }}</span>
                   </a>
                 </td>
               </tr>

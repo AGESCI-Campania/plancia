@@ -212,24 +212,24 @@ async function scaricaScarti(): Promise<void> {
           nella colonna <em>Errore</em>.
         </p>
         <div class="table-responsive">
-          <table class="table table-sm table-hover align-middle small">
+          <table class="table md:table-stacked align-middle">
             <caption class="visually-hidden">Righe scartate e motivo dell'errore</caption>
             <thead>
               <tr>
-                <th scope="col" class="text-nowrap">#</th>
+                <th scope="col" class="text-nowrap">Riga</th>
                 <th scope="col">Dati principali</th>
                 <th scope="col">Errore</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="riga in log.dati.value.righe_scartate" :key="riga.id">
-                <td class="fg-2 font-monospace">{{ riga.numero }}</td>
-                <td class="plancia-dati-scarto">
+                <td data-cell="Riga">{{ riga.numero }}</td>
+                <td class="plancia-dati-scarto text-break" data-cell="Dati principali">
                   <span v-for="[k, v] in campiValorizzati(riga.dati_grezzi)" :key="k" class="me-2 d-inline-block">
                     <span class="fg-2 plancia-chiave">{{ k }}:</span> {{ v }}
                   </span>
                 </td>
-                <td><span class="fg-danger">{{ riga.note || '—' }}</span></td>
+                <td data-cell="Errore"><span class="fg-danger">{{ riga.note || '—' }}</span></td>
               </tr>
             </tbody>
           </table>

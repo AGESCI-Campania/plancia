@@ -2,7 +2,7 @@
 /**
  * Elenco dei diari visibili (`GET /diari`, `diari_visibili` nel backend): filtri e
  * ordinamento nella query string (link condivisibili, indietro del browser), paginazione
- * lato server, tabella da lg e card sotto. Per la Pattuglia GV è "Diari assegnati".
+ * lato server, una sola tabella, impilata sotto lg. Per la Pattuglia GV è "Diari assegnati".
  */
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -277,7 +277,7 @@ const numeroFiltri = computed(() => {
             <label
               v-for="s in opzioni.dati.value?.stati ?? []"
               :key="s.valore"
-              class="btn btn-sm"
+              class="btn"
               :class="
                 filtri.stati.includes(s.valore)
                   ? 'btn-solid theme-primary'
@@ -321,121 +321,64 @@ const numeroFiltri = computed(() => {
         />
       </p>
 
-      <!-- Desktop: tabella -->
-      <div class="d-none lg:d-block table-card">
-        <div class="table-responsive">
-          <table class="table table-hover align-middle mb-0">
-            <caption class="visually-hidden">
-              {{
-                titolo
-              }}
-            </caption>
-            <thead>
-              <tr>
-                <th
-                  v-for="c in colonne"
-                  :key="c.campo"
-                  scope="col"
-                  :aria-sort="versoOrdinamento(filtri.ordina, c.campo)"
-                >
-                  <button
-                    type="button"
-                    class="btn btn-text btn-sm p-0 fw-semibold text-nowrap"
-                    @click="ordinaPer(c.campo)"
-                  >
-                    {{ c.etichetta }}
-                    <IconaBs
-                      :nome="
-                        versoOrdinamento(filtri.ordina, c.campo) === 'ascending'
-                          ? 'sort-up'
-                          : versoOrdinamento(filtri.ordina, c.campo) === 'descending'
-                            ? 'sort-down'
-                            : 'chevron-expand'
-                      "
-                      class="ms-1"
-                      :class="{ 'opacity-50': versoOrdinamento(filtri.ordina, c.campo) === 'none' }"
-                    />
-                  </button>
-                </th>
-                <th scope="col">Scadenza</th>
-                <th scope="col"><span class="visually-hidden">Azioni</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                v-for="d in elenco.dati.value.items"
-                :key="d.id"
-                class="plancia-diari-riga"
-                @click="apri(d)"
+      <div class="table-responsive">
+        <table class="table lg:table-stacked align-middle">
+          <caption class="visually-hidden">
+            {{
+              titolo
+            }}
+          </caption>
+          <thead>
+            <tr>
+              <th
+                v-for="c in colonne"
+                :key="c.campo"
+                scope="col"
+                :aria-sort="versoOrdinamento(filtri.ordina, c.campo)"
               >
-                <td>
-                  <RouterLink :to="`/diari/${d.id}`" class="fw-semibold" @click.stop>{{
-                    d.squadriglia
-                  }}</RouterLink>
-                  <div v-if="d.specialita" class="small fg-2">{{ d.specialita }}</div>
-                </td>
-                <td>
-                  {{ d.reparto }}
-                  <div class="small fg-2">{{ d.zona }} · {{ d.gruppo }}</div>
-                </td>
-                <td>
-                  <span class="badge theme-secondary">{{ d.tipo_display }}</span>
-                </td>
-                <td><BadgeStato :stato="d.stato" :etichetta="d.stato_display" /></td>
-                <td class="small">{{ nomeReferente(d.csq) || '—' }}</td>
-                <td class="small">{{ nomeReferente(d.crp) || '—' }}</td>
-                <td class="small text-nowrap">{{ formattaData(d.scadenza) || '—' }}</td>
-                <td class="text-end text-nowrap">
-                  <RouterLink
-                    v-if="d.puo_pdf"
-                    :to="`/diari/${d.id}/pdf`"
-                    class="btn btn-outline btn-sm theme-secondary"
-                    @click.stop
-                  >
-                    PDF<span class="visually-hidden"> di {{ d.squadriglia }}</span>
-                  </RouterLink>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+                <button type="button" class="btn btn-text p-0 fw-semibold text-nowrap" @click="ordinaPer(c.campo)">
+                  {{ c.etichetta }}
+                  <IconaBs
+                    :nome="
+                      versoOrdinamento(filtri.ordina, c.campo) === 'ascending'
+                        ? 'sort-up'
+                        : versoOrdinamento(filtri.ordina, c.campo) === 'descending'
+                          ? 'sort-down'
+                          : 'chevron-expand'
+                    "
+                    class="ms-1"
+                    :class="{ 'fg-2': versoOrdinamento(filtri.ordina, c.campo) === 'none' }"
+                  />
+                </button>
+              </th>
+              <th scope="col">Scadenza</th>
+              <th scope="col"><span class="visually-hidden">Azioni</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="d in elenco.dati.value.items" :key="d.id" class="plancia-diari-riga" @click="apri(d)">
+              <td data-cell="Squadriglia">
+                <RouterLink :to="`/diari/${d.id}`" class="fw-semibold" @click.stop>{{ d.squadriglia }}</RouterLink>
+                <span v-if="d.specialita" class="d-block fg-2 fw-normal">{{ d.specialita }}</span>
+              </td>
+              <td data-cell="Reparto">
+                {{ d.reparto }}
+                <span class="d-block fg-2">{{ d.zona }} · {{ d.gruppo }}</span>
+              </td>
+              <td data-cell="Tipo">{{ d.tipo_display }}</td>
+              <td data-cell="Stato"><BadgeStato :stato="d.stato" :etichetta="d.stato_display" /></td>
+              <td data-cell="Capo Squadriglia">{{ nomeReferente(d.csq) || '—' }}</td>
+              <td data-cell="Capo Reparto">{{ nomeReferente(d.crp) || '—' }}</td>
+              <td data-cell="Scadenza">{{ formattaData(d.scadenza) || '—' }}</td>
+              <td class="plancia-azioni-riga">
+                <RouterLink v-if="d.puo_pdf" :to="`/diari/${d.id}/pdf`" class="btn btn-outline theme-secondary" @click.stop>
+                  PDF<span class="visually-hidden"> di {{ d.squadriglia }}</span>
+                </RouterLink>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
-
-      <!-- Mobile: card -->
-      <ul class="lg:d-none list-unstyled d-grid gap-5 mb-0">
-        <li v-for="d in elenco.dati.value.items" :key="d.id" class="card">
-          <div class="card-body">
-            <div class="d-flex align-items-start gap-3">
-              <div class="flex-grow-1 min-w-0">
-                <h2 class="h6 mb-1">
-                  <RouterLink :to="`/diari/${d.id}`" class="stretched-link">{{
-                    d.squadriglia
-                  }}</RouterLink>
-                </h2>
-                <div class="small fg-2">{{ d.reparto }} · {{ d.gruppo }} · {{ d.zona }}</div>
-              </div>
-              <BadgeStato :stato="d.stato" :etichetta="d.stato_display" />
-            </div>
-            <dl class="row small mb-0 mt-3 g-1">
-              <dt class="col-5 fw-normal fg-2">Tipo</dt>
-              <dd class="col-7 mb-0">
-                {{ d.tipo_display }}<template v-if="d.specialita"> · {{ d.specialita }}</template>
-              </dd>
-              <dt class="col-5 fw-normal fg-2">Capo Squadriglia</dt>
-              <dd class="col-7 mb-0">{{ nomeReferente(d.csq) || '—' }}</dd>
-              <dt class="col-5 fw-normal fg-2">Capo Reparto</dt>
-              <dd class="col-7 mb-0">{{ nomeReferente(d.crp) || '—' }}</dd>
-              <dt class="col-5 fw-normal fg-2">Scadenza</dt>
-              <dd class="col-7 mb-0">{{ formattaData(d.scadenza) || '—' }}</dd>
-            </dl>
-          </div>
-          <div v-if="d.puo_pdf" class="card-footer position-relative plancia-diari-sopra">
-            <RouterLink :to="`/diari/${d.id}/pdf`" class="btn btn-outline btn-sm theme-secondary">
-              <IconaBs nome="file-earmark-pdf" class="me-2" />PDF
-            </RouterLink>
-          </div>
-        </li>
-      </ul>
 
       <PaginazioneElenco
         v-model:offset="offset"
@@ -444,7 +387,7 @@ const numeroFiltri = computed(() => {
       />
     </template>
   </StatoCaricamento>
-  <p v-if="opzioni.errore.value" class="small fg-danger mt-3">
+  <p v-if="opzioni.errore.value" class="fg-danger mt-3" role="alert">
     Filtri non disponibili: {{ opzioni.errore.value }}
   </p>
 </template>
@@ -452,8 +395,5 @@ const numeroFiltri = computed(() => {
 <style scoped>
 .plancia-diari-riga {
   cursor: pointer;
-}
-.plancia-diari-sopra {
-  z-index: 2;
 }
 </style>

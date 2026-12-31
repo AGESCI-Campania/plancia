@@ -114,39 +114,35 @@ function avviato(): void {
       messaggio-vuoto="Nessun import eseguito."
       @riprova="storico.esegui()"
     >
-      <!-- Desktop: tabella -->
-      <div class="table-responsive d-none md:d-block">
-        <table class="table table-hover align-middle">
+      <div class="table-responsive">
+        <table class="table md:table-stacked align-middle">
           <caption class="visually-hidden">Storico delle importazioni</caption>
           <thead>
             <tr>
-              <th scope="col">Data</th>
               <th scope="col">Tipo</th>
-              <th scope="col">Edizione</th>
-              <th scope="col">File</th>
-              <th scope="col" class="text-end">Totale</th>
-              <th scope="col" class="text-end">OK</th>
-              <th scope="col" class="text-end">Scartati</th>
-              <th scope="col" class="text-end">Anomalie</th>
+              <th scope="col">Data</th>
+              <th scope="col">Righe</th>
               <th scope="col"><span class="visually-hidden">Azioni</span></th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="log in storico.dati.value?.items" :key="log.id">
-              <td class="text-nowrap">{{ dataOra(log.creato_at) }}</td>
-              <td>{{ log.tipo_display }}</td>
-              <td class="small fg-2">{{ log.edizione_anno ? etichettaEdizione({ anno: log.edizione_anno }) : '—' }}</td>
-              <td class="plancia-import-file"><small class="font-monospace" :title="log.file_nome">{{ log.file_nome }}</small></td>
-              <td class="text-end">{{ log.totale }}</td>
-              <td class="text-end fg-success">{{ log.ok }}</td>
-              <td class="text-end fg-danger">{{ log.scartati }}</td>
-              <td class="text-end">
-                <span v-if="log.da_riconciliare" class="badge theme-warning">{{ log.da_riconciliare }}</span>
-                <span v-else>—</span>
+              <td data-cell="Tipo">
+                <strong>{{ log.tipo_display }}</strong>
+                <span class="d-block fg-2 fw-normal text-break">{{ log.file_nome }}</span>
               </td>
-              <td class="text-end">
-                <RouterLink :to="{ name: 'importazioni-dettaglio', params: { id: log.id } }" class="btn btn-outline theme-secondary btn-sm">
-                  Dettaglio<span class="visually-hidden"> import del {{ dataOra(log.creato_at) }}</span>
+              <td data-cell="Data">
+                {{ dataOra(log.creato_at) }}
+                <span v-if="log.edizione_anno" class="d-block fg-2">{{ etichettaEdizione({ anno: log.edizione_anno }) }}</span>
+              </td>
+              <td data-cell="Righe">
+                {{ log.totale }} in tutto, {{ log.ok }} importate
+                <span v-if="log.scartati" class="d-block">{{ log.scartati }} non importate</span>
+                <span v-if="log.da_riconciliare" class="d-block fw-semibold">{{ log.da_riconciliare }} da abbinare</span>
+              </td>
+              <td class="plancia-azioni-riga">
+                <RouterLink :to="{ name: 'importazioni-dettaglio', params: { id: log.id } }" class="btn btn-outline theme-primary">
+                  Apri<span class="visually-hidden"> il risultato del {{ dataOra(log.creato_at) }}</span>
                 </RouterLink>
               </td>
             </tr>
@@ -154,36 +150,7 @@ function avviato(): void {
         </table>
       </div>
 
-      <!-- Mobile: elenco -->
-      <ul class="list-group md:d-none">
-        <li v-for="log in storico.dati.value?.items" :key="log.id" class="list-group-item">
-          <RouterLink :to="{ name: 'importazioni-dettaglio', params: { id: log.id } }" class="d-block fg-reset text-decoration-none">
-            <div class="d-flex justify-content-between gap-2">
-              <strong>{{ log.tipo_display }}</strong>
-              <span class="small fg-2 text-nowrap">{{ dataOra(log.creato_at) }}</span>
-            </div>
-            <div class="small fg-2 text-truncate font-monospace">{{ log.file_nome }}</div>
-            <div class="small d-flex flex-wrap gap-3 mt-1">
-              <span v-if="log.edizione_anno">{{ etichettaEdizione({ anno: log.edizione_anno }) }}</span>
-              <span>Totale {{ log.totale }}</span>
-              <span class="fg-success">OK {{ log.ok }}</span>
-              <span class="fg-danger">Scartati {{ log.scartati }}</span>
-              <span v-if="log.da_riconciliare" class="badge theme-warning">{{ log.da_riconciliare }} anomalie</span>
-            </div>
-          </RouterLink>
-        </li>
-      </ul>
-
       <PaginazioneElenco v-model:offset="offset" :totale="storico.dati.value?.count ?? 0" :limite="LIMITE" />
     </StatoCaricamento>
   </section>
 </template>
-
-<style scoped>
-.plancia-import-file {
-  max-width: 16rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-</style>

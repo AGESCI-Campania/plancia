@@ -70,7 +70,7 @@ const piuSerie = computed(() => props.serie.length > 1)
     <details class="mt-3 small">
       <summary>Dati del grafico in tabella</summary>
       <div class="table-responsive mt-2">
-        <table class="table table-sm mb-0">
+        <table class="table md:table-stacked mb-0">
           <caption class="visually-hidden">{{ titolo }}</caption>
           <thead>
             <tr>
@@ -82,8 +82,8 @@ const piuSerie = computed(() => props.serie.length > 1)
           <tbody>
             <tr v-for="r in righe" :key="r.etichetta">
               <th scope="row" class="fw-normal">{{ r.etichetta }}</th>
-              <td v-for="s in serie" :key="s.chiave" class="text-end">{{ r.valori[s.chiave] ?? 0 }}</td>
-              <td v-if="piuSerie" class="text-end">{{ r.totale }}</td>
+              <td v-for="s in serie" :key="s.chiave" class="md:text-end" :data-cell="s.etichetta">{{ r.valori[s.chiave] ?? 0 }}</td>
+              <td v-if="piuSerie" class="md:text-end" data-cell="Totale">{{ r.totale }}</td>
             </tr>
           </tbody>
         </table>

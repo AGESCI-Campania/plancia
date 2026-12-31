@@ -122,7 +122,8 @@ async function sbloccaTutti(): Promise<void> {
         @riprova="accessi.esegui"
       >
         <div class="table-responsive">
-          <table class="table align-middle mb-0">
+          <table class="table md:table-stacked align-middle mb-0">
+            <caption class="visually-hidden">Indirizzi IP bloccati</caption>
             <thead>
               <tr>
                 <th scope="col">IP</th>
@@ -134,13 +135,13 @@ async function sbloccaTutti(): Promise<void> {
             </thead>
             <tbody>
               <tr v-for="a in accessi.dati.value" :key="a.id">
-                <td class="fw-semibold">{{ a.ip_address || '—' }}</td>
-                <td class="small fg-2 text-break">{{ a.username || '—' }}</td>
-                <td><span class="badge theme-warning">{{ a.failures_since_start }}</span></td>
-                <td class="small text-nowrap">{{ dataOra(a.attempt_time) }}</td>
-                <td class="text-end">
-                  <button type="button" class="btn btn-outline btn-sm theme-success" :disabled="sblocco.inCorso.value" @click="sblocca(a)">
-                    <IconaBs nome="unlock" class="me-1" />Sblocca
+                <td class="fw-semibold" data-cell="IP">{{ a.ip_address || '—' }}</td>
+                <td class="text-break" data-cell="Utente tentato">{{ a.username || '—' }}</td>
+                <td data-cell="Tentativi"><span class="badge theme-warning">{{ a.failures_since_start }}</span></td>
+                <td data-cell="Ultimo tentativo">{{ dataOra(a.attempt_time) }}</td>
+                <td class="plancia-azioni-riga">
+                  <button type="button" class="btn btn-outline theme-success" :disabled="sblocco.inCorso.value" @click="sblocca(a)">
+                    <IconaBs nome="unlock" class="me-1" />Sblocca<span class="visually-hidden"> {{ a.ip_address }}</span>
                   </button>
                 </td>
               </tr>

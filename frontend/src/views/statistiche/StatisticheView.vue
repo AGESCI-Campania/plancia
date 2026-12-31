@@ -160,7 +160,7 @@ async function pubblicaTutti(): Promise<void> {
           <h2 id="titolo-zone" class="h5 mb-3">Per zona</h2>
           <p v-if="!stat.dati.value.per_zona.length" class="fg-2">Nessun dato.</p>
           <div v-else class="table-responsive">
-            <table class="table table-sm table-hover align-middle">
+            <table class="table md:table-stacked align-middle">
               <caption class="visually-hidden">Diari ed esiti per zona</caption>
               <thead>
                 <tr>
@@ -168,7 +168,7 @@ async function pubblicaTutti(): Promise<void> {
                   <th scope="col" class="text-end">Totale</th>
                   <th scope="col" class="text-end">Approvati</th>
                   <th scope="col" class="text-end">Non approvati</th>
-                  <th scope="col" class="text-end">Maggiori info</th>
+                  <th scope="col" class="text-end">Maggiori informazioni</th>
                   <th scope="col" class="text-end">Pubblicati</th>
                   <th scope="col">% Approvati</th>
                 </tr>
@@ -176,12 +176,12 @@ async function pubblicaTutti(): Promise<void> {
               <tbody>
                 <tr v-for="r in stat.dati.value.per_zona" :key="r.zona.id">
                   <th scope="row" class="fw-normal">{{ r.zona.nome }}</th>
-                  <td class="text-end">{{ r.totale }}</td>
-                  <td class="text-end fg-success">{{ r.approvati }}</td>
-                  <td class="text-end fg-danger">{{ r.non_approvati }}</td>
-                  <td class="text-end">{{ r.maggiori_info }}</td>
-                  <td class="text-end">{{ r.pubblicati }}</td>
-                  <td class="plancia-col-percentuale">
+                  <td class="md:text-end" data-cell="Totale">{{ r.totale }}</td>
+                  <td class="md:text-end fg-success" data-cell="Approvati">{{ r.approvati }}</td>
+                  <td class="md:text-end fg-danger" data-cell="Non approvati">{{ r.non_approvati }}</td>
+                  <td class="md:text-end" data-cell="Maggiori informazioni">{{ r.maggiori_info }}</td>
+                  <td class="md:text-end" data-cell="Pubblicati">{{ r.pubblicati }}</td>
+                  <td class="plancia-col-percentuale" data-cell="% Approvati">
                     <div
                       class="progress"
                       role="progressbar"
@@ -192,7 +192,7 @@ async function pubblicaTutti(): Promise<void> {
                     >
                       <div class="progress-bar" :style="{ width: `${r.percentuale_approvati}%` }" />
                     </div>
-                    <span class="small plancia-numero">{{ r.percentuale_approvati }}%</span>
+                    <span class="plancia-numero">{{ r.percentuale_approvati }}%</span>
                   </td>
                 </tr>
               </tbody>
