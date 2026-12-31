@@ -49,9 +49,8 @@ documento prevale su questo file.
 - **uv** per dipendenze/venv. **WeasyPrint** (PDF), **openpyxl** (Excel), **odfpy** (export ODS).
 - **Interfaccia**: solo la **SPA Vue** in `frontend/` (servita da nginx). Django è solo backend:
   API, allauth headless, admin, email, PDF, callback OAuth (vedi "URL serviti da Django").
-- **REST API**: **django-ninja** (OpenAPI automatico, type-driven), **django-cors-headers**
-  (CORS solo per l'app mobile), **allauth headless** (`HEADLESS_ONLY`: client *browser* per la
-  SPA, *app* con `X-Session-Token` per l'app mobile).
+- **REST API**: **django-ninja** (OpenAPI automatico, type-driven), **allauth headless**
+  (`HEADLESS_ONLY`, solo client *browser*: cookie di sessione).
 - Auth: **django-allauth** (email + social Google/Microsoft/Apple + **SSO Sestante**, **MFA**), **django-guardian**
   (object-level), **django-axes** (brute-force), **django-hijack** (solo helper/segnali per
   l'impersonazione via API, nessun URL).
@@ -115,7 +114,7 @@ monta solo le callback dei provider; Sestante: `/accounts/oidc/sestante/login/ca
 test), `/admin/`, `/healthz/`, `/drive/oauth/callback/` e `/impostazioni/gmail-smtp/oauth/callback/`
 (tornano alla SPA con `?esito=…`; l'avvio è via API), `/anymail/webhook/`, i proxy
 `/mailadmin/` e `/celery/` (solo Admin, CSP larga `CSP_STRUMENTI`). Gli endpoint della PWA 2.x
-(`/api/diari/…`, `/api/soci/`) non esistono più: l'app mobile e la SPA usano solo `/api/v1`.
+(`/api/diari/…`, `/api/soci/`) non esistono più: la SPA usa solo `/api/v1`.
 Nessun context processor di Plancia: i template rimasti (email, PDF) ricevono il contesto
 esplicitamente.
 
@@ -124,11 +123,11 @@ esplicitamente.
 - `errors.py` — `ErroreSchema`/`ErroreValidazioneSchema` e gestori globali: nei router basta
   **sollevare** `PermessoNegato`/`PermissionDenied` (403), `StatoNonValido`/`AzioneNonConsentita`
   (422), `ObjectDoesNotExist` (404), `ValidationError` (422 con `errori` per campo)
-- `auth.py` — `PlanciaAuth`: legge `X-Session-Token` (allauth headless app-mode) o cookie sessione
+- `auth.py` — `plancia_auth`: cookie di sessione, con l'obbligo di MFA
 - `permissions.py` — `is_staff_plancia`, `richiedi_ruolo/staff/admin`, `puo_vedere_diario`
   (delega a `diari_visibili`), `puo_vedere_valutazione`. Le regole sui diari stanno in
   `apps/diaries/permessi.py` (`puo_modificare_moduli`, `puo_scaricare_pdf`, …)
-- `schemas/`, `routers/` — un modulo per dominio: `system`, `me`, `utenti`, `org`, `edizioni`,
+- `schemas/`, `routers/` — un modulo per dominio: `me`, `utenti`, `org`, `edizioni`,
   `diari`, `valutazioni` (su `/diari`), `drive`, `notifiche`, `impostazioni`, `importazioni`,
   `helpdesk`, `statistiche`, `sito` (pubblico), `aggiornamenti` (solo Admin)
 - La logica è nei **servizi** di dominio, usati dai router (e da comandi/task):
@@ -300,13 +299,10 @@ Non duplicare questa logica altrove.
   La SPA legge la manutenzione da `/api/v1/sito`. Non aggiungere redirect HTML su `/api/v1/`.
 
 **Middleware API** (in `apps/siteconfig/middleware.py`, attivi solo su `/api/v1/`):
-- `ApiRateLimitMiddleware` — fixed-window Redis; conta per sessione esistente (token o cookie), altrimenti per IP reale (`_chiave_client`);
+- `ApiRateLimitMiddleware` — fixed-window Redis; conta per sessione esistente (cookie), altrimenti per IP reale (`_chiave_client`);
   limiti (per minuto e per ora) configurabili in `Impostazioni`; risponde `429` con `Retry-After`.
-- `AppVersionMiddleware` — legge `X-App-Version`; blocca con `426` se < `app_versione_minima`;
-  aggiunge `X-App-Upgrade-Warning: true` se < `app_versione_deprecata`; inietta
-  `request.app_version` e `request.app_update_available` per uso nei router.
 
-Ordine in `MIDDLEWARE`: entrambi **dopo** `CorsMiddleware` e **prima** di `SessionMiddleware`.
+Ordine in `MIDDLEWARE`: **prima** di `SessionMiddleware`.
 
 ### Drive e OAuth
 - **PKCE obbligatorio** (da ottobre 2024): `storage_drive.oauth.avvia_oauth_drive` (da

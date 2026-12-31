@@ -1,7 +1,7 @@
 # API REST Plancia — Indice degli endpoint
 
 Tutti gli endpoint sono sotto `/api/v1/`; autenticazione richiesta tranne dove indicato
-(`/app-status`, `/sito`, `GET /impostazioni/pagine/{slug}`, lettura e attivazione degli inviti). Per autenticazione, ruoli, rate limiting e
+(`/sito`, `GET /impostazioni/pagine/{slug}`, lettura e attivazione degli inviti). Per autenticazione, ruoli, rate limiting e
 gestione degli errori vedi [`overview.md`](overview.md).
 
 Il riferimento completo e sempre aggiornato è lo schema **OpenAPI** generato da django-ninja:
@@ -20,8 +20,6 @@ Il riferimento completo e sempre aggiornato è lo schema **OpenAPI** generato da
 | Dati pubblici del sito e versione | [sito.md](sito.md) | `/sito` |
 | Aggiornamenti del server (solo Admin) | [aggiornamenti.md](aggiornamenti.md) | `/aggiornamenti` |
 | Export riassuntivo dei diari | [export.md](export.md) | `/edizioni/{id}/export-diari` |
-| Compatibilità dell'app mobile | — | `/app-status` |
 
-Autenticazione: allauth headless sotto `/_allauth/browser/v1/` (SPA, cookie di sessione + CSRF)
-e `/_allauth/app/v1/` (app mobile, header `X-Session-Token`). Gli endpoint PWA 2.x `/api/diari/…`
+Autenticazione: allauth headless sotto `/_allauth/browser/v1/` (cookie di sessione + CSRF). Gli endpoint PWA 2.x `/api/diari/…`
 e `/api/soci/` sono stati rimossi in 3.0 (mappa in [diari.md](diari.md)).

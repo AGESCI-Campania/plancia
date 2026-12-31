@@ -14,6 +14,8 @@ indicate qui.
   o a leggere le migrazioni, `scripts/aggiorna.sh` resta alla versione precedente e toglie la
   manutenzione.
 - **Pannello admin**: tolto l'avvio degli import, che non funzionava. Si importa da Gestione → Import.
+- **App mobile**: tolto l'accesso per l'app, che non si farà. Se `.env` contiene
+  `CORS_ALLOWED_ORIGINS`, si può togliere.
 
 ## v3.1.1 — 2026-12-31
 

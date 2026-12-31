@@ -12,7 +12,7 @@ login e **anche con la manutenzione attiva** (bypass in `MaintenanceModeMiddlewa
 Risposta di `GET /sito`:
 
 - `versione`: versione del server da `pyproject.toml` (`versione_installata()`, in cache per
-  processo); da confrontare con `__VERSIONE_APP__` della PWA. `/app-status` resta invariato.
+  processo); da confrontare con `__VERSIONE_APP__` della PWA.
 - `footer`: `testo` (HTML, `Impostazioni.footer_testo` reso come template con `titolo`,
   `sottotitolo`, `versione`, `commit`), `links[] {tipo, url, etichetta}` (`FooterLink`),
   `manuale_url`.

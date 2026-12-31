@@ -20,13 +20,6 @@ Nessuno noto.
 - [ ] **Admin Django** (`ValutazioneAdmin`): esito e stato della valutazione si modificano a mano,
   senza passare da `actions.py`; renderli in sola lettura.
 
-## Altro deciso per la 3.2.0
-
-- [ ] **Codice per l'app mobile** (non si fa più): togliere l'accesso con token (`X-Session-Token`,
-  client *app* di allauth headless), il CORS (`django-cors-headers`) e il controllo di versione
-  (`AppVersionMiddleware`, `app_versione_minima`/`app_versione_deprecata`), con test e documentazione.
-  La migrazione va insieme a quella dello storico.
-
 ## Interfaccia per la 3.2.0 (bozze ragazzi e adulti approvate dall'utente il 31/12/2026)
 
 - [ ] **Tema 3.0.0a9** (contrasto dei testi) e correzioni di accessibilità per tutti i ruoli: nome del

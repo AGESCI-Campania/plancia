@@ -1,7 +1,7 @@
 # API Fase 2 — utenti, profilo, ruoli, sessioni, impersonazione, soci
 
-Prefisso `/api/v1`. Autenticazione: cookie di sessione (SPA, con `X-CSRFToken` sulle richieste
-non GET) o `X-Session-Token` (app). Errori: `401` non autenticato, `403` permesso negato,
+Prefisso `/api/v1`. Autenticazione: cookie di sessione (con `X-CSRFToken` sulle richieste
+non GET). Errori: `401` non autenticato, `403` permesso negato,
 `404` non trovato, `422` dati non validi (`{"detail", "errori": {campo: [...]}}`).
 "Staff" = Admin, Segreteria, Incaricato EG (o superutente).
 
@@ -44,7 +44,7 @@ profilo compose `flower`/`mailpit` è attivo: `COMPOSE_PROFILES` nel `.env` →
 | PATCH | `/utenti/{id}` | Admin, Segreteria (`roles.puo_modificare_nome_di`) | `{"first_name", "last_name"?}`: nome e cognome di un utente senza Socio; la Segreteria non modifica chi ha una nomina Admin. Risponde come `GET /utenti/{id}` (che espone `puo_modificare_nome`) |
 | POST | `/utenti/{id}/nomine` | staff, secondo `ROLE_CREATABLE_BY` | `{"ruolo", "edizione_id"?, "scadenza"?}` (`roles.nomina`); `201` |
 | POST | `/utenti/{id}/nomine/{nomina_id}/revoca` | staff, secondo `ROLE_CREATABLE_BY` | `attiva=False` (resta nello storico). Non si revocano nomine proprie né derivate da Sestante; se era il ruolo attivo l'utente passa al ruolo rimasto di rango più alto |
-| POST | `/utenti/{id}/impersona` | Admin, Segreteria (`can_hijack`) | Come `hijack:acquire` (segnale `hijack_started`, `hijack_history` in sessione); risponde come `/me` dell'utente impersonato. Solo cookie di sessione (`422` con `X-Session-Token`): il login ruota sessione e token CSRF, la SPA deve rileggere il cookie `csrftoken` |
+| POST | `/utenti/{id}/impersona` | Admin, Segreteria (`can_hijack`) | Come `hijack:acquire` (segnale `hijack_started`, `hijack_history` in sessione); risponde come `/me` dell'utente impersonato. Il login ruota sessione e token CSRF, la SPA deve rileggere il cookie `csrftoken` |
 
 ## Anagrafica (`/org`)
 

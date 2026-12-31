@@ -1,7 +1,6 @@
 # API Fase 2 — Edizioni, home, valutazioni, Google Drive
 
-Prefisso `/api/v1`. Autenticazione come nel resto dell'API (cookie di sessione per la SPA,
-`X-Session-Token` per l'app mobile); anonimo → `401`. Errori: `403` permesso negato,
+Prefisso `/api/v1`. Autenticazione come nel resto dell'API (cookie di sessione); anonimo → `401`. Errori: `403` permesso negato,
 `404` non trovato, `422` stato non valido o dati non validi (con `errori` per campo).
 "Staff" = Admin, Segreteria, Incaricati EG (e superuser).
 
