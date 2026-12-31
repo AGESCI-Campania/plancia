@@ -35,3 +35,19 @@
   client *app* di allauth headless), il CORS (`django-cors-headers`) e il controllo di versione
   (`AppVersionMiddleware`, `app_versione_minima`/`app_versione_deprecata`), con test e documentazione.
   La migrazione va insieme a quella dello storico.
+
+## Interfaccia per la 3.2.0 (bozza approvata dall'utente il 31/12/2026)
+
+- [ ] **Tema 3.0.0a9** (contrasto dei testi) e correzioni di accessibilità per tutti i ruoli: nome del
+  logo, errori collegati ai campi (`CampoForm`), focus al cambio pagina, «Salta al contenuto»,
+  pulsanti di almeno 44 px, niente testi sotto i 13 px. Caratteri serviti da Plancia, non da Google.
+- [ ] **Percorso del Capo Squadriglia**: Home con un solo «Continua» e i giorni che mancano; diario in
+  cinque passi; domande al posto delle etichette, istruzioni sempre visibili e spunti; Avanti e
+  Indietro; menu in basso (Home, Diario, Foto, Aiuto); didascalia facoltativa delle foto; «Testo più
+  grande e spaziato».
+- [ ] **Regola di «Completo»** (decisa): un passo è completo quando tutte le domande non facoltative
+  hanno una risposta. Facoltativi: foto, video, posti d'azione, specialità e brevetti; per i rinnovi
+  anche 2ª impresa e missione. L'invio al Capo Reparto richiede tutti i passi obbligatori completi,
+  controllato **anche dal backend**; se manca qualcosa si mostra l'elenco che porta alla domanda.
+- [ ] Ritocchi più leggeri alle pagine di Capi Reparto, Pattuglia GV e staff.
+- [ ] Prova con 3-5 Capi Squadriglia e con un lettore di schermo prima della release.
