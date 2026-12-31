@@ -1,4 +1,5 @@
 """Schemi dell'aggiornamento del server dal web (solo Admin)."""
+
 from __future__ import annotations
 
 from datetime import datetime

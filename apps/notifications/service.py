@@ -1,5 +1,6 @@
 # apps/notifications/service.py
 """Logica di invio inviti e notifiche email. Vedi docs sez. 8."""
+
 from __future__ import annotations
 
 import logging
@@ -18,11 +19,13 @@ logger = logging.getLogger(__name__)
 
 def _titolo_piattaforma() -> str:
     from apps.siteconfig.models import Impostazioni
+
     return Impostazioni.get().titolo
 
 
 def _from_email() -> str:
     from apps.siteconfig.models import Impostazioni
+
     imp = Impostazioni.get()
     return imp.from_email_completo or settings.DEFAULT_FROM_EMAIL
 
@@ -64,7 +67,7 @@ def invia_invito(invito: Invito, backend_tipo: str = "standard") -> bool:
         corpo = (
             f"<p>Ciao {contesto.get('nome', '')},</p>"
             f"<p>Clicca il link per accedere: "
-            f"<a href=\"{contesto['link_attivazione']}\">{contesto['link_attivazione']}</a></p>"
+            f'<a href="{contesto["link_attivazione"]}">{contesto["link_attivazione"]}</a></p>'
         )
 
     # Non inviare se l'email è un placeholder interno
@@ -110,14 +113,13 @@ def reinvia_invito(invito: Invito) -> Invito:
     """Crea un nuovo Invito (stesso tipo) invalidando il precedente e lo invia."""
     invito.stato = StatoInvito.SCADUTO
     invito.save(update_fields=["stato"])
-    return crea_e_invia_invito(
-        invito.diario, invito.utente, invito.ruolo_target, tipo=invito.tipo
-    )
+    return crea_e_invia_invito(invito.diario, invito.utente, invito.ruolo_target, tipo=invito.tipo)
 
 
 # ---------------------------------------------------------------------------
 # Gestione utenti per inviti
 # ---------------------------------------------------------------------------
+
 
 def _email_placeholder(codice_socio: str) -> str:
     return f"noemail.{codice_socio}@noemail.internal"
@@ -130,6 +132,7 @@ def crea_o_ottieni_utente_per_socio(socio, ruolo: str):
     finché l'utente non si attiva via token o codice socio.
     """
     from django.contrib.auth import get_user_model
+
     User = get_user_model()
 
     if hasattr(socio, "utente") and socio.utente is not None:
@@ -165,6 +168,7 @@ def crea_o_ottieni_utente_per_socio(socio, ruolo: str):
 # Inviti per edizione
 # ---------------------------------------------------------------------------
 
+
 def _invalida_inviti_precedenti(utente, ruolo_target: str) -> None:
     Invito.objects.filter(
         utente=utente,
@@ -184,8 +188,7 @@ def invia_inviti_capi_per_edizione(edizione, backend_tipo: str = "massivo") -> d
     inviati = saltati_gia_attivati = saltati_senza_email = 0
 
     diari = (
-        Diario.objects
-        .filter(edizione=edizione)
+        Diario.objects.filter(edizione=edizione)
         .select_related("crp", "squadriglia__reparto")
         .exclude(crp__isnull=True)
     )
@@ -205,14 +208,17 @@ def invia_inviti_capi_per_edizione(edizione, backend_tipo: str = "massivo") -> d
         utente = crea_o_ottieni_utente_per_socio(crp, "crp")
 
         # Salta se ha già un invito attivato
-        if Invito.objects.filter(utente=utente, ruolo_target="crp",
-                                 stato=StatoInvito.ATTIVATO).exists():
+        if Invito.objects.filter(
+            utente=utente, ruolo_target="crp", stato=StatoInvito.ATTIVATO
+        ).exists():
             saltati_gia_attivati += 1
             continue
 
         _invalida_inviti_precedenti(utente, "crp")
         invito = Invito.objects.create(
-            diario=diario, utente=utente, ruolo_target="crp",
+            diario=diario,
+            utente=utente,
+            ruolo_target="crp",
             tipo=TipoInvito.STANDARD,
         )
         task_invia_invito.delay(invito.pk, backend_tipo=backend_tipo)
@@ -239,8 +245,7 @@ def invia_inviti_csq_per_edizione(edizione, backend_tipo: str = "massivo") -> di
     inviti_csq_creati = email_crp_inviate = email_csq_inviate = 0
 
     diari = (
-        Diario.objects
-        .filter(edizione=edizione)
+        Diario.objects.filter(edizione=edizione)
         .select_related("csq", "crp", "squadriglia__reparto")
         .exclude(csq__isnull=True)
     )
@@ -252,13 +257,16 @@ def invia_inviti_csq_per_edizione(edizione, backend_tipo: str = "massivo") -> di
         assert csq is not None  # esclusi dal queryset
         utente_csq = crea_o_ottieni_utente_per_socio(csq, "csq")
 
-        if Invito.objects.filter(utente=utente_csq, ruolo_target="csq",
-                                 stato=StatoInvito.ATTIVATO).exists():
+        if Invito.objects.filter(
+            utente=utente_csq, ruolo_target="csq", stato=StatoInvito.ATTIVATO
+        ).exists():
             continue
 
         _invalida_inviti_precedenti(utente_csq, "csq")
         invito = Invito.objects.create(
-            diario=diario, utente=utente_csq, ruolo_target="csq",
+            diario=diario,
+            utente=utente_csq,
+            ruolo_target="csq",
             tipo=TipoInvito.CODICE_SOCIO,
         )
         inviti_csq_creati += 1
@@ -274,11 +282,13 @@ def invia_inviti_csq_per_edizione(edizione, backend_tipo: str = "massivo") -> di
             crp_key = crp.pk
             if crp_key not in by_crp:
                 by_crp[crp_key] = {"crp": crp, "diario_ref": diario, "squadriglie": []}
-            by_crp[crp_key]["squadriglie"].append({
-                "nome_csq": f"{csq.nome} {csq.cognome}",
-                "squadriglia": diario.squadriglia.nome,
-                "link_attivazione": _link_attivazione(invito.token),
-            })
+            by_crp[crp_key]["squadriglie"].append(
+                {
+                    "nome_csq": f"{csq.nome} {csq.cognome}",
+                    "squadriglia": diario.squadriglia.nome,
+                    "link_attivazione": _link_attivazione(invito.token),
+                }
+            )
 
     # Invia una email riepilogativa per ogni CRP
     for entry in by_crp.values():
@@ -298,19 +308,24 @@ def invia_inviti_csq_per_edizione(edizione, backend_tipo: str = "massivo") -> di
     }
 
 
-def _invia_riepilogo_csq_a_crp(crp, diario_ref, squadriglie: list, backend_tipo: str = "massivo") -> bool:
+def _invia_riepilogo_csq_a_crp(
+    crp, diario_ref, squadriglie: list, backend_tipo: str = "massivo"
+) -> bool:
     """Invia al CRP la email con la tabella dei suoi CSQ e i link di attivazione."""
     from django.template.loader import render_to_string
 
     titolo = _titolo_piattaforma()
-    corpo = render_to_string("mail/invito_crp_csq_lista.html", {
-        "nome": crp.nome,
-        "cognome": crp.cognome,
-        "titolo_piattaforma": titolo,
-        "edizione": str(diario_ref.edizione),
-        "reparto": str(diario_ref.squadriglia.reparto),
-        "squadriglie_lista": squadriglie,
-    })
+    corpo = render_to_string(
+        "mail/invito_crp_csq_lista.html",
+        {
+            "nome": crp.nome,
+            "cognome": crp.cognome,
+            "titolo_piattaforma": titolo,
+            "edizione": str(diario_ref.edizione),
+            "reparto": str(diario_ref.squadriglia.reparto),
+            "squadriglie_lista": squadriglie,
+        },
+    )
 
     try:
         msg = _MailMessageClass(
@@ -505,7 +520,9 @@ def verifica_reinvio(user, invito: Invito) -> None:
     from apps.accounts.models import Ruolo
 
     staff = user.is_superuser or user.ruolo in (
-        Ruolo.ADMIN, Ruolo.SEGRETERIA, Ruolo.INCARICATO_EG,
+        Ruolo.ADMIN,
+        Ruolo.SEGRETERIA,
+        Ruolo.INCARICATO_EG,
     )
     if not staff and (
         user.ruolo != Ruolo.CRP
@@ -522,6 +539,7 @@ def verifica_reinvio(user, invito: Invito) -> None:
 # ---------------------------------------------------------------------------
 # Attivazione account da invito
 # ---------------------------------------------------------------------------
+
 
 def controlla_invito_attivabile(invito: Invito) -> None:
     """ValidationError se l'invito è già stato usato o è scaduto."""
@@ -551,9 +569,13 @@ def conferma_codice_socio(invito: Invito, codice: str, email: str) -> None:
     socio = utente.socio
 
     if not socio or codice != socio.codice_socio:
-        raise ValidationError({"codice_socio": [
-            "Codice socio non corretto. Controlla il codice sulla tua tessera AGESCI."
-        ]})
+        raise ValidationError(
+            {
+                "codice_socio": [
+                    "Codice socio non corretto. Controlla il codice sulla tua tessera AGESCI."
+                ]
+            }
+        )
     if not email:
         raise ValidationError({"email": ["Inserisci il tuo indirizzo email."]})
     try:
@@ -564,9 +586,13 @@ def conferma_codice_socio(invito: Invito, codice: str, email: str) -> None:
     if utente.email.endswith("@noemail.internal") or utente.email != email:
         User = get_user_model()
         if User.objects.filter(email=email).exclude(pk=utente.pk).exists():
-            raise ValidationError({"email": [
-                "Questa email è già registrata. Se hai già un account contatta la segreteria."
-            ]})
+            raise ValidationError(
+                {
+                    "email": [
+                        "Questa email è già registrata. Se hai già un account contatta la segreteria."
+                    ]
+                }
+            )
         utente.email = email
         utente.save(update_fields=["email"])
         if socio.email != email:

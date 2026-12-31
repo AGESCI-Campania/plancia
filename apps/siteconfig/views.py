@@ -1,6 +1,7 @@
 # apps/siteconfig/views.py
 """Viste Django rimaste dopo il passaggio alla SPA: callback OAuth Gmail SMTP e proxy
 Mailpit/Flower (solo Admin). Tutto il resto delle impostazioni è in `/api/v1/impostazioni`."""
+
 from __future__ import annotations
 
 import logging
@@ -59,7 +60,9 @@ class GmailSMTPOAuthCallbackView(View):
             esito, testo = "errore", f"Collegamento Gmail non riuscito: {exc}"
         else:
             esito, testo = "ok", f"Account Gmail {email} collegato per SMTP OAuth."
-        return redirect(f"{SPA_IMPOSTAZIONI_EMAIL}?{urlencode({'esito': esito, 'messaggio': testo})}")
+        return redirect(
+            f"{SPA_IMPOSTAZIONI_EMAIL}?{urlencode({'esito': esito, 'messaggio': testo})}"
+        )
 
 
 def _solo_admin(request) -> HttpResponse | None:
@@ -115,7 +118,9 @@ class FlowerProxyView(View):
 
         body = request.body if request.method in ("POST", "PUT", "PATCH") else None
         try:
-            req = urllib.request.Request(target_url, data=body, headers=headers, method=request.method)
+            req = urllib.request.Request(
+                target_url, data=body, headers=headers, method=request.method
+            )
             with urllib.request.urlopen(req, timeout=15) as resp:
                 content = resp.read()
                 content_type = resp.headers.get("Content-Type", "text/html")

@@ -86,7 +86,10 @@ class Valutazione(models.Model):
         if self.esito == EsitoValutazione.APPROVATA and self.stato == StatoValutazione.CONFERMATA:
             if d.stato not in (StatoDiario.APPROVATO,):
                 d.approva()
-        elif self.esito == EsitoValutazione.NON_APPROVATA and self.stato == StatoValutazione.CONFERMATA:
+        elif (
+            self.esito == EsitoValutazione.NON_APPROVATA
+            and self.stato == StatoValutazione.CONFERMATA
+        ):
             if d.stato not in (StatoDiario.NON_APPROVATO,):
                 d.respingi()
         elif self.esito == EsitoValutazione.MAGGIORI_INFO:
@@ -154,7 +157,9 @@ class Valutazione(models.Model):
         # Rettifica di un esito già espresso (non pubblicato): il diario torna "in valutazione"
         # così che la sincronizzazione applichi la transizione verso il nuovo esito.
         if self.diario.stato in (
-            StatoDiario.APPROVATO, StatoDiario.NON_APPROVATO, StatoDiario.MAGGIORI_INFO,
+            StatoDiario.APPROVATO,
+            StatoDiario.NON_APPROVATO,
+            StatoDiario.MAGGIORI_INFO,
         ):
             self.diario.stato = StatoDiario.IN_VALUTAZIONE
         self.esito = esito

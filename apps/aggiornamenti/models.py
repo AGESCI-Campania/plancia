@@ -2,6 +2,7 @@
 
 Vedi `docs/piano-plancia-3.md` § "Versioni e aggiornamenti" e `docs/api/aggiornamenti.md`.
 """
+
 from __future__ import annotations
 
 from django.db import models
@@ -57,13 +58,18 @@ class RichiestaAggiornamento(models.Model):
     versione = models.CharField(max_length=40, help_text="Tag richiesto, es. v2.5.0.")
     versione_partenza = models.CharField(max_length=40, blank=True)
     richiesta_da = models.ForeignKey(
-        "accounts.User", on_delete=models.SET_NULL, null=True, blank=True,
+        "accounts.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
         related_name="richieste_aggiornamento",
     )
     richiesta_da_email = models.CharField(max_length=254, blank=True)
     richiesta_at = models.DateTimeField(auto_now_add=True)
     stato = models.CharField(
-        max_length=20, choices=StatoRichiesta.choices, default=StatoRichiesta.IN_ATTESA,
+        max_length=20,
+        choices=StatoRichiesta.choices,
+        default=StatoRichiesta.IN_ATTESA,
         db_index=True,
     )
     fase = models.CharField(max_length=40, blank=True)

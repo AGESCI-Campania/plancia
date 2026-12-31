@@ -1,4 +1,5 @@
 """Versione del server installata, letta da `pyproject.toml` (in container: `/app/pyproject.toml`)."""
+
 from __future__ import annotations
 
 import functools
@@ -17,5 +18,5 @@ def versione_installata() -> str:
     try:
         with open(settings.BASE_DIR / "pyproject.toml", "rb") as f:
             return str(tomllib.load(f).get("project", {}).get("version") or "?")
-    except (OSError, tomllib.TOMLDecodeError):
+    except OSError, tomllib.TOMLDecodeError:
         return getattr(settings, "APP_VERSION", "") or "?"

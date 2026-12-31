@@ -2,6 +2,7 @@
 
 Usate dal router API `apps/api/routers/helpdesk.py`.
 """
+
 from __future__ import annotations
 
 from typing import TYPE_CHECKING

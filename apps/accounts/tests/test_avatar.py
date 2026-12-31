@@ -1,4 +1,5 @@
 """Immagine del profilo da Sestante (INTEGRAZIONE-SSO.md § 5.1 e § 6 punto 7)."""
+
 import base64
 import io
 
@@ -38,7 +39,10 @@ def _da_userinfo(valore: str | None) -> PictureSestante:
 
 class TestEstraiPicture:
     def test_data_uri_tolto_da_extra_data(self):
-        extra = {"userinfo": {"email": "a@test.it", "picture": _data_uri(_immagine())}, "id_token": {}}
+        extra = {
+            "userinfo": {"email": "a@test.it", "picture": _data_uri(_immagine())},
+            "id_token": {},
+        }
         picture = estrai_picture(extra)
         assert picture.da_userinfo and picture.valore.startswith("data:image/png")
         assert "picture" not in extra["userinfo"]
@@ -97,13 +101,16 @@ class TestAllineaAvatar:
         u.refresh_from_db()
         assert u.avatar
 
-    @pytest.mark.parametrize("valore", [
-        _data_uri(b"<svg/>", "image/svg+xml"),            # tipo non ammesso
-        _data_uri(_immagine("PNG"), "image/jpeg"),        # contenuto diverso dal tipo
-        _data_uri(b"non un'immagine"),                    # non leggibile
-        "data:image/png;base64,%%%",                      # base64 non valido
-        _data_uri(b"0" * (512 * 1024 + 1)),               # troppo grande
-    ])
+    @pytest.mark.parametrize(
+        "valore",
+        [
+            _data_uri(b"<svg/>", "image/svg+xml"),  # tipo non ammesso
+            _data_uri(_immagine("PNG"), "image/jpeg"),  # contenuto diverso dal tipo
+            _data_uri(b"non un'immagine"),  # non leggibile
+            "data:image/png;base64,%%%",  # base64 non valido
+            _data_uri(b"0" * (512 * 1024 + 1)),  # troppo grande
+        ],
+    )
     def test_immagine_non_valida_ignorata_senza_errori(self, valore):
         u = _utente()
         allinea_avatar(u, _da_userinfo(valore))
@@ -114,11 +121,18 @@ class TestAllineaAvatar:
 class TestLoginSestante:
     @pytest.fixture(autouse=True)
     def _provider_sestante(self, settings):
-        settings.SOCIALACCOUNT_PROVIDERS = {"openid_connect": {"SERVERS": [{
-            "id": "sestante", "name": "SSO AGESCI Campania",
-            "server_url": "https://auth.example.test/application/o/plancia",
-            "APP": {"client_id": "id-test", "secret": "secret-test"},
-        }]}}
+        settings.SOCIALACCOUNT_PROVIDERS = {
+            "openid_connect": {
+                "SERVERS": [
+                    {
+                        "id": "sestante",
+                        "name": "SSO AGESCI Campania",
+                        "server_url": "https://auth.example.test/application/o/plancia",
+                        "APP": {"client_id": "id-test", "secret": "secret-test"},
+                    }
+                ]
+            }
+        }
 
     def test_nuovo_utente_riceve_la_foto(self):
         sl = _sociallogin("nuovo@test.it", [])

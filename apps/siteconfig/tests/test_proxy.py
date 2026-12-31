@@ -1,4 +1,5 @@
 """Test del comportamento dietro il reverse proxy (Caddy → nginx interno)."""
+
 import pytest
 from django.test import RequestFactory
 

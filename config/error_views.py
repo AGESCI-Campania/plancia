@@ -6,6 +6,7 @@ Le pagine HTML sono file statici autonomi (`templates/403.html`, …: CSS inline
 `{% extends %}`, nessun accesso al DB), così funzionano anche se il resto è guasto.
 Sui percorsi dell'API (`/api/`, `/_allauth/`) la risposta è JSON.
 """
+
 import logging
 
 from django.core.mail import mail_admins
@@ -67,7 +68,9 @@ def _notify_404(request: HttpRequest) -> None:
     """Invia email agli ADMINS per ogni 404; un errore di invio non deve mascherare il 404."""
     try:
         user = getattr(request, "user", None)
-        user_info = getattr(user, "email", "anonimo") if user and user.is_authenticated else "anonimo"
+        user_info = (
+            getattr(user, "email", "anonimo") if user and user.is_authenticated else "anonimo"
+        )
         mail_admins(
             subject=f"404 Not Found: {request.path}",
             message=(

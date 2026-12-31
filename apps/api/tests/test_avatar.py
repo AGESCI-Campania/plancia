@@ -1,4 +1,5 @@
 """Endpoint dell'immagine del profilo (`/me/avatar`, `/utenti/{id}/avatar`)."""
+
 import pytest
 
 from apps.accounts.avatar import allinea_avatar
@@ -28,7 +29,11 @@ class TestApiAvatar:
         u = _utente()
         allinea_avatar(u, _da_userinfo(_data_uri(_immagine())))
         admin = client_di("admin")
-        assert admin.get(f"/api/v1/utenti/{u.pk}").json()["avatar_url"].startswith(f"/api/v1/utenti/{u.pk}/avatar?v=")
+        assert (
+            admin.get(f"/api/v1/utenti/{u.pk}")
+            .json()["avatar_url"]
+            .startswith(f"/api/v1/utenti/{u.pk}/avatar?v=")
+        )
         assert admin.get(f"/api/v1/utenti/{u.pk}/avatar").status_code == 200
 
     def test_senza_foto_404(self, client):

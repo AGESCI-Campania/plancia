@@ -1,4 +1,5 @@
 """API statistiche: dati della dashboard per zona, solo staff."""
+
 from __future__ import annotations
 
 import pytest
@@ -30,12 +31,16 @@ def dati(diario, utenti, org, edizione):
     diario.save()
     Valutazione.objects.create(diario=diario, esito=EsitoValutazione.APPROVATA)
     Diario.objects.create(
-        edizione=edizione, squadriglia=org["squadriglia_altra"], csq=utenti["estraneo"].socio,
-        tipo=diario.tipo, stato=StatoDiario.IN_COMPILAZIONE,
+        edizione=edizione,
+        squadriglia=org["squadriglia_altra"],
+        csq=utenti["estraneo"].socio,
+        tipo=diario.tipo,
+        stato=StatoDiario.IN_COMPILAZIONE,
         scadenza_riferimento=diario.scadenza_riferimento,
     )
-    Ticket.objects.create(aperto_da=utenti["csq"], diario=diario, oggetto="x", corpo="y",
-                          categoria="tecnico")
+    Ticket.objects.create(
+        aperto_da=utenti["csq"], diario=diario, oggetto="x", corpo="y", categoria="tecnico"
+    )
     return diario
 
 
@@ -67,14 +72,16 @@ def test_statistiche_senza_edizioni(client_di, utenti):
     assert r.json()["edizione"] is None and r.json()["globali"] is None
 
 
-@pytest.mark.parametrize("ruolo,atteso", [("pgv", 403), ("crp", 403), ("csq", 403),
-                                          ("anonimo", 401)])
+@pytest.mark.parametrize(
+    "ruolo,atteso", [("pgv", 403), ("crp", 403), ("csq", 403), ("anonimo", 401)]
+)
 def test_statistiche_vietate(client_di, ruolo, atteso):
     assert client_di(ruolo).get("/api/v1/statistiche").status_code == atteso
 
 
-@pytest.mark.parametrize("ruolo,atteso", [("admin", True), ("incaricato_eg", True),
-                                          ("segreteria", False)])
+@pytest.mark.parametrize(
+    "ruolo,atteso", [("admin", True), ("incaricato_eg", True), ("segreteria", False)]
+)
 def test_statistiche_puo_pubblicare_esiti(client_di, edizione, ruolo, atteso):
     """Il flag segue la regola di `POST /edizioni/{id}/pubblica-esiti`."""
     corpo = client_di(ruolo).get("/api/v1/statistiche").json()

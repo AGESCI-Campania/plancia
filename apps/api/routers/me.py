@@ -2,6 +2,7 @@
 
 Le regole stanno in `apps.accounts.services`; qui solo traduzione da/verso JSON.
 """
+
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
@@ -45,8 +46,9 @@ _ERRORI = {401: ErroreSchema, 403: ErroreSchema, 422: ErroreValidazioneSchema}
 def ruolo_schema(chiave: str) -> RuoloSchema:
     from apps.accounts.models import Ruolo
 
-    return RuoloSchema(chiave=chiave, etichetta=Ruolo(chiave).label if chiave in Ruolo.values
-                       else chiave)
+    return RuoloSchema(
+        chiave=chiave, etichetta=Ruolo(chiave).label if chiave in Ruolo.values else chiave
+    )
 
 
 def utente_breve(u: User | None) -> UtenteBreveSchema | None:
@@ -59,8 +61,12 @@ def socio_schema(s: Socio | None) -> SocioBreveSchema | None:
     if s is None:
         return None
     return SocioBreveSchema(
-        id=s.pk, codice_socio=s.codice_socio, nome=s.nome, cognome=s.cognome,
-        categoria=s.categoria, categoria_display=s.get_categoria_display(),
+        id=s.pk,
+        codice_socio=s.codice_socio,
+        nome=s.nome,
+        cognome=s.cognome,
+        categoria=s.categoria,
+        categoria_display=s.get_categoria_display(),
         gruppo=s.gruppo.nome if s.gruppo_id else None,
         zona=s.zona.nome if s.zona_id else None,
     )
@@ -69,17 +75,28 @@ def socio_schema(s: Socio | None) -> SocioBreveSchema | None:
 def nomina_schema(n: Nomina) -> NominaSchema:
     oggi = timezone.now().date()
     return NominaSchema(
-        id=n.pk, ruolo=ruolo_schema(n.ruolo), attiva=n.attiva,
-        scaduta=bool(n.scadenza and n.scadenza < oggi), scadenza=n.scadenza,
-        edizione_id=n.edizione_id, edizione=str(n.edizione) if n.edizione_id else None,
-        nominato_da=utente_breve(n.nominato_da), da_sso=n.da_sso, creato_at=n.creato_at,
+        id=n.pk,
+        ruolo=ruolo_schema(n.ruolo),
+        attiva=n.attiva,
+        scaduta=bool(n.scadenza and n.scadenza < oggi),
+        scadenza=n.scadenza,
+        edizione_id=n.edizione_id,
+        edizione=str(n.edizione) if n.edizione_id else None,
+        nominato_da=utente_breve(n.nominato_da),
+        da_sso=n.da_sso,
+        creato_at=n.creato_at,
     )
 
 
 def login_event_schema(e: LoginEvent) -> LoginEventSchema:
     return LoginEventSchema(
-        id=e.pk, creato_at=e.creato_at, esito=e.esito, esito_display=e.get_esito_display(),
-        ip=e.ip, provider=e.provider or "email", user_agent=e.user_agent,
+        id=e.pk,
+        creato_at=e.creato_at,
+        esito=e.esito,
+        esito_display=e.get_esito_display(),
+        ip=e.ip,
+        provider=e.provider or "email",
+        user_agent=e.user_agent,
     )
 
 
@@ -149,15 +166,17 @@ def me_schema(request, user: User) -> MeEstesoSchema:
 # ---------------------------------------------------------------------------
 
 
-@router.get("/me", response={200: MeEstesoSchema, 401: ErroreSchema},
-            summary="Profilo utente corrente")
+@router.get(
+    "/me", response={200: MeEstesoSchema, 401: ErroreSchema}, summary="Profilo utente corrente"
+)
 def get_me(request):
     """Dati dell'utente corrente, socio collegato, stato MFA, voci di menu, impersonazione."""
     return me_schema(request, request.auth)
 
 
-@router.patch("/me", response={200: MeEstesoSchema, **_ERRORI},
-              summary="Modifica il proprio profilo")
+@router.patch(
+    "/me", response={200: MeEstesoSchema, **_ERRORI}, summary="Modifica il proprio profilo"
+)
 def patch_me(request, payload: ProfiloPatchSchema):
     """Email (solo Capo Squadriglia, aggiorna anche il Socio); nome e cognome (solo senza Socio)."""
     from django.db import transaction
@@ -177,14 +196,20 @@ def patch_me(request, payload: ProfiloPatchSchema):
     return me_schema(request, user)
 
 
-@router.get("/me/avatar", response={200: None, 401: ErroreSchema, 404: ErroreSchema},
-            summary="La propria immagine del profilo (da Sestante)")
+@router.get(
+    "/me/avatar",
+    response={200: None, 401: ErroreSchema, 404: ErroreSchema},
+    summary="La propria immagine del profilo (da Sestante)",
+)
 def get_mio_avatar(request):
     return risposta_avatar(request.auth)
 
 
-@router.get("/me/profilo", response={200: ProfiloSchema, 401: ErroreSchema},
-            summary="Pagina profilo: nomine, ultimi accessi, account social")
+@router.get(
+    "/me/profilo",
+    response={200: ProfiloSchema, 401: ErroreSchema},
+    summary="Pagina profilo: nomine, ultimi accessi, account social",
+)
 def get_profilo(request):
     from allauth.socialaccount.models import SocialAccount
 
@@ -195,10 +220,15 @@ def get_profilo(request):
             nome = str(sa.get_provider_account())
         except Exception:  # noqa: BLE001 — provider non più configurato
             nome = sa.provider
-        social.append(SocialAccountSchema(
-            id=sa.pk, provider=sa.provider, nome_provider=nome, uid=sa.uid,
-            email=(sa.extra_data or {}).get("email"),
-        ))
+        social.append(
+            SocialAccountSchema(
+                id=sa.pk,
+                provider=sa.provider,
+                nome_provider=nome,
+                uid=sa.uid,
+                email=(sa.extra_data or {}).get("email"),
+            )
+        )
     return ProfiloSchema(
         utente=me_schema(request, u),
         nomine=nomine_di(u),
@@ -207,8 +237,11 @@ def get_profilo(request):
     )
 
 
-@router.get("/me/nomine", response={200: list[NominaSchema], 401: ErroreSchema},
-            summary="Storico delle proprie nomine")
+@router.get(
+    "/me/nomine",
+    response={200: list[NominaSchema], 401: ErroreSchema},
+    summary="Storico delle proprie nomine",
+)
 def get_mie_nomine(request):
     return nomine_di(request.auth)
 
@@ -219,8 +252,9 @@ def get_miei_accessi(request):
     return [login_event_schema(e) for e in request.auth.login_events.all()]
 
 
-@router.post("/me/ruolo", response={200: MeEstesoSchema, **_ERRORI},
-             summary="Cambia il ruolo attivo")
+@router.post(
+    "/me/ruolo", response={200: MeEstesoSchema, **_ERRORI}, summary="Cambia il ruolo attivo"
+)
 def cambia_ruolo(request, payload: CambiaRuoloSchema):
     """Il ruolo deve essere tra i ruoli attivi e non scaduti dell'utente (Nomina)."""
     from apps.accounts import services
@@ -229,35 +263,48 @@ def cambia_ruolo(request, payload: CambiaRuoloSchema):
     return me_schema(request, request.auth)
 
 
-@router.get("/me/sessioni", response={200: list[SessioneSchema], 401: ErroreSchema},
-            summary="Sessioni attive dell'utente")
+@router.get(
+    "/me/sessioni",
+    response={200: list[SessioneSchema], 401: ErroreSchema},
+    summary="Sessioni attive dell'utente",
+)
 def get_sessioni(request):
     from allauth.usersessions.models import UserSession
 
     corrente = request.session.session_key
     return [
         SessioneSchema(
-            id=s.pk, ip=s.ip, user_agent=s.user_agent, creato_at=s.created_at,
-            ultimo_accesso=s.last_seen_at, corrente=s.session_key == corrente,
+            id=s.pk,
+            ip=s.ip,
+            user_agent=s.user_agent,
+            creato_at=s.created_at,
+            ultimo_accesso=s.last_seen_at,
+            corrente=s.session_key == corrente,
         )
         for s in UserSession.objects.purge_and_list(request.auth)
     ]
 
 
-@router.post("/me/sessioni/termina-altre",
-             response={200: TerminaSessioniRispostaSchema, 401: ErroreSchema},
-             summary="Termina tutte le altre sessioni")
+@router.post(
+    "/me/sessioni/termina-altre",
+    response={200: TerminaSessioniRispostaSchema, 401: ErroreSchema},
+    summary="Termina tutte le altre sessioni",
+)
 def termina_altre_sessioni(request):
     from apps.accounts import services
 
     n = services.termina_altre_sessioni(request.auth, request.session.session_key)
-    detail = (f"Terminate {n} sessione/i attiva/e." if n
-              else "Nessun'altra sessione attiva da terminare.")
+    detail = (
+        f"Terminate {n} sessione/i attiva/e." if n else "Nessun'altra sessione attiva da terminare."
+    )
     return TerminaSessioniRispostaSchema(terminate=n, detail=detail)
 
 
-@router.post("/me/impersonazione/termina", response={200: MeEstesoSchema, **_ERRORI},
-             summary="Termina l'impersonazione e torna al proprio utente")
+@router.post(
+    "/me/impersonazione/termina",
+    response={200: MeEstesoSchema, **_ERRORI},
+    summary="Termina l'impersonazione e torna al proprio utente",
+)
 def termina_impersonazione(request):
     """Come `hijack:release`: ripristina l'operatore e invia il segnale `hijack_ended`.
 

@@ -3,6 +3,7 @@
 Contratto dei file con il runner sull'host e flusso di riautenticazione della SPA:
 `docs/api/aggiornamenti.md`.
 """
+
 from __future__ import annotations
 
 from ninja import Router, Status
@@ -38,15 +39,21 @@ def _riepilogo() -> dict:
     }
 
 
-@router.get("", response={200: AggiornamentiSchema, **_ERRORI},
-            summary="Versione installata, ultima release disponibile e richiesta in corso")
+@router.get(
+    "",
+    response={200: AggiornamentiSchema, **_ERRORI},
+    summary="Versione installata, ultima release disponibile e richiesta in corso",
+)
 def riepilogo(request):
     richiedi_admin(request.auth)
     return _riepilogo()
 
 
-@router.post("/controlla", response={200: AggiornamentiSchema, **_ERRORI},
-             summary="Controlla subito l'ultima release su GitHub")
+@router.post(
+    "/controlla",
+    response={200: AggiornamentiSchema, **_ERRORI},
+    summary="Controlla subito l'ultima release su GitHub",
+)
 def controlla(request):
     """Esegue in modo sincrono lo stesso controllo del task giornaliero (timeout 10 s);
     un errore di GitHub non è un errore HTTP: finisce in `ultima.errore`."""
@@ -57,8 +64,14 @@ def controlla(request):
 
 @router.post(
     "/richiesta",
-    response={201: RichiestaSchema, 401: RiautenticazioneSchema, 403: ErroreSchema,
-              409: ErroreSchema, 422: ErroreValidazioneSchema, 503: ErroreSchema},
+    response={
+        201: RichiestaSchema,
+        401: RiautenticazioneSchema,
+        403: ErroreSchema,
+        409: ErroreSchema,
+        422: ErroreValidazioneSchema,
+        503: ErroreSchema,
+    },
     summary="Richiedi l'aggiornamento del server all'ultima release",
 )
 def richiedi(request, dati: RichiestaIn):
@@ -66,11 +79,14 @@ def richiedi(request, dati: RichiestaIn):
     `riautenticazione_richiesta: true`. Scrive `richiesta.json` per il runner sull'host."""
     richiedi_admin(request.auth)
     if not services.autenticazione_recente(request, request.auth):
-        return Status(401, {
-            "detail": "Per aggiornare il server conferma la tua identità.",
-            "riautenticazione_richiesta": True,
-            "flussi": services.flussi_riautenticazione(request.auth),
-        })
+        return Status(
+            401,
+            {
+                "detail": "Per aggiornare il server conferma la tua identità.",
+                "riautenticazione_richiesta": True,
+                "flussi": services.flussi_riautenticazione(request.auth),
+            },
+        )
     try:
         richiesta = services.crea_richiesta(request.auth, dati.versione)
     except services.RichiestaInCorso as exc:
@@ -80,8 +96,11 @@ def richiedi(request, dati: RichiestaIn):
     return Status(201, richiesta)
 
 
-@router.post("/richiesta/annulla", response={200: RichiestaSchema, 409: ErroreSchema, **_ERRORI},
-             summary="Annulla la richiesta non ancora presa in carico dal server")
+@router.post(
+    "/richiesta/annulla",
+    response={200: RichiestaSchema, 409: ErroreSchema, **_ERRORI},
+    summary="Annulla la richiesta non ancora presa in carico dal server",
+)
 def annulla(request):
     richiedi_admin(request.auth)
     try:
@@ -90,8 +109,11 @@ def annulla(request):
         raise HttpError(409, str(exc)) from None
 
 
-@router.get("/stato", response={200: StatoAggiornamentoSchema, **_ERRORI},
-            summary="Avanzamento dell'aggiornamento (da stato.json) e aggiornamento dello storico")
+@router.get(
+    "/stato",
+    response={200: StatoAggiornamentoSchema, **_ERRORI},
+    summary="Avanzamento dell'aggiornamento (da stato.json) e aggiornamento dello storico",
+)
 def stato(request):
     """Da interrogare a intervalli durante l'aggiornamento: resta raggiungibile anche in
     manutenzione. Quando i container ripartono, `installata` diventa la nuova versione."""
@@ -106,8 +128,11 @@ def stato(request):
     }
 
 
-@router.get("/storico", response={200: list[RichiestaSchema], **_ERRORI},
-            summary="Storico delle richieste di aggiornamento (audit)")
+@router.get(
+    "/storico",
+    response={200: list[RichiestaSchema], **_ERRORI},
+    summary="Storico delle richieste di aggiornamento (audit)",
+)
 @paginate(LimitOffsetPagination)
 def storico(request):
     richiedi_admin(request.auth)

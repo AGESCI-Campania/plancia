@@ -2,6 +2,7 @@
 
 Ai router si passano i modelli: i campi calcolati usano i resolver di ninja.
 """
+
 from __future__ import annotations
 
 from datetime import datetime

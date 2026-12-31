@@ -6,6 +6,7 @@ social/SSO (`/accounts/<provider>/login/callback/`, con `HEADLESS_ONLY` allauth 
 quelle), admin, healthcheck, callback OAuth di Drive e Gmail SMTP, webhook Anymail e i
 proxy Mailpit/Flower (solo Admin).
 """
+
 from urllib.parse import urlencode
 
 from django.conf import settings

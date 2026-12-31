@@ -7,6 +7,7 @@ L'email del capo NON è modificabile dal capo stesso.
 
 Uso: uv run python manage.py import_coca path/al/file.csv [--dry-run]
 """
+
 from __future__ import annotations
 
 import csv
@@ -124,11 +125,15 @@ class Command(BaseCommand):
                     if not codice or not codice.isdigit() or not (4 <= len(codice) <= 8):
                         scartati += 1
                         if not dry_run:
-                            riga_objs.append(RigaImportazione(
-                                log=log, numero=i, dati_grezzi=row,
-                                stato_match=StatoMatch.SCARTATA,
-                                note="Codice socio non valido",
-                            ))
+                            riga_objs.append(
+                                RigaImportazione(
+                                    log=log,
+                                    numero=i,
+                                    dati_grezzi=row,
+                                    stato_match=StatoMatch.SCARTATA,
+                                    note="Codice socio non valido",
+                                )
+                            )
                         continue
 
                     zona_nome = _clean(row.get("ZONA", "")) or "Sconosciuta"
@@ -153,20 +158,28 @@ class Command(BaseCommand):
                                 },
                             )
                             transaction.savepoint_commit(sp)
-                            riga_objs.append(RigaImportazione(
-                                log=log, numero=i, dati_grezzi=row,
-                                stato_match=StatoMatch.OK,
-                            ))
+                            riga_objs.append(
+                                RigaImportazione(
+                                    log=log,
+                                    numero=i,
+                                    dati_grezzi=row,
+                                    stato_match=StatoMatch.OK,
+                                )
+                            )
                             ok += 1
                         except Exception as exc:
                             transaction.savepoint_rollback(sp)
                             scartati += 1
                             logger.warning("Co.Ca. riga %d (codice %s): %s", i, codice, exc)
-                            riga_objs.append(RigaImportazione(
-                                log=log, numero=i, dati_grezzi=row,
-                                stato_match=StatoMatch.SCARTATA,
-                                note=str(exc)[:255],
-                            ))
+                            riga_objs.append(
+                                RigaImportazione(
+                                    log=log,
+                                    numero=i,
+                                    dati_grezzi=row,
+                                    stato_match=StatoMatch.SCARTATA,
+                                    note=str(exc)[:255],
+                                )
+                            )
                     else:
                         ok += 1
 
@@ -187,7 +200,8 @@ class Command(BaseCommand):
                 log.save(update_fields=["totale", "ok", "scartati"])
             raise CommandError(f"Errore durante l'import: {exc}") from exc
 
-        self.stdout.write(self.style.SUCCESS(
-            f"{'[DRY-RUN] ' if dry_run else ''}Co.Ca.: {ok} ok, {scartati} scartati."
-        ))
-
+        self.stdout.write(
+            self.style.SUCCESS(
+                f"{'[DRY-RUN] ' if dry_run else ''}Co.Ca.: {ok} ok, {scartati} scartati."
+            )
+        )

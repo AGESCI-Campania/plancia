@@ -5,6 +5,7 @@ sull'host (unit `plancia-aggiorna.path`, Fase 6) la sposta in `in-corso.json`, l
 `scripts/aggiorna.sh` e scrive l'avanzamento in `stato.json`. Contratto dei file in
 `docs/api/aggiornamenti.md`.
 """
+
 from __future__ import annotations
 
 import contextlib
@@ -148,7 +149,7 @@ def leggi_json(path: Path) -> dict[str, Any] | None:
     try:
         with open(path, encoding="utf-8") as f:
             dati = json.load(f)
-    except (OSError, ValueError):
+    except OSError, ValueError:
         return None
     return dati if isinstance(dati, dict) else None
 
@@ -165,9 +166,7 @@ def autenticazione_recente(request: HttpRequest, user: User) -> bool:
     records = get_authentication_records(request, user)
     adesso = time.time()
     limite = account_settings.REAUTHENTICATION_TIMEOUT
-    return any(
-        isinstance(r, dict) and adesso - float(r.get("at") or 0) < limite for r in records
-    )
+    return any(isinstance(r, dict) and adesso - float(r.get("at") or 0) < limite for r in records)
 
 
 def flussi_riautenticazione(user: User) -> list[dict[str, Any]]:
@@ -211,24 +210,37 @@ def crea_richiesta(user: User, versione: str) -> RichiestaAggiornamento:
             )
         if not e_successiva(versione, installata):
             raise ValidationError(
-                {"versione": [f"La versione {versione} non è successiva a quella installata "
-                              f"({installata})."]}
+                {
+                    "versione": [
+                        f"La versione {versione} non è successiva a quella installata "
+                        f"({installata})."
+                    ]
+                }
             )
-        if richiesta_aperta() or (cartella() / FILE_IN_CORSO).exists() \
-                or (cartella() / FILE_RICHIESTA).exists():
+        if (
+            richiesta_aperta()
+            or (cartella() / FILE_IN_CORSO).exists()
+            or (cartella() / FILE_RICHIESTA).exists()
+        ):
             raise RichiestaInCorso("C'è già un aggiornamento in attesa o in corso.")
         richiesta = RichiestaAggiornamento.objects.create(
-            versione=versione, versione_partenza=installata, richiesta_da=user,
-            richiesta_da_email=user.email or "", messaggio="In attesa di presa in carico.",
+            versione=versione,
+            versione_partenza=installata,
+            richiesta_da=user,
+            richiesta_da_email=user.email or "",
+            messaggio="In attesa di presa in carico.",
         )
         try:
             cartella().mkdir(parents=True, exist_ok=True)
-            scrivi_json_atomico(cartella() / FILE_RICHIESTA, {
-                "id": richiesta.pk,
-                "versione": versione,
-                "richiesta_da": richiesta.richiesta_da_email,
-                "richiesta_at": richiesta.richiesta_at.isoformat(),
-            })
+            scrivi_json_atomico(
+                cartella() / FILE_RICHIESTA,
+                {
+                    "id": richiesta.pk,
+                    "versione": versione,
+                    "richiesta_da": richiesta.richiesta_da_email,
+                    "richiesta_at": richiesta.richiesta_at.isoformat(),
+                },
+            )
         except OSError as exc:
             logger.error("Impossibile scrivere la richiesta di aggiornamento: %s", exc)
             # rollback della riga: l'aggiornamento non è stato richiesto davvero
@@ -271,7 +283,7 @@ def sincronizza_storico(stato: dict[str, Any] | None = None) -> RichiestaAggiorn
     if stato and stato.get("id") is not None:
         try:
             richiesta = RichiestaAggiornamento.objects.filter(pk=int(stato["id"])).first()
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             richiesta = None
     if richiesta is None or not richiesta.aperta:
         # stato.json assente o di una richiesta già chiusa (lo storico non si riscrive):
@@ -304,8 +316,9 @@ def sincronizza_storico(stato: dict[str, Any] | None = None) -> RichiestaAggiorn
     esito = stato.get("esito")
     if esito in ESITI_FINALI:
         richiesta.stato = ESITI_FINALI[esito]
-        richiesta.completato_at = parse_datetime(str(stato.get("aggiornato_at") or "")) \
-            or timezone.now()
+        richiesta.completato_at = (
+            parse_datetime(str(stato.get("aggiornato_at") or "")) or timezone.now()
+        )
         campi += ["stato", "completato_at"]
     elif richiesta.stato == StatoRichiesta.IN_ATTESA:
         richiesta.stato = StatoRichiesta.IN_CORSO

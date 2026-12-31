@@ -159,15 +159,15 @@ if _GOOGLE_CLIENT_ID:
 if _MS_CLIENT_ID:
     SOCIALACCOUNT_PROVIDERS["microsoft"] = {
         "APP": {"client_id": _MS_CLIENT_ID, "secret": _MS_CLIENT_SECRET},
-        "TENANT": "common",   # sostituire con Tenant ID per limitare a un'org
+        "TENANT": "common",  # sostituire con Tenant ID per limitare a un'org
         "SCOPE": ["User.Read"],
     }
 if _APPLE_CLIENT_ID:
     SOCIALACCOUNT_PROVIDERS["apple"] = {
         "APP": {
             "client_id": _APPLE_CLIENT_ID,
-            "secret": _APPLE_KEY_ID,       # KEY_ID — `kid` nell'header JWT
-            "key": _APPLE_TEAM_ID,         # TEAM_ID — `iss` nel JWT
+            "secret": _APPLE_KEY_ID,  # KEY_ID — `kid` nell'header JWT
+            "key": _APPLE_TEAM_ID,  # TEAM_ID — `iss` nel JWT
             "settings": {"certificate_key": _APPLE_PRIVATE_KEY},  # chiave privata PEM
         },
     }
@@ -178,7 +178,7 @@ if _APPLE_CLIENT_ID:
 > scambiati il callback risponde 401.
 
 ```python
-SOCIALACCOUNT_AUTO_SIGNUP = False   # Sestante li crea comunque (adapter, §7)
+SOCIALACCOUNT_AUTO_SIGNUP = False  # Sestante li crea comunque (adapter, §7)
 SOCIALACCOUNT_EMAIL_REQUIRED = True
 SOCIALACCOUNT_QUERY_EMAIL = True
 SOCIALACCOUNT_EMAIL_AUTHENTICATION = True

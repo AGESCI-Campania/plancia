@@ -1,5 +1,6 @@
 # apps/siteconfig/admin.py
 """Admin per Impostazioni singleton e template email/PDF."""
+
 from django.contrib import admin, messages
 from django.http import HttpResponseRedirect
 from django.urls import path, reverse
@@ -13,19 +14,45 @@ class ImpostazioniAdmin(admin.ModelAdmin):
 
     fieldsets = [
         ("Identità piattaforma", {"fields": ["titolo", "sottotitolo"]}),
-        ("Email (SMTP)", {
-            "fields": ["email_mode", "from_name", "from_email", "smtp_host", "smtp_port",
-                       "smtp_user", "smtp_password", "smtp_use_tls"],
-            "classes": ["collapse"],
-        }),
-        ("API — rate limiting", {
-            "fields": ["api_ratelimit_abilitato", "api_ratelimit_per_minuto", "api_ratelimit_per_ora"],
-            "classes": ["collapse"],
-        }),
-        ("App version control", {
-            "fields": ["app_versione_minima", "app_versione_deprecata", "app_messaggio_aggiornamento", "app_funzioni_limitate"],
-            "classes": ["collapse"],
-        }),
+        (
+            "Email (SMTP)",
+            {
+                "fields": [
+                    "email_mode",
+                    "from_name",
+                    "from_email",
+                    "smtp_host",
+                    "smtp_port",
+                    "smtp_user",
+                    "smtp_password",
+                    "smtp_use_tls",
+                ],
+                "classes": ["collapse"],
+            },
+        ),
+        (
+            "API — rate limiting",
+            {
+                "fields": [
+                    "api_ratelimit_abilitato",
+                    "api_ratelimit_per_minuto",
+                    "api_ratelimit_per_ora",
+                ],
+                "classes": ["collapse"],
+            },
+        ),
+        (
+            "App version control",
+            {
+                "fields": [
+                    "app_versione_minima",
+                    "app_versione_deprecata",
+                    "app_messaggio_aggiornamento",
+                    "app_funzioni_limitate",
+                ],
+                "classes": ["collapse"],
+            },
+        ),
         ("Stato piattaforma", {"fields": ["manutenzione", "debug_toolbar", "debug_diagnostico"]}),
     ]
     readonly_fields = ["aggiornato_at"]
@@ -37,9 +64,7 @@ class ImpostazioniAdmin(admin.ModelAdmin):
         return False
 
     def changelist_view(self, request, extra_context=None):
-        return HttpResponseRedirect(
-            reverse("admin:siteconfig_impostazioni_change", args=[1])
-        )
+        return HttpResponseRedirect(reverse("admin:siteconfig_impostazioni_change", args=[1]))
 
     def get_urls(self):
         urls = super().get_urls()
@@ -55,6 +80,7 @@ class ImpostazioniAdmin(admin.ModelAdmin):
     def lancia_import_view(self, request, tracciato):
         """Avvia il management command di import come task Celery (Admin/IABR/Segreteria)."""
         from apps.accounts.models import Ruolo
+
         ruoli_ammessi = (Ruolo.ADMIN, Ruolo.SEGRETERIA, Ruolo.INCARICATO_EG)
         if request.user.ruolo not in ruoli_ammessi and not request.user.is_superuser:
             messages.error(request, "Non hai i permessi per avviare questo import.")
@@ -66,6 +92,7 @@ class ImpostazioniAdmin(admin.ModelAdmin):
             return HttpResponseRedirect(reverse("admin:siteconfig_impostazioni_change", args=[1]))
 
         from apps.imports.tasks import task_lancia_import
+
         task_lancia_import.delay(tracciato)
         messages.success(request, f"Import '{tracciato}' accodato.")
         return HttpResponseRedirect(reverse("admin:siteconfig_impostazioni_change", args=[1]))

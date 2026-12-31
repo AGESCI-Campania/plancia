@@ -5,6 +5,7 @@ I campi segreti (password SMTP, API key e webhook secret del provider) non sono 
 restituiti: le letture espongono `<campo>_impostato: bool`; in scrittura un valore vuoto
 o assente lascia invariato quello salvato.
 """
+
 from __future__ import annotations
 
 from datetime import datetime

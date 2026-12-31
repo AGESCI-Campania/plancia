@@ -1,4 +1,5 @@
 """`GET /api/v1/diari/moduli/opzioni`: scelte dei campi dei moduli per i form della SPA."""
+
 import pytest
 
 from apps.diaries.models import BREVETTI_COMPETENZA, SPECIALITA_INDIVIDUALI, SPECIALITA_SQUADRIGLIA

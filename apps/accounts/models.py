@@ -156,7 +156,9 @@ class LoginEvent(models.Model):
     )
     ip = models.GenericIPAddressField(null=True, blank=True)
     user_agent = models.CharField(max_length=500, blank=True)
-    provider = models.CharField(max_length=50, blank=True, help_text="vuoto=email; google/microsoft/apple")
+    provider = models.CharField(
+        max_length=50, blank=True, help_text="vuoto=email; google/microsoft/apple"
+    )
     esito = models.CharField(max_length=10, choices=EsitoLogin.choices)
     creato_at = models.DateTimeField(auto_now_add=True)
 

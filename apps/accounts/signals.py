@@ -1,5 +1,6 @@
 # apps/accounts/signals.py
 """Registra LoginEvent dai signal di django-allauth (docs sez. 12)."""
+
 import ipaddress
 
 from allauth.account.signals import user_logged_in, user_logged_out
@@ -27,6 +28,7 @@ def _get_ip(request) -> str | None:
 def ensure_superuser_ruolo(sender, instance, **kwargs):
     """I superutenti devono avere ruolo Admin; corregge il default CSQ di createsuperuser."""
     from apps.accounts.models import Ruolo
+
     if instance.is_superuser and instance.ruolo != Ruolo.ADMIN:
         sender.objects.filter(pk=instance.pk).update(ruolo=Ruolo.ADMIN)
 

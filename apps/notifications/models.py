@@ -7,18 +7,44 @@ from apps.accounts.models import Ruolo
 
 # Registro dei tag ammessi per ciascun template (docs sez. 15).
 TAG_REGISTRY: dict[str, list[str]] = {
-    "invito_csq": ["nome", "cognome", "titolo_piattaforma", "link_attivazione",
-                   "edizione", "squadriglia", "scadenza"],
-    "invito_crp": ["nome", "cognome", "titolo_piattaforma", "link_attivazione",
-                   "edizione", "reparto", "scadenza"],
+    "invito_csq": [
+        "nome",
+        "cognome",
+        "titolo_piattaforma",
+        "link_attivazione",
+        "edizione",
+        "squadriglia",
+        "scadenza",
+    ],
+    "invito_crp": [
+        "nome",
+        "cognome",
+        "titolo_piattaforma",
+        "link_attivazione",
+        "edizione",
+        "reparto",
+        "scadenza",
+    ],
     "invito_pgv": ["nome", "cognome", "titolo_piattaforma", "link_attivazione", "edizione"],
     # Email riepilogativa al CRP con la lista dei suoi Capi Squadriglia e i link per loro.
     # squadriglie_lista è una lista di dict: {nome_csq, squadriglia, link_attivazione}
-    "invito_crp_csq_lista": ["nome", "cognome", "titolo_piattaforma", "edizione",
-                              "reparto", "squadriglie_lista"],
+    "invito_crp_csq_lista": [
+        "nome",
+        "cognome",
+        "titolo_piattaforma",
+        "edizione",
+        "reparto",
+        "squadriglie_lista",
+    ],
     "esito_pubblicato": ["nome", "cognome", "titolo_piattaforma", "squadriglia", "esito", "note"],
-    "dilazione": ["nome", "cognome", "titolo_piattaforma", "squadriglia",
-                  "nuova_scadenza", "motivazione"],
+    "dilazione": [
+        "nome",
+        "cognome",
+        "titolo_piattaforma",
+        "squadriglia",
+        "nuova_scadenza",
+        "motivazione",
+    ],
     "richiesta_info": ["nome", "cognome", "titolo_piattaforma", "squadriglia", "note"],
     "diario_pdf_in_generazione": ["nome", "cognome", "titolo_piattaforma", "squadriglia"],
     "diario_pdf_pronto": ["nome", "cognome", "titolo_piattaforma", "squadriglia", "link_pdf"],
@@ -73,6 +99,7 @@ def render_mail(chiave: str, context: dict) -> tuple[str, str]:
 # Inviti
 # ---------------------------------------------------------------------------
 
+
 class StatoInvito(models.TextChoices):
     INVIATO = "inviato", "Inviato"
     ATTIVATO = "attivato", "Attivato"
@@ -101,15 +128,14 @@ class Invito(models.Model):
         "diaries.Diario",
         on_delete=models.CASCADE,
         related_name="inviti",
-        null=True, blank=True,
+        null=True,
+        blank=True,
     )
     utente = models.ForeignKey(
         "accounts.User", on_delete=models.CASCADE, related_name="inviti_ricevuti"
     )
     ruolo_target = models.CharField(max_length=20, choices=Ruolo.choices)
-    tipo = models.CharField(
-        max_length=15, choices=TipoInvito.choices, default=TipoInvito.STANDARD
-    )
+    tipo = models.CharField(max_length=15, choices=TipoInvito.choices, default=TipoInvito.STANDARD)
     token = models.UUIDField(default=uuid.uuid4, unique=True, db_index=True)
     stato = models.CharField(
         max_length=10, choices=StatoInvito.choices, default=StatoInvito.INVIATO
@@ -119,7 +145,9 @@ class Invito(models.Model):
     # Tracking consegna (popolato da anymail signals; vuoto con SMTP tradizionale)
     provider_message_id = models.CharField(max_length=200, blank=True, db_index=True)
     delivery_status = models.CharField(
-        max_length=20, choices=DeliveryStatus.choices, default=DeliveryStatus.IN_ATTESA,
+        max_length=20,
+        choices=DeliveryStatus.choices,
+        default=DeliveryStatus.IN_ATTESA,
     )
     delivery_error = models.CharField(max_length=500, blank=True)
 
@@ -133,6 +161,7 @@ class Invito(models.Model):
 
     def attiva(self) -> None:
         from django.utils import timezone
+
         self.stato = StatoInvito.ATTIVATO
         self.attivato_at = timezone.now()
         self.save(update_fields=["stato", "attivato_at"])

@@ -1,5 +1,6 @@
 # apps/accounts/tests/test_mfa_enforcement.py
 """Test dell'enforcement MFA per ruoli privilegiati (docs sez. 2 e 12)."""
+
 import pytest
 
 from apps.accounts.adapters import PlanciaMFAAdapter, ruolo_richiede_mfa
@@ -8,6 +9,7 @@ from apps.accounts.models import Ruolo, User
 # ---------------------------------------------------------------------------
 # Fixture
 # ---------------------------------------------------------------------------
+
 
 def _crea_utente(ruolo: str, **kwargs) -> User:
     email = kwargs.pop("email", f"{ruolo}@test.it")
@@ -46,12 +48,14 @@ def utente_crp(db):
 # Test ruolo_richiede_mfa
 # ---------------------------------------------------------------------------
 
+
 class TestRuoloRichiedeMfa:
     def test_admin_richiede_mfa(self):
         class FakeUser:
             ruolo = Ruolo.ADMIN
             mfa_obbligatoria = False
             is_superuser = False
+
         assert ruolo_richiede_mfa(FakeUser()) is True
 
     def test_segreteria_richiede_mfa(self):
@@ -59,6 +63,7 @@ class TestRuoloRichiedeMfa:
             ruolo = Ruolo.SEGRETERIA
             mfa_obbligatoria = False
             is_superuser = False
+
         assert ruolo_richiede_mfa(FakeUser()) is True
 
     def test_incaricato_eg_richiede_mfa(self):
@@ -66,6 +71,7 @@ class TestRuoloRichiedeMfa:
             ruolo = Ruolo.INCARICATO_EG
             mfa_obbligatoria = False
             is_superuser = False
+
         assert ruolo_richiede_mfa(FakeUser()) is True
 
     def test_csq_non_richiede_mfa(self):
@@ -73,6 +79,7 @@ class TestRuoloRichiedeMfa:
             ruolo = Ruolo.CSQ
             mfa_obbligatoria = False
             is_superuser = False
+
         assert ruolo_richiede_mfa(FakeUser()) is False
 
     def test_crp_non_richiede_mfa(self):
@@ -80,6 +87,7 @@ class TestRuoloRichiedeMfa:
             ruolo = Ruolo.CRP
             mfa_obbligatoria = False
             is_superuser = False
+
         assert ruolo_richiede_mfa(FakeUser()) is False
 
     def test_flag_mfa_obbligatoria_forza_indipendentemente_dal_ruolo(self):
@@ -87,6 +95,7 @@ class TestRuoloRichiedeMfa:
             ruolo = Ruolo.CSQ
             mfa_obbligatoria = True
             is_superuser = False
+
         assert ruolo_richiede_mfa(FakeUser()) is True
 
     def test_superuser_richiede_mfa(self):
@@ -94,12 +103,14 @@ class TestRuoloRichiedeMfa:
             ruolo = Ruolo.CSQ
             mfa_obbligatoria = False
             is_superuser = True
+
         assert ruolo_richiede_mfa(FakeUser()) is True
 
 
 # ---------------------------------------------------------------------------
 # Test middleware (via client HTTP)
 # ---------------------------------------------------------------------------
+
 
 def _attiva_totp(user) -> None:
     import json
@@ -191,12 +202,14 @@ class TestAccessoAdminDjango:
 # Test PlanciaMFAAdapter.can_delete_authenticator
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.django_db
 class TestCanDeleteAuthenticator:
     def _crea_authenticator(self, user, tipo):
         import json
 
         from allauth.mfa.models import Authenticator
+
         return Authenticator(
             user=user,
             type=tipo,
@@ -205,15 +218,18 @@ class TestCanDeleteAuthenticator:
 
     def test_admin_non_puo_rimuovere_totp(self, utente_admin):
         from allauth.mfa.models import Authenticator
+
         auth = self._crea_authenticator(utente_admin, Authenticator.Type.TOTP)
         assert PlanciaMFAAdapter().can_delete_authenticator(auth) is False
 
     def test_admin_puo_rigenerare_recovery_codes(self, utente_admin):
         from allauth.mfa.models import Authenticator
+
         auth = self._crea_authenticator(utente_admin, Authenticator.Type.RECOVERY_CODES)
         assert PlanciaMFAAdapter().can_delete_authenticator(auth) is True
 
     def test_csq_puo_rimuovere_totp(self, utente_csq):
         from allauth.mfa.models import Authenticator
+
         auth = self._crea_authenticator(utente_csq, Authenticator.Type.TOTP)
         assert PlanciaMFAAdapter().can_delete_authenticator(auth) is True

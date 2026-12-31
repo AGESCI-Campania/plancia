@@ -19,6 +19,7 @@ La seconda riga contiene le intestazioni di colonna.
 
 Uso: uv run python manage.py import_squadriglie path/al/file.csv --edizione <pk> [--dry-run]
 """
+
 from __future__ import annotations
 
 import logging
@@ -34,7 +35,6 @@ from .import_coca import _clean, _get_or_create_zona_gruppo, leggi_csv
 logger = logging.getLogger(__name__)
 
 SI = {"si", "sì", "s", "true", "x", "1"}
-
 
 
 def _parse_crp_nome(raw: str) -> tuple[str, str]:
@@ -91,7 +91,9 @@ def _get_or_create_squadriglia(zona_nome, gruppo_nome, reparto_nome, sq_nome):
 def _crea_crp_provvisorio(email: str, cognome: str, nome: str, zona, gruppo):
     """Crea un Socio(capo, provvisorio) con codice tmp quando il CRP non è in DB."""
     if email:
-        existing = Socio.objects.filter(email__iexact=email, provvisorio=True, categoria=Categoria.CAPO).first()
+        existing = Socio.objects.filter(
+            email__iexact=email, provvisorio=True, categoria=Categoria.CAPO
+        ).first()
         if existing:
             return existing
     codice_tmp = Socio.genera_codice_tmp()
@@ -174,7 +176,9 @@ class Command(BaseCommand):
                     cognome_csq = _clean(row.get("Cognome", ""))
                     email_csq = _clean(row.get("Indirizzo mail capo squadriglia", ""))
 
-                    codice_valido = codice_csq and codice_csq.isdigit() and (4 <= len(codice_csq) <= 8)
+                    codice_valido = (
+                        codice_csq and codice_csq.isdigit() and (4 <= len(codice_csq) <= 8)
+                    )
 
                     crp_raw = _clean(row.get("NomeReferente", ""))
                     crp_email = _clean(row.get("EmailReferente", ""))
@@ -187,11 +191,17 @@ class Command(BaseCommand):
                     )
                     sq_nome = (
                         _clean(row.get("Nome squadriglia", "") or row.get("Squadriglia", ""))
-                        or cognome_csq or "Squadriglia"
+                        or cognome_csq
+                        or "Squadriglia"
                     )
-                    tipo_riconferma = row.get(
-                        "E' una riconferma? (indicare sì se si tratta di una riconferma)", ""
-                    ).strip().lower() in SI
+                    tipo_riconferma = (
+                        row.get(
+                            "E' una riconferma? (indicare sì se si tratta di una riconferma)", ""
+                        )
+                        .strip()
+                        .lower()
+                        in SI
+                    )
                     specialita = _clean(
                         row.get("Specialità di squadriglia", "")
                         or row.get("Specialita", "")
@@ -221,7 +231,9 @@ class Command(BaseCommand):
                                 csq_provvisorio = False
                             else:
                                 # Codice assente o non valido: crea CSQ provvisorio
-                                csq = _crea_csq_provvisorio(cognome_csq, nome_csq, email_csq, zona, gruppo)
+                                csq = _crea_csq_provvisorio(
+                                    cognome_csq, nome_csq, email_csq, zona, gruppo
+                                )
                                 csq_provvisorio = True
 
                             crp_socio, crp_trovato = trova_crp(crp_email, crp_cognome, crp_nome)
@@ -237,7 +249,9 @@ class Command(BaseCommand):
                                 defaults={
                                     "csq": csq,
                                     "crp": crp_socio,
-                                    "tipo": TipoDiario.RINNOVO if tipo_riconferma else TipoDiario.NUOVO,
+                                    "tipo": TipoDiario.RINNOVO
+                                    if tipo_riconferma
+                                    else TipoDiario.NUOVO,
                                 },
                             )
                             Anagrafica.objects.get_or_create(
@@ -253,6 +267,7 @@ class Command(BaseCommand):
                                 from apps.notifications.service import (
                                     crea_o_ottieni_utente_per_socio,
                                 )
+
                                 crea_o_ottieni_utente_per_socio(csq, "csq")
                                 if crp_socio and not getattr(crp_socio, "provvisorio", False):
                                     crea_o_ottieni_utente_per_socio(crp_socio, "crp")
@@ -283,12 +298,16 @@ class Command(BaseCommand):
                                 note_riga = "CRP non trovato e dati insufficienti per crearlo."
                                 da_riconciliare += 1
 
-                            riga_objs.append(RigaImportazione(
-                                log=log, numero=i, dati_grezzi=dati_grezzi,
-                                stato_match=stato_riga,
-                                socio_match=crp_socio,
-                                note=note_riga,
-                            ))
+                            riga_objs.append(
+                                RigaImportazione(
+                                    log=log,
+                                    numero=i,
+                                    dati_grezzi=dati_grezzi,
+                                    stato_match=stato_riga,
+                                    socio_match=crp_socio,
+                                    note=note_riga,
+                                )
+                            )
 
                         except Exception as exc:
                             transaction.savepoint_rollback(sp)
@@ -296,11 +315,15 @@ class Command(BaseCommand):
                             logger.warning(
                                 "Squadriglie riga %d (codice CSQ %s): %s", i, codice_csq, exc
                             )
-                            riga_objs.append(RigaImportazione(
-                                log=log, numero=i, dati_grezzi=dati_grezzi,
-                                stato_match=StatoMatch.SCARTATA,
-                                note=str(exc)[:255],
-                            ))
+                            riga_objs.append(
+                                RigaImportazione(
+                                    log=log,
+                                    numero=i,
+                                    dati_grezzi=dati_grezzi,
+                                    stato_match=StatoMatch.SCARTATA,
+                                    note=str(exc)[:255],
+                                )
+                            )
                     else:
                         ok += 1
 
@@ -323,7 +346,9 @@ class Command(BaseCommand):
                 log.save(update_fields=["totale", "ok", "scartati", "da_riconciliare"])
             raise CommandError(f"Errore durante l'import: {exc}") from exc
 
-        self.stdout.write(self.style.SUCCESS(
-            f"{'[DRY-RUN] ' if dry_run else ''}"
-            f"Squadriglie: {ok} ok, {da_riconciliare} anomalie CRP, {scartati} scartate."
-        ))
+        self.stdout.write(
+            self.style.SUCCESS(
+                f"{'[DRY-RUN] ' if dry_run else ''}"
+                f"Squadriglie: {ok} ok, {da_riconciliare} anomalie CRP, {scartati} scartate."
+            )
+        )

@@ -4,6 +4,7 @@ L'avvio salva `state`, `code_verifier` e l'edizione in sessione e restituisce l'
 autorizzazione; la callback (vista Django su `/drive/oauth/callback/`, percorso registrato
 presso Google) chiama `completa_oauth_drive` e poi reindirizza alla SPA.
 """
+
 from __future__ import annotations
 
 import base64

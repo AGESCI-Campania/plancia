@@ -8,6 +8,7 @@ Regole riusate, mai duplicate: visibilità `apps.diaries.visibility.diari_visibi
 `apps.diaries.permessi`, servizi `apps.diaries.service` (rinomina, allegati, PDF, referenti),
 validazione/serializzazione dei moduli `apps.diaries.serialization` (condivisa con la PWA).
 """
+
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -69,8 +70,11 @@ router = Router(tags=["diari"])
 
 _ERR = {403: ErroreSchema, 404: ErroreSchema, 422: ErroreValidazioneSchema}
 _ERR_PUT = {
-    400: ValidationErrorResponseSchema, 403: ErroreSchema, 404: ErroreSchema,
-    409: ConflictResponseSchema, 422: ErroreValidazioneSchema,
+    400: ValidationErrorResponseSchema,
+    403: ErroreSchema,
+    404: ErroreSchema,
+    409: ConflictResponseSchema,
+    422: ErroreValidazioneSchema,
 }
 
 IDEMPOTENZA_TTL = 24 * 3600
@@ -80,12 +84,16 @@ IDEMPOTENZA_TTL = 24 * 3600
 # Helper comuni
 # ---------------------------------------------------------------------------
 
+
 def _carica_diario(diario_id: int):
     from apps.diaries.models import Diario
 
     try:
         return Diario.objects.select_related(
-            "edizione", "squadriglia__reparto__gruppo__zona", "csq", "crp",
+            "edizione",
+            "squadriglia__reparto__gruppo__zona",
+            "csq",
+            "crp",
         ).get(pk=diario_id)
     except Diario.DoesNotExist:
         raise HttpError(404, "Diario non trovato") from None
@@ -141,9 +149,15 @@ def _allegato_schema(a) -> AllegatoSchema:
     kw = {"diario_id": a.diario_id, "allegato_id": a.pk}
     anteprima = _url("diari_allegato_anteprima", **kw)
     return AllegatoSchema(
-        id=a.pk, modulo=a.modulo, nome=a.nome, mime=a.mime, dimensione=a.dimensione,
-        stato_sync=a.stato_sync, creato_at=a.creato_at,
-        anteprima_url=anteprima, miniatura_url=f"{anteprima}?lato=320",
+        id=a.pk,
+        modulo=a.modulo,
+        nome=a.nome,
+        mime=a.mime,
+        dimensione=a.dimensione,
+        stato_sync=a.stato_sync,
+        creato_at=a.creato_at,
+        anteprima_url=anteprima,
+        miniatura_url=f"{anteprima}?lato=320",
         download_url=_url("diari_allegato_file", **kw),
     )
 
@@ -170,12 +184,16 @@ def _versioni(d, con_relazione: bool) -> dict[str, int]:
     from apps.diaries.models import Anagrafica, Missione, Presentazione, RelazioneFinale
 
     versioni = {
-        "anagrafica": Anagrafica.objects.filter(diario=d).values_list("version", flat=True).first() or 0,
+        "anagrafica": Anagrafica.objects.filter(diario=d).values_list("version", flat=True).first()
+        or 0,
         "presentazione": Presentazione.objects.filter(diario=d)
-        .values_list("version", flat=True).first() or 0,
+        .values_list("version", flat=True)
+        .first()
+        or 0,
         "impresa_1": 0,
         "impresa_2": 0,
-        "missione": Missione.objects.filter(diario=d).values_list("version", flat=True).first() or 0,
+        "missione": Missione.objects.filter(diario=d).values_list("version", flat=True).first()
+        or 0,
     }
     for numero, version in d.imprese.values_list("numero", "version"):
         versioni[f"impresa_{numero}"] = version
@@ -232,16 +250,27 @@ def _impresa_schema(impresa, numero: int) -> ImpresaSchema:
 
 def _impresa_vuota(numero: int) -> ImpresaSchema:
     return ImpresaSchema(
-        numero=numero, titolo="", data_inizio=None, data_fine=None, perche="", come="", cosa="",
-        link_esterno="", posti_azione=[], specialita=[], brevetti=[],
+        numero=numero,
+        titolo="",
+        data_inizio=None,
+        data_fine=None,
+        perche="",
+        come="",
+        cosa="",
+        link_esterno="",
+        posti_azione=[],
+        specialita=[],
+        brevetti=[],
     )
 
 
 def _presentazione_schema(pres) -> PresentazioneSchema:
     return PresentazioneSchema(
         cosa_sappiamo_fare=pres.cosa_sappiamo_fare,
-        membri=[MembroSqSchema(id=m.pk, nome=m.nome, ruolo=m.ruolo, sentiero=m.sentiero)
-                for m in pres.membri.all()],
+        membri=[
+            MembroSqSchema(id=m.pk, nome=m.nome, ruolo=m.ruolo, sentiero=m.sentiero)
+            for m in pres.membri.all()
+        ],
     )
 
 
@@ -306,14 +335,25 @@ def _ordina(qs, ordina: str | None):
         desc = voce.startswith("-")
         chiave = voce.lstrip("-")
         if chiave not in _ORDINAMENTI:
-            raise HttpError(422, f"Ordinamento non valido: {chiave}. "
-                                 f"Valori ammessi: {', '.join(_ORDINAMENTI)}")
+            raise HttpError(
+                422, f"Ordinamento non valido: {chiave}. Valori ammessi: {', '.join(_ORDINAMENTI)}"
+            )
         campi += [f"-{c}" if desc else c for c in _ORDINAMENTI[chiave]]
     return qs.order_by(*campi, "pk")
 
 
-def _filtra(qs, *, edizione_id=None, zona_id=None, gruppo_id=None, reparto_id=None,
-            stato=None, tipo=None, specialita=None, q=None):
+def _filtra(
+    qs,
+    *,
+    edizione_id=None,
+    zona_id=None,
+    gruppo_id=None,
+    reparto_id=None,
+    stato=None,
+    tipo=None,
+    specialita=None,
+    q=None,
+):
     from django.db.models import Q
 
     if edizione_id is not None:
@@ -335,14 +375,18 @@ def _filtra(qs, *, edizione_id=None, zona_id=None, gruppo_id=None, reparto_id=No
         # più il nome della squadriglia: ogni parola deve comparire in uno dei campi.
         for parola in q.split():
             qs = qs.filter(
-                Q(csq__cognome__icontains=parola) | Q(csq__nome__icontains=parola)
-                | Q(crp__cognome__icontains=parola) | Q(crp__nome__icontains=parola)
+                Q(csq__cognome__icontains=parola)
+                | Q(csq__nome__icontains=parola)
+                | Q(crp__cognome__icontains=parola)
+                | Q(crp__nome__icontains=parola)
                 | Q(squadriglia__nome__icontains=parola)
             )
     return qs
 
 
-@router.get("", response=list[DiarioListaSchema], summary="Lista diari visibili (filtri e ordinamento)")
+@router.get(
+    "", response=list[DiarioListaSchema], summary="Lista diari visibili (filtri e ordinamento)"
+)
 @paginate(LimitOffsetPagination)
 def list_diari(
     request,
@@ -355,16 +399,23 @@ def list_diari(
     specialita: str | None = Query(None, description="Specialità di squadriglia (anagrafica)"),
     q: str | None = Query(None, description="Cerca per nome/cognome dei referenti o squadriglia"),
     ordina: str | None = Query(
-        None, description="Campi separati da virgola, `-` per decrescente: " + ", ".join(_ORDINAMENTI),
+        None,
+        description="Campi separati da virgola, `-` per decrescente: " + ", ".join(_ORDINAMENTI),
     ),
 ):
     """Diari di `diari_visibili` con i filtri della lista web. Paginata (`limit`, `offset`)."""
     from apps.diaries.visibility import diari_visibili
 
     qs = _filtra(
-        diari_visibili(request.auth), edizione_id=edizione_id, zona_id=zona_id,
-        gruppo_id=gruppo_id, reparto_id=reparto_id, stato=stato, tipo=tipo,
-        specialita=specialita, q=q,
+        diari_visibili(request.auth),
+        edizione_id=edizione_id,
+        zona_id=zona_id,
+        gruppo_id=gruppo_id,
+        reparto_id=reparto_id,
+        stato=stato,
+        tipo=tipo,
+        specialita=specialita,
+        q=q,
     )
     return _ordina(qs, ordina).prefetch_related("dilazioni")
 
@@ -381,14 +432,20 @@ def filtri_diari(request, edizione_id: int | None = Query(None)):
         qs = qs.filter(edizione_id=edizione_id)
 
     def _opzioni(prefisso: str) -> list[OpzioneSchema]:
-        righe = (qs.order_by(f"{prefisso}__nome")
-                 .values_list(f"{prefisso}__id", f"{prefisso}__nome").distinct())
+        righe = (
+            qs.order_by(f"{prefisso}__nome")
+            .values_list(f"{prefisso}__id", f"{prefisso}__nome")
+            .distinct()
+        )
         return [OpzioneSchema(id=i, nome=n) for i, n in righe if i is not None]
 
-    specialita = sorted(set(
-        qs.exclude(anagrafica__specialita="").exclude(anagrafica__specialita__isnull=True)
-        .values_list("anagrafica__specialita", flat=True)
-    ))
+    specialita = sorted(
+        set(
+            qs.exclude(anagrafica__specialita="")
+            .exclude(anagrafica__specialita__isnull=True)
+            .values_list("anagrafica__specialita", flat=True)
+        )
+    )
     return FiltriDiariSchema(
         edizioni=[OpzioneSchema(id=e.pk, nome=str(e)) for e in Edizione.objects.all()],
         zone=_opzioni("squadriglia__reparto__gruppo__zona"),
@@ -401,8 +458,11 @@ def filtri_diari(request, edizione_id: int | None = Query(None)):
     )
 
 
-@router.get("/moduli/opzioni", response=OpzioniModuliDiarioSchema,
-            summary="Scelte dei campi dei moduli e limiti delle foto")
+@router.get(
+    "/moduli/opzioni",
+    response=OpzioniModuliDiarioSchema,
+    summary="Scelte dei campi dei moduli e limiti delle foto",
+)
 def opzioni_moduli(request):
     """Specialità di squadriglia e individuali, brevetti, ruoli, sentieri, stati delle
     specialità, moduli con foto e lato massimo delle foto (`Impostazioni.allegati_max_px`)."""
@@ -437,8 +497,11 @@ def opzioni_moduli(request):
     )
 
 
-@router.get("/reparti/{reparto_id}/cambia-crp", response={200: RepartoDiariSchema, **_ERR},
-            summary="Diari non inviati del reparto (per il cambio Capo Reparto in blocco)")
+@router.get(
+    "/reparti/{reparto_id}/cambia-crp",
+    response={200: RepartoDiariSchema, **_ERR},
+    summary="Diari non inviati del reparto (per il cambio Capo Reparto in blocco)",
+)
 def diari_reparto_cambio_crp(request, reparto_id: int):
     """Solo Admin, Segreteria, Incaricati EG."""
     from apps.diaries.service import diari_cambio_crp_reparto
@@ -447,22 +510,31 @@ def diari_reparto_cambio_crp(request, reparto_id: int):
     if not permessi.puo_cambiare_crp_reparto(request.auth):
         raise HttpError(403, "Operazione riservata alla gestione della piattaforma.")
     reparto = Reparto.objects.get(pk=reparto_id)
-    return Status(200, RepartoDiariSchema(
-        reparto=OpzioneSchema(id=reparto.pk, nome=reparto.nome),
-        diari=[
-            DiarioRepartoSchema(
-                id=d.pk, edizione_anno=d.edizione.anno, squadriglia=d.squadriglia.nome,
-                stato=d.stato, stato_display=d.get_stato_display(),
-                csq=_referente(d.csq), crp=_referente(d.crp),
-            )
-            for d in diari_cambio_crp_reparto(reparto)
-        ],
-    ))
+    return Status(
+        200,
+        RepartoDiariSchema(
+            reparto=OpzioneSchema(id=reparto.pk, nome=reparto.nome),
+            diari=[
+                DiarioRepartoSchema(
+                    id=d.pk,
+                    edizione_anno=d.edizione.anno,
+                    squadriglia=d.squadriglia.nome,
+                    stato=d.stato,
+                    stato_display=d.get_stato_display(),
+                    csq=_referente(d.csq),
+                    crp=_referente(d.crp),
+                )
+                for d in diari_cambio_crp_reparto(reparto)
+            ],
+        ),
+    )
 
 
-@router.post("/reparti/{reparto_id}/cambia-crp",
-             response={200: CambioCrpRepartoRispostaSchema, **_ERR},
-             summary="Cambia il Capo Reparto di tutti i diari non inviati del reparto")
+@router.post(
+    "/reparti/{reparto_id}/cambia-crp",
+    response={200: CambioCrpRepartoRispostaSchema, **_ERR},
+    summary="Cambia il Capo Reparto di tutti i diari non inviati del reparto",
+)
 def cambia_crp_reparto(request, reparto_id: int, payload: CambioReferenteBodySchema):
     """Solo Admin, Segreteria, Incaricati EG. Il socio deve essere un capo non provvisorio."""
     from apps.diaries import service
@@ -472,19 +544,27 @@ def cambia_crp_reparto(request, reparto_id: int, payload: CambioReferenteBodySch
         raise HttpError(403, "Operazione riservata alla gestione della piattaforma.")
     reparto = Reparto.objects.get(pk=reparto_id)
     nuovo, n = service.cambia_crp_reparto(reparto, payload.socio_id, request.auth)
-    return Status(200, CambioCrpRepartoRispostaSchema(
-        detail=f"Capo Reparto aggiornato a {nuovo.cognome} {nuovo.nome} per {n} "
-               + ("diario." if n == 1 else "diari."),
-        nuovo=_referente_certo(nuovo), diari_aggiornati=n,
-    ))
+    return Status(
+        200,
+        CambioCrpRepartoRispostaSchema(
+            detail=f"Capo Reparto aggiornato a {nuovo.cognome} {nuovo.nome} per {n} "
+            + ("diario." if n == 1 else "diari."),
+            nuovo=_referente_certo(nuovo),
+            diari_aggiornati=n,
+        ),
+    )
 
 
 # ---------------------------------------------------------------------------
 # Dettaglio
 # ---------------------------------------------------------------------------
 
-@router.get("/{diario_id}", response={200: DiarioDettaglioSchema, 403: ErroreSchema, 404: ErroreSchema},
-            summary="Dettaglio diario")
+
+@router.get(
+    "/{diario_id}",
+    response={200: DiarioDettaglioSchema, 403: ErroreSchema, 404: ErroreSchema},
+    summary="Dettaglio diario",
+)
 def get_diario(request, diario_id: int):
     """Tutto quello che mostra la pagina del diario, con i permessi calcolati per l'interfaccia.
 
@@ -493,13 +573,26 @@ def get_diario(request, diario_id: int):
     from apps.diaries.models import Diario
 
     try:
-        d = Diario.objects.select_related(
-            "edizione", "squadriglia__reparto__gruppo__zona", "csq", "crp",
-            "anagrafica", "presentazione", "missione", "relazione_finale", "valutazione",
-        ).prefetch_related(
-            "presentazione__membri", "imprese__posti_azione", "imprese__esiti_specialita",
-            "allegati",
-        ).get(pk=diario_id)
+        d = (
+            Diario.objects.select_related(
+                "edizione",
+                "squadriglia__reparto__gruppo__zona",
+                "csq",
+                "crp",
+                "anagrafica",
+                "presentazione",
+                "missione",
+                "relazione_finale",
+                "valutazione",
+            )
+            .prefetch_related(
+                "presentazione__membri",
+                "imprese__posti_azione",
+                "imprese__esiti_specialita",
+                "allegati",
+            )
+            .get(pk=diario_id)
+        )
     except Diario.DoesNotExist:
         raise HttpError(404, "Diario non trovato") from None
 
@@ -515,68 +608,87 @@ def get_diario(request, diario_id: int):
     missione = getattr(d, "missione", None)
     rf = getattr(d, "relazione_finale", None)
     val = getattr(d, "valutazione", None)
-    drive_url = (f"https://drive.google.com/drive/folders/{d.drive_folder_allegati_id}"
-                 if d.drive_folder_allegati_id else None)
+    drive_url = (
+        f"https://drive.google.com/drive/folders/{d.drive_folder_allegati_id}"
+        if d.drive_folder_allegati_id
+        else None
+    )
 
-    return Status(200, DiarioDettaglioSchema(
-        id=d.pk,
-        edizione_id=d.edizione_id,
-        edizione_anno=d.edizione.anno,
-        squadriglia=sq.nome,
-        squadriglia_id=sq.pk,
-        zona=sq.reparto.gruppo.zona.nome,
-        gruppo=sq.reparto.gruppo.nome,
-        reparto=sq.reparto.nome,
-        reparto_id=sq.reparto_id,
-        tipo=d.tipo,
-        tipo_display=d.get_tipo_display(),
-        stato=d.stato,
-        stato_display=d.get_stato_display(),
-        scadenza=d.scadenza_effettiva(),
-        pubblicato=d.pubblicato,
-        drive_folder_url=drive_url,
-        anagrafica=AnagraficaSchema(**_anagrafica_data(ana, d)) if ana else None,
-        presentazione=_presentazione_schema(pres) if pres else None,
-        imprese=[_impresa_schema(i, i.numero) for i in sorted(d.imprese.all(), key=lambda i: i.numero)],
-        missione=_missione_schema(missione) if missione else None,
-        relazione_finale=_relazione_schema(rf) if rf and permessi.puo_vedere_relazione(user) else None,
-        valutazione=ValutazioneSchema(**_valutazione_data(val))
-        if val and puo_vedere_valutazione(user, d) else None,
-        csq=_referente(d.csq),
-        crp=_referente(d.crp),
-        scadenze=_scadenze(d),
-        stato_moduli=_stato_moduli(user, d),
-        permessi=_permessi(user, d),
-        allegati=[_allegato_schema(a) for a in d.allegati.all()],
-        inviato_at=d.inviato_at,
-        csq_completato_at=d.csq_completato_at,
-        aggiornato_at=d.aggiornato_at,
-    ))
+    return Status(
+        200,
+        DiarioDettaglioSchema(
+            id=d.pk,
+            edizione_id=d.edizione_id,
+            edizione_anno=d.edizione.anno,
+            squadriglia=sq.nome,
+            squadriglia_id=sq.pk,
+            zona=sq.reparto.gruppo.zona.nome,
+            gruppo=sq.reparto.gruppo.nome,
+            reparto=sq.reparto.nome,
+            reparto_id=sq.reparto_id,
+            tipo=d.tipo,
+            tipo_display=d.get_tipo_display(),
+            stato=d.stato,
+            stato_display=d.get_stato_display(),
+            scadenza=d.scadenza_effettiva(),
+            pubblicato=d.pubblicato,
+            drive_folder_url=drive_url,
+            anagrafica=AnagraficaSchema(**_anagrafica_data(ana, d)) if ana else None,
+            presentazione=_presentazione_schema(pres) if pres else None,
+            imprese=[
+                _impresa_schema(i, i.numero)
+                for i in sorted(d.imprese.all(), key=lambda i: i.numero)
+            ],
+            missione=_missione_schema(missione) if missione else None,
+            relazione_finale=_relazione_schema(rf)
+            if rf and permessi.puo_vedere_relazione(user)
+            else None,
+            valutazione=ValutazioneSchema(**_valutazione_data(val))
+            if val and puo_vedere_valutazione(user, d)
+            else None,
+            csq=_referente(d.csq),
+            crp=_referente(d.crp),
+            scadenze=_scadenze(d),
+            stato_moduli=_stato_moduli(user, d),
+            permessi=_permessi(user, d),
+            allegati=[_allegato_schema(a) for a in d.allegati.all()],
+            inviato_at=d.inviato_at,
+            csq_completato_at=d.csq_completato_at,
+            aggiornato_at=d.aggiornato_at,
+        ),
+    )
 
 
-@router.get("/{diario_id}/stato", response={200: DiarioStatoLeggeroSchema, 403: ErroreSchema,
-                                            404: ErroreSchema},
-            summary="Stato leggero del diario (compilazione offline)")
+@router.get(
+    "/{diario_id}/stato",
+    response={200: DiarioStatoLeggeroSchema, 403: ErroreSchema, 404: ErroreSchema},
+    summary="Stato leggero del diario (compilazione offline)",
+)
 def get_stato_diario(request, diario_id: int):
     """Equivalente di `GET /api/diari/<pk>/` della PWA, più le versioni dei moduli."""
     d = _diario_visibile(request, diario_id)
-    return Status(200, DiarioStatoLeggeroSchema(
-        stato=d.stato,
-        stato_display=d.get_stato_display(),
-        tipo=d.tipo,
-        puo_editare=permessi.puo_modificare_moduli(request.auth, d),
-        moduli_csq_completi=d.moduli_csq_completi,
-        has_anagrafica=hasattr(d, "anagrafica"),
-        has_presentazione=hasattr(d, "presentazione"),
-        imprese=list(d.imprese.values_list("numero", flat=True)),
-        has_missione=hasattr(d, "missione"),
-        versioni=_versioni(d, permessi.puo_vedere_relazione(request.auth)),
-    ))
+    return Status(
+        200,
+        DiarioStatoLeggeroSchema(
+            stato=d.stato,
+            stato_display=d.get_stato_display(),
+            tipo=d.tipo,
+            puo_editare=permessi.puo_modificare_moduli(request.auth, d),
+            moduli_csq_completi=d.moduli_csq_completi,
+            has_anagrafica=hasattr(d, "anagrafica"),
+            has_presentazione=hasattr(d, "presentazione"),
+            imprese=list(d.imprese.values_list("numero", flat=True)),
+            has_missione=hasattr(d, "missione"),
+            versioni=_versioni(d, permessi.puo_vedere_relazione(request.auth)),
+        ),
+    )
 
 
-@router.get("/{diario_id}/permessi", response={200: PermessiDiarioSchema, 403: ErroreSchema,
-                                               404: ErroreSchema},
-            summary="Permessi dell'utente corrente sul diario")
+@router.get(
+    "/{diario_id}/permessi",
+    response={200: PermessiDiarioSchema, 403: ErroreSchema, 404: ErroreSchema},
+    summary="Permessi dell'utente corrente sul diario",
+)
 def get_permessi_diario(request, diario_id: int):
     d = _diario_visibile(request, diario_id)
     return Status(200, _permessi(request.auth, d))
@@ -586,9 +698,12 @@ def get_permessi_diario(request, diario_id: int):
 # Modulo 1 — Anagrafica
 # ---------------------------------------------------------------------------
 
-@router.get("/{diario_id}/anagrafica", response={200: AnagraficaModuloSchema, 403: ErroreSchema,
-                                                 404: ErroreSchema},
-            summary="Leggi anagrafica (modulo 1)")
+
+@router.get(
+    "/{diario_id}/anagrafica",
+    response={200: AnagraficaModuloSchema, 403: ErroreSchema, 404: ErroreSchema},
+    summary="Leggi anagrafica (modulo 1)",
+)
 def get_anagrafica(request, diario_id: int):
     """Modulo vuoto con `version: 0` se non ancora salvato."""
     from apps.diaries.models import Anagrafica
@@ -596,9 +711,13 @@ def get_anagrafica(request, diario_id: int):
 
     d = _diario_visibile(request, diario_id)
     ana = Anagrafica.objects.filter(diario=d).first() or Anagrafica()
-    return Status(200, AnagraficaModuloSchema(
-        version=ana.version, data=AnagraficaSchema(**_anagrafica_data(ana, d)),
-    ))
+    return Status(
+        200,
+        AnagraficaModuloSchema(
+            version=ana.version,
+            data=AnagraficaSchema(**_anagrafica_data(ana, d)),
+        ),
+    )
 
 
 @router.put(
@@ -625,9 +744,13 @@ def _put_anagrafica(request, diario_id: int, payload: VersionedPutSchema):
     _richiedi_modifica_moduli(user, d)
 
     try:
-        cleaned = _validate_anagrafica(payload.data, bool(user.is_superuser or user.is_staff_plancia))
+        cleaned = _validate_anagrafica(
+            payload.data, bool(user.is_superuser or user.is_staff_plancia)
+        )
     except ValidationError as exc:
-        return Status(400, ValidationErrorResponseSchema(error="validation", errors=exc.message_dict))
+        return Status(
+            400, ValidationErrorResponseSchema(error="validation", errors=exc.message_dict)
+        )
 
     with transaction.atomic():
         try:
@@ -646,28 +769,41 @@ def _put_anagrafica(request, diario_id: int, payload: VersionedPutSchema):
 
     d.refresh_from_db()
     d.squadriglia.refresh_from_db()
-    return Status(200, AnagraficaResponseSchema(
-        version=anagrafica.version, data=AnagraficaSchema(**_anagrafica_data(anagrafica, d)),
-    ))
+    return Status(
+        200,
+        AnagraficaResponseSchema(
+            version=anagrafica.version,
+            data=AnagraficaSchema(**_anagrafica_data(anagrafica, d)),
+        ),
+    )
 
 
 # ---------------------------------------------------------------------------
 # Modulo 2 — Presentazione
 # ---------------------------------------------------------------------------
 
-@router.get("/{diario_id}/presentazione", response={200: PresentazioneModuloSchema,
-                                                    403: ErroreSchema, 404: ErroreSchema},
-            summary="Leggi presentazione e membri (modulo 2)")
+
+@router.get(
+    "/{diario_id}/presentazione",
+    response={200: PresentazioneModuloSchema, 403: ErroreSchema, 404: ErroreSchema},
+    summary="Leggi presentazione e membri (modulo 2)",
+)
 def get_presentazione(request, diario_id: int):
     from apps.diaries.models import Presentazione
 
     d = _diario_visibile(request, diario_id)
     pres = Presentazione.objects.filter(diario=d).prefetch_related("membri").first()
     if pres is None:
-        return Status(200, PresentazioneModuloSchema(
-            version=0, data=PresentazioneSchema(cosa_sappiamo_fare="", membri=[]),
-        ))
-    return Status(200, PresentazioneModuloSchema(version=pres.version, data=_presentazione_schema(pres)))
+        return Status(
+            200,
+            PresentazioneModuloSchema(
+                version=0,
+                data=PresentazioneSchema(cosa_sappiamo_fare="", membri=[]),
+            ),
+        )
+    return Status(
+        200, PresentazioneModuloSchema(version=pres.version, data=_presentazione_schema(pres))
+    )
 
 
 @router.put(
@@ -730,21 +866,29 @@ def _put_presentazione(request, diario_id: int, payload: VersionedPutSchema):
         pres.version = payload.version + 1
         pres.save()
         _sync_nested(
-            qs=pres.membri.all(), cleaned_items=cleaned_membri, model_class=MembroSq,
-            apply_fn=_apply_membro, presentazione=pres,
+            qs=pres.membri.all(),
+            cleaned_items=cleaned_membri,
+            model_class=MembroSq,
+            apply_fn=_apply_membro,
+            presentazione=pres,
         )
 
     pres.refresh_from_db()
-    return Status(200, PresentazioneResponseSchema(version=pres.version, data=_presentazione_schema(pres)))
+    return Status(
+        200, PresentazioneResponseSchema(version=pres.version, data=_presentazione_schema(pres))
+    )
 
 
 # ---------------------------------------------------------------------------
 # Moduli 3/4 — Imprese
 # ---------------------------------------------------------------------------
 
-@router.get("/{diario_id}/imprese/{numero}", response={200: ImpresaModuloSchema, 403: ErroreSchema,
-                                                       404: ErroreSchema},
-            summary="Leggi impresa 1 o 2 (moduli 3–4)")
+
+@router.get(
+    "/{diario_id}/imprese/{numero}",
+    response={200: ImpresaModuloSchema, 403: ErroreSchema, 404: ErroreSchema},
+    summary="Leggi impresa 1 o 2 (moduli 3–4)",
+)
 def get_impresa(request, diario_id: int, numero: int):
     """Posti d'azione (`chi`/`cosa`), specialità individuali e brevetti con `chi`."""
     from apps.diaries.models import Impresa
@@ -755,7 +899,9 @@ def get_impresa(request, diario_id: int, numero: int):
     impresa = Impresa.objects.filter(diario=d, numero=numero).first()
     if impresa is None:
         return Status(200, ImpresaModuloSchema(version=0, data=_impresa_vuota(numero)))
-    return Status(200, ImpresaModuloSchema(version=impresa.version, data=_impresa_schema(impresa, numero)))
+    return Status(
+        200, ImpresaModuloSchema(version=impresa.version, data=_impresa_schema(impresa, numero))
+    )
 
 
 @router.put(
@@ -823,7 +969,9 @@ def _put_impresa(request, diario_id: int, numero: int, payload: VersionedPutSche
     )
     if errs:
         errors["specialita"] = errs
-    cleaned_brevetti, errs = _validate_nested(data.get("brevetti", []), _validate_esito(SCELTE_BREVETTI))
+    cleaned_brevetti, errs = _validate_nested(
+        data.get("brevetti", []), _validate_esito(SCELTE_BREVETTI)
+    )
     if errs:
         errors["brevetti"] = errs
     if errors:
@@ -851,32 +999,52 @@ def _put_impresa(request, diario_id: int, numero: int, payload: VersionedPutSche
         impresa.version = payload.version + 1
         impresa.save()
 
-        _sync_nested(qs=impresa.posti_azione.all(), cleaned_items=cleaned_posti,
-                     model_class=PostoAzione, apply_fn=_apply_posto_azione, impresa=impresa)
-        _sync_nested(qs=impresa.esiti_specialita.filter(tipo=TipoEsito.SPECIALITA),
-                     cleaned_items=cleaned_specialita, model_class=EsitoSpecialita,
-                     apply_fn=_apply_esito(TipoEsito.SPECIALITA), impresa=impresa)
-        _sync_nested(qs=impresa.esiti_specialita.filter(tipo=TipoEsito.BREVETTO),
-                     cleaned_items=cleaned_brevetti, model_class=EsitoSpecialita,
-                     apply_fn=_apply_esito(TipoEsito.BREVETTO), impresa=impresa)
+        _sync_nested(
+            qs=impresa.posti_azione.all(),
+            cleaned_items=cleaned_posti,
+            model_class=PostoAzione,
+            apply_fn=_apply_posto_azione,
+            impresa=impresa,
+        )
+        _sync_nested(
+            qs=impresa.esiti_specialita.filter(tipo=TipoEsito.SPECIALITA),
+            cleaned_items=cleaned_specialita,
+            model_class=EsitoSpecialita,
+            apply_fn=_apply_esito(TipoEsito.SPECIALITA),
+            impresa=impresa,
+        )
+        _sync_nested(
+            qs=impresa.esiti_specialita.filter(tipo=TipoEsito.BREVETTO),
+            cleaned_items=cleaned_brevetti,
+            model_class=EsitoSpecialita,
+            apply_fn=_apply_esito(TipoEsito.BREVETTO),
+            impresa=impresa,
+        )
 
     impresa.refresh_from_db()
-    return Status(200, ImpresaResponseSchema(version=impresa.version, data=_impresa_schema(impresa, numero)))
+    return Status(
+        200, ImpresaResponseSchema(version=impresa.version, data=_impresa_schema(impresa, numero))
+    )
 
 
 # ---------------------------------------------------------------------------
 # Modulo 5 — Missione
 # ---------------------------------------------------------------------------
 
-@router.get("/{diario_id}/missione", response={200: MissioneModuloSchema, 403: ErroreSchema,
-                                               404: ErroreSchema},
-            summary="Leggi missione (modulo 5)")
+
+@router.get(
+    "/{diario_id}/missione",
+    response={200: MissioneModuloSchema, 403: ErroreSchema, 404: ErroreSchema},
+    summary="Leggi missione (modulo 5)",
+)
 def get_missione(request, diario_id: int):
     from apps.diaries.models import Missione
 
     d = _diario_visibile(request, diario_id)
     missione = Missione.objects.filter(diario=d).first() or Missione()
-    return Status(200, MissioneModuloSchema(version=missione.version, data=_missione_schema(missione)))
+    return Status(
+        200, MissioneModuloSchema(version=missione.version, data=_missione_schema(missione))
+    )
 
 
 @router.put(
@@ -933,15 +1101,21 @@ def _put_missione(request, diario_id: int, payload: VersionedPutSchema):
         missione.version = payload.version + 1
         missione.save()
 
-    return Status(200, MissioneResponseSchema(version=missione.version, data=_missione_schema(missione)))
+    return Status(
+        200, MissioneResponseSchema(version=missione.version, data=_missione_schema(missione))
+    )
 
 
 # ---------------------------------------------------------------------------
 # Modulo 6 — Relazione finale (Capo Reparto)
 # ---------------------------------------------------------------------------
 
-@router.get("/{diario_id}/relazione-finale", response={200: RelazioneFinaleModuloSchema, **_ERR},
-            summary="Leggi relazione finale (modulo 6, mai al Capo Squadriglia)")
+
+@router.get(
+    "/{diario_id}/relazione-finale",
+    response={200: RelazioneFinaleModuloSchema, **_ERR},
+    summary="Leggi relazione finale (modulo 6, mai al Capo Squadriglia)",
+)
 def get_relazione_finale(request, diario_id: int):
     from apps.diaries.models import RelazioneFinale
 
@@ -976,7 +1150,9 @@ def _put_relazione_finale(request, diario_id: int, payload: RelazioneFinaleUpdat
     try:
         cleaned = _validate_relazione_finale(payload.data)
     except ValidationError as exc:
-        return Status(400, ValidationErrorResponseSchema(error="validation", errors=exc.message_dict))
+        return Status(
+            400, ValidationErrorResponseSchema(error="validation", errors=exc.message_dict)
+        )
 
     with transaction.atomic():
         rf = RelazioneFinale.objects.select_for_update().filter(diario=d).first()
@@ -989,20 +1165,25 @@ def _put_relazione_finale(request, diario_id: int, payload: RelazioneFinaleUpdat
         rf.version = server_version + 1
         rf.save()
 
-    return Status(200, RelazioneFinaleResponseSchema(version=rf.version, data=_relazione_schema(rf)))
+    return Status(
+        200, RelazioneFinaleResponseSchema(version=rf.version, data=_relazione_schema(rf))
+    )
 
 
 # ---------------------------------------------------------------------------
 # Allegati (foto dei moduli impresa_1, impresa_2, missione)
 # ---------------------------------------------------------------------------
 
+
 def _allegato_del_diario(d, allegato_id: int):
     return d.allegati.get(pk=allegato_id)  # DoesNotExist → 404 (gestore globale)
 
 
-@router.get("/{diario_id}/allegati", response={200: list[AllegatoSchema], 403: ErroreSchema,
-                                               404: ErroreSchema},
-            summary="Elenco foto del diario")
+@router.get(
+    "/{diario_id}/allegati",
+    response={200: list[AllegatoSchema], 403: ErroreSchema, 404: ErroreSchema},
+    summary="Elenco foto del diario",
+)
 def list_allegati(request, diario_id: int, modulo: str | None = Query(None)):
     d = _diario_visibile(request, diario_id)
     qs = d.allegati.all()
@@ -1011,8 +1192,11 @@ def list_allegati(request, diario_id: int, modulo: str | None = Query(None)):
     return Status(200, [_allegato_schema(a) for a in qs])
 
 
-@router.post("/{diario_id}/allegati", response={201: AllegatoSchema, **_ERR},
-             summary="Carica una foto (multipart: modulo, file)")
+@router.post(
+    "/{diario_id}/allegati",
+    response={201: AllegatoSchema, **_ERR},
+    summary="Carica una foto (multipart: modulo, file)",
+)
 def upload_allegato(request, diario_id: int, modulo: Form[str], file: File[UploadedFile]):
     """Ridimensionata al lato maggiore `Impostazioni.allegati_max_px`, poi in coda per Drive.
     Primo caricamento: il diario passa da NON_INIZIATO a IN_COMPILAZIONE.
@@ -1021,12 +1205,14 @@ def upload_allegato(request, diario_id: int, modulo: Form[str], file: File[Uploa
 
     d = _diario_visibile(request, diario_id)
     return _idempotente(
-        request, lambda: Status(201, _allegato_schema(carica_allegato(d, request.auth, modulo, file))),
+        request,
+        lambda: Status(201, _allegato_schema(carica_allegato(d, request.auth, modulo, file))),
     )
 
 
-@router.delete("/{diario_id}/allegati/{allegato_id}", response={204: None, **_ERR},
-               summary="Elimina una foto")
+@router.delete(
+    "/{diario_id}/allegati/{allegato_id}", response={204: None, **_ERR}, summary="Elimina una foto"
+)
 def delete_allegato(request, diario_id: int, allegato_id: int):
     """Fino all'invio allo staff (Capo Squadriglia; in RELAZIONE_FINALE anche Capo Reparto);
     lo staff sempre. 404 se la foto non esiste più (per la coda offline vale come eliminata)."""
@@ -1048,11 +1234,18 @@ def _risposta_file(contenuto: bytes, mime: str, nome: str, *, allegato: bool) ->
     return response
 
 
-@router.get("/{diario_id}/allegati/{allegato_id}/anteprima", response={200: None, **_ERR},
-            url_name="diari_allegato_anteprima", summary="Anteprima (o miniatura) di una foto")
-def anteprima_allegato(request, diario_id: int, allegato_id: int,
-                       lato: int | None = Query(None, ge=32, le=2048,
-                                                description="Miniatura: lato maggiore in pixel")):
+@router.get(
+    "/{diario_id}/allegati/{allegato_id}/anteprima",
+    response={200: None, **_ERR},
+    url_name="diari_allegato_anteprima",
+    summary="Anteprima (o miniatura) di una foto",
+)
+def anteprima_allegato(
+    request,
+    diario_id: int,
+    allegato_id: int,
+    lato: int | None = Query(None, ge=32, le=2048, description="Miniatura: lato maggiore in pixel"),
+):
     """Immagine inline dal file locale o da Drive; con `lato` una miniatura JPEG."""
     from apps.diaries.service import FileNonDisponibile, contenuto_allegato, miniatura
 
@@ -1069,8 +1262,12 @@ def anteprima_allegato(request, diario_id: int, allegato_id: int,
     return _risposta_file(contenuto, a.mime, a.nome, allegato=False)
 
 
-@router.get("/{diario_id}/allegati/{allegato_id}/file", response={200: None, **_ERR},
-            url_name="diari_allegato_file", summary="Scarica una foto")
+@router.get(
+    "/{diario_id}/allegati/{allegato_id}/file",
+    response={200: None, **_ERR},
+    url_name="diari_allegato_file",
+    summary="Scarica una foto",
+)
 def download_allegato(request, diario_id: int, allegato_id: int):
     from apps.diaries.service import FileNonDisponibile, contenuto_allegato
 
@@ -1087,6 +1284,7 @@ def download_allegato(request, diario_id: int, allegato_id: int):
 # PDF (moduli 1–6, mai la valutazione; mai al Capo Squadriglia)
 # ---------------------------------------------------------------------------
 
+
 def _diario_pdf(request, diario_id: int):
     from apps.evaluations.actions import StatoNonValido
 
@@ -1102,14 +1300,19 @@ def _pdf_stato_schema(d, stato: dict, avviato: bool = False) -> PdfStatoSchema:
     from apps.diaries.service import StatoPdf
 
     return PdfStatoSchema(
-        **stato, avviato=avviato,
+        **stato,
+        avviato=avviato,
         download_url=_url("diari_pdf_scarica", diario_id=d.pk)
-        if stato["stato"] == StatoPdf.PRONTO else None,
+        if stato["stato"] == StatoPdf.PRONTO
+        else None,
     )
 
 
-@router.get("/{diario_id}/pdf/stato", response={200: PdfStatoSchema, **_ERR},
-            summary="Stato del PDF del diario")
+@router.get(
+    "/{diario_id}/pdf/stato",
+    response={200: PdfStatoSchema, **_ERR},
+    summary="Stato del PDF del diario",
+)
 def stato_pdf_diario(request, diario_id: int):
     """`pronto` | `da_generare` | `in_generazione` (lock `pdf_task_lock:{id}`) | `bloccato`
     (generazione massiva in corso per l'edizione)."""
@@ -1119,8 +1322,11 @@ def stato_pdf_diario(request, diario_id: int):
     return Status(200, _pdf_stato_schema(d, stato_pdf(d)))
 
 
-@router.post("/{diario_id}/pdf", response={200: PdfStatoSchema, 202: PdfStatoSchema, **_ERR},
-             summary="Avvia la generazione del PDF")
+@router.post(
+    "/{diario_id}/pdf",
+    response={200: PdfStatoSchema, 202: PdfStatoSchema, **_ERR},
+    summary="Avvia la generazione del PDF",
+)
 def avvia_pdf_diario(request, diario_id: int):
     """Avvia il task Celery (202, mail «in generazione» al richiedente) se il PDF non è pronto,
     non è già in generazione e non è in corso la generazione massiva; altrimenti 200 con lo stato."""
@@ -1131,8 +1337,12 @@ def avvia_pdf_diario(request, diario_id: int):
     return Status((202 if avviato else 200), _pdf_stato_schema(d, stato, avviato))
 
 
-@router.get("/{diario_id}/pdf", response={200: None, 202: PdfStatoSchema, **_ERR},
-            url_name="diari_pdf_scarica", summary="Scarica il PDF (se pronto)")
+@router.get(
+    "/{diario_id}/pdf",
+    response={200: None, 202: PdfStatoSchema, **_ERR},
+    url_name="diari_pdf_scarica",
+    summary="Scarica il PDF (se pronto)",
+)
 def scarica_pdf_diario(request, diario_id: int):
     """200 `application/pdf` se pronto (cache Drive, o generato al volo se Drive non è
     configurato); altrimenti 202 con lo stato in JSON (non avvia la generazione: usare POST)."""
@@ -1153,8 +1363,12 @@ def scarica_pdf_diario(request, diario_id: int):
 # Cambio referenti del singolo diario
 # ---------------------------------------------------------------------------
 
-@router.post("/{diario_id}/cambia-csq", response={200: CambioReferenteRispostaSchema, **_ERR},
-             summary="Cambia il Capo Squadriglia del diario")
+
+@router.post(
+    "/{diario_id}/cambia-csq",
+    response={200: CambioReferenteRispostaSchema, **_ERR},
+    summary="Cambia il Capo Squadriglia del diario",
+)
 def cambia_csq(request, diario_id: int, payload: CambioReferenteBodySchema):
     """Capo Reparto del diario (NON_INIZIATO/IN_COMPILAZIONE) o staff (prima dell'invio).
     Il socio deve essere un ragazzo non provvisorio (422 altrimenti)."""
@@ -1163,14 +1377,21 @@ def cambia_csq(request, diario_id: int, payload: CambioReferenteBodySchema):
     d = _diario_visibile(request, diario_id)
     nuovo, vecchio = service.cambia_csq(d, payload.socio_id, request.auth)
     nota = f" (sostituisce {vecchio.cognome} {vecchio.nome})" if vecchio else ""
-    return Status(200, CambioReferenteRispostaSchema(
-        detail=f"Capo Squadriglia aggiornato: {nuovo.cognome} {nuovo.nome}{nota}.",
-        nuovo=_referente_certo(nuovo), precedente=_referente(vecchio),
-    ))
+    return Status(
+        200,
+        CambioReferenteRispostaSchema(
+            detail=f"Capo Squadriglia aggiornato: {nuovo.cognome} {nuovo.nome}{nota}.",
+            nuovo=_referente_certo(nuovo),
+            precedente=_referente(vecchio),
+        ),
+    )
 
 
-@router.post("/{diario_id}/cambia-crp", response={200: CambioReferenteRispostaSchema, **_ERR},
-             summary="Cambia il Capo Reparto del diario")
+@router.post(
+    "/{diario_id}/cambia-crp",
+    response={200: CambioReferenteRispostaSchema, **_ERR},
+    summary="Cambia il Capo Reparto del diario",
+)
 def cambia_crp(request, diario_id: int, payload: CambioReferenteBodySchema):
     """Solo staff, prima dell'invio. Il socio deve essere un capo non provvisorio (422 altrimenti)."""
     from apps.diaries import service
@@ -1178,7 +1399,11 @@ def cambia_crp(request, diario_id: int, payload: CambioReferenteBodySchema):
     d = _diario_visibile(request, diario_id)
     nuovo, vecchio = service.cambia_crp(d, payload.socio_id, request.auth)
     nota = f" (sostituisce {vecchio.cognome} {vecchio.nome})" if vecchio else ""
-    return Status(200, CambioReferenteRispostaSchema(
-        detail=f"Capo Reparto aggiornato: {nuovo.cognome} {nuovo.nome}{nota}.",
-        nuovo=_referente_certo(nuovo), precedente=_referente(vecchio),
-    ))
+    return Status(
+        200,
+        CambioReferenteRispostaSchema(
+            detail=f"Capo Reparto aggiornato: {nuovo.cognome} {nuovo.nome}{nota}.",
+            nuovo=_referente_certo(nuovo),
+            precedente=_referente(vecchio),
+        ),
+    )

@@ -1,4 +1,5 @@
 """API helpdesk: visibilità dei ticket per ruolo e azioni."""
+
 from __future__ import annotations
 
 import pytest
@@ -19,13 +20,17 @@ def _cache_pulita():
     yield
     cache.clear()
 
+
 STAFF = ("admin", "segreteria", "incaricato_eg")
 
 
 @pytest.fixture
 def ticket_csq(utenti, diario):
     return Ticket.objects.create(
-        aperto_da=utenti["csq"], diario=diario, oggetto="Non salva", corpo="Il modulo 2...",
+        aperto_da=utenti["csq"],
+        diario=diario,
+        oggetto="Non salva",
+        corpo="Il modulo 2...",
         categoria="tecnico",
     )
 
@@ -33,7 +38,10 @@ def ticket_csq(utenti, diario):
 @pytest.fixture
 def ticket_crp(utenti):
     return Ticket.objects.create(
-        aperto_da=utenti["crp"], oggetto="Accesso", corpo="Non entro", categoria="accesso",
+        aperto_da=utenti["crp"],
+        oggetto="Accesso",
+        corpo="Non entro",
+        categoria="accesso",
     )
 
 
@@ -60,9 +68,12 @@ def test_staff_vede_tutti(client_di, ticket_csq, ticket_crp, ruolo):
 
 def test_anonimo(client_di):
     assert client_di("anonimo").get("/api/v1/helpdesk").status_code == 401
-    assert client_di("anonimo").post(
-        "/api/v1/helpdesk", **json_body({"oggetto": "x", "corpo": "y", "categoria": "altro"})
-    ).status_code == 401
+    assert (
+        client_di("anonimo")
+        .post("/api/v1/helpdesk", **json_body({"oggetto": "x", "corpo": "y", "categoria": "altro"}))
+        .status_code
+        == 401
+    )
 
 
 def test_dettaglio_permessi(client_di, ticket_csq):
@@ -80,9 +91,17 @@ def test_dettaglio_permessi(client_di, ticket_csq):
 
 
 def test_crea_ticket_con_diario(client_di, utenti, diario):
-    r = client_di("csq").post("/api/v1/helpdesk", **json_body({
-        "oggetto": "Aiuto", "corpo": "Testo", "categoria": "compilazione", "diario_id": diario.pk,
-    }))
+    r = client_di("csq").post(
+        "/api/v1/helpdesk",
+        **json_body(
+            {
+                "oggetto": "Aiuto",
+                "corpo": "Testo",
+                "categoria": "compilazione",
+                "diario_id": diario.pk,
+            }
+        ),
+    )
     assert r.status_code == 201, r.content
     t = Ticket.objects.get(pk=r.json()["id"])
     assert t.aperto_da == utenti["csq"] and t.diario == diario
@@ -92,18 +111,33 @@ def test_crea_ticket_con_diario(client_di, utenti, diario):
 def test_crea_ticket_diario_altrui(client_di, diario):
     # l'estraneo non è Capo Squadriglia di quel diario; la Pattuglia GV non ha diari collegabili
     for ruolo in ("estraneo", "pgv"):
-        r = client_di(ruolo).post("/api/v1/helpdesk", **json_body({
-            "oggetto": "x", "corpo": "y", "categoria": "altro", "diario_id": diario.pk,
-        }))
+        r = client_di(ruolo).post(
+            "/api/v1/helpdesk",
+            **json_body(
+                {
+                    "oggetto": "x",
+                    "corpo": "y",
+                    "categoria": "altro",
+                    "diario_id": diario.pk,
+                }
+            ),
+        )
         assert r.status_code == 422
         assert "diario" in r.json()["errori"]
     assert not Ticket.objects.exists()
 
 
 def test_crea_ticket_validazione(client_di):
-    r = client_di("crp").post("/api/v1/helpdesk", **json_body({
-        "oggetto": " ", "corpo": "", "categoria": "boh",
-    }))
+    r = client_di("crp").post(
+        "/api/v1/helpdesk",
+        **json_body(
+            {
+                "oggetto": " ",
+                "corpo": "",
+                "categoria": "boh",
+            }
+        ),
+    )
     assert r.status_code == 422
     assert set(r.json()["errori"]) == {"oggetto", "corpo", "categoria"}
 
@@ -163,8 +197,11 @@ def test_chiudi(client_di, ticket_csq, ticket_crp):
     assert r.json()["chiuso_at"] is not None
     # ticket chiuso: niente più azioni
     assert client_di("csq").post(f"/api/v1/helpdesk/{ticket_csq.pk}/chiudi").status_code == 422
-    assert client_di("admin").post(
-        f"/api/v1/helpdesk/{ticket_csq.pk}/risposte", **json_body({"testo": "x"})
-    ).status_code == 422
+    assert (
+        client_di("admin")
+        .post(f"/api/v1/helpdesk/{ticket_csq.pk}/risposte", **json_body({"testo": "x"}))
+        .status_code
+        == 422
+    )
     # lo staff chiude anche i ticket altrui
     assert client_di("admin").post(f"/api/v1/helpdesk/{ticket_crp.pk}/chiudi").status_code == 200

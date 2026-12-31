@@ -4,6 +4,7 @@ Accesso: Admin, Segreteria e Incaricati EG (come `StaffPlanciaRequiredMixin`); l
 (chi nomina cosa, categoria, esclusività Capo Squadriglia, ranghi d'impersonazione) stanno in
 `apps.accounts.roles` e `apps.accounts.services`.
 """
+
 from __future__ import annotations
 
 from collections.abc import Iterator
@@ -41,8 +42,7 @@ from apps.api.schemas.utenti import (
 
 router = Router(tags=["utenti"])
 
-_ERRORI = {401: ErroreSchema, 403: ErroreSchema, 404: ErroreSchema,
-           422: ErroreValidazioneSchema}
+_ERRORI = {401: ErroreSchema, 403: ErroreSchema, 404: ErroreSchema, 422: ErroreValidazioneSchema}
 
 
 @contextmanager
@@ -65,11 +65,16 @@ def _dettaglio(attore, u) -> UtenteDettaglioSchema:
     from apps.accounts.roles import puo_impersonare, puo_modificare_nome_di
 
     return UtenteDettaglioSchema(
-        id=u.pk, email=u.email, nome_completo=u.nome_completo,
-        first_name=u.first_name, last_name=u.last_name,
+        id=u.pk,
+        email=u.email,
+        nome_completo=u.nome_completo,
+        first_name=u.first_name,
+        last_name=u.last_name,
         ruolo=ruolo_schema(u.ruolo),
         ruoli_attivi=[ruolo_schema(r) for r in u.ruoli_attivi],
-        is_active=u.is_active, is_staff=u.is_staff, is_superuser=u.is_superuser,
+        is_active=u.is_active,
+        is_staff=u.is_staff,
+        is_superuser=u.is_superuser,
         socio=socio_schema(u.socio),
         nomine=nomine_di(u),
         accessi=[login_event_schema(e) for e in u.login_events.all()[:20]],
@@ -83,8 +88,9 @@ def _dettaglio(attore, u) -> UtenteDettaglioSchema:
 def _get_utente(utente_id: int):
     from apps.accounts.models import User
 
-    return get_object_or_404(User.objects.select_related("socio__gruppo", "socio__zona"),
-                             pk=utente_id)
+    return get_object_or_404(
+        User.objects.select_related("socio__gruppo", "socio__zona"), pk=utente_id
+    )
 
 
 @router.get("", response=list[UtenteListaSchema], summary="Lista utenti")
@@ -96,15 +102,22 @@ def lista_utenti(request, q: str | None = Query(None), ruolo: str | None = Query
     richiedi_staff(request.auth)
     return [
         UtenteListaSchema(
-            id=u.pk, email=u.email, nome_completo=u.nome_completo,
-            ruolo=ruolo_schema(u.ruolo), is_active=u.is_active, socio=socio_schema(u.socio),
+            id=u.pk,
+            email=u.email,
+            nome_completo=u.nome_completo,
+            ruolo=ruolo_schema(u.ruolo),
+            is_active=u.is_active,
+            socio=socio_schema(u.socio),
         )
         for u in services.utenti_filtrati(ruolo, q)
     ]
 
 
-@router.get("/opzioni", response={200: OpzioniUtentiSchema, **_ERRORI},
-            summary="Ruoli disponibili nei form della gestione utenti")
+@router.get(
+    "/opzioni",
+    response={200: OpzioniUtentiSchema, **_ERRORI},
+    summary="Ruoli disponibili nei form della gestione utenti",
+)
 def opzioni(request):
     from apps.accounts import services
     from apps.accounts.models import Ruolo
@@ -121,8 +134,11 @@ def opzioni(request):
     )
 
 
-@router.post("/staff", response={201: UtenteCreatoSchema, **_ERRORI},
-             summary="Crea un utente staff senza Socio")
+@router.post(
+    "/staff",
+    response={201: UtenteCreatoSchema, **_ERRORI},
+    summary="Crea un utente staff senza Socio",
+)
 def crea_staff(request, payload: UtenteStaffCreaSchema):
     """Admin/Segreteria/Incaricato EG senza Socio; invia l'email per impostare la password."""
     from apps.accounts import services
@@ -132,7 +148,11 @@ def crea_staff(request, payload: UtenteStaffCreaSchema):
     richiedi_staff(attore)
     with _errori_nomina():
         utente, n, creato, email_inviata = services.crea_utente_staff(
-            attore, payload.email, payload.first_name, payload.last_name, payload.ruolo,
+            attore,
+            payload.email,
+            payload.first_name,
+            payload.last_name,
+            payload.ruolo,
             request=request,
         )
     azione = "creato" if creato else "già esistente — nomina aggiunta"
@@ -140,17 +160,25 @@ def crea_staff(request, payload: UtenteStaffCreaSchema):
         "È stata inviata un'email per impostare la password."
         if email_inviata
         else "Non è stato possibile inviare l'email per impostare la password: controlla la "
-             "configurazione della posta e usa «Password dimenticata» dalla pagina di accesso."
+        "configurazione della posta e usa «Password dimenticata» dalla pagina di accesso."
     )
-    return Status(201, UtenteCreatoSchema(
-        utente=_dettaglio(attore, utente), nomina=nomina_schema(n), creato=creato,
-        detail=f"Utente {utente.email} {azione} con ruolo {Ruolo(payload.ruolo).label}. "
-               f"{esito_email}",
-    ))
+    return Status(
+        201,
+        UtenteCreatoSchema(
+            utente=_dettaglio(attore, utente),
+            nomina=nomina_schema(n),
+            creato=creato,
+            detail=f"Utente {utente.email} {azione} con ruolo {Ruolo(payload.ruolo).label}. "
+            f"{esito_email}",
+        ),
+    )
 
 
-@router.post("/da-socio", response={201: UtenteCreatoSchema, **_ERRORI},
-             summary="Crea l'account di un Socio capo e lo nomina")
+@router.post(
+    "/da-socio",
+    response={201: UtenteCreatoSchema, **_ERRORI},
+    summary="Crea l'account di un Socio capo e lo nomina",
+)
 def crea_da_socio(request, payload: UtenteDaSocioCreaSchema):
     from apps.accounts import services
     from apps.accounts.models import Ruolo, User
@@ -160,28 +188,42 @@ def crea_da_socio(request, payload: UtenteDaSocioCreaSchema):
     esisteva = User.objects.filter(socio_id=payload.socio_id).exists()
     with _errori_nomina():
         utente, n = services.crea_utente_da_socio(attore, payload.socio_id, payload.ruolo)
-    return Status(201, UtenteCreatoSchema(
-        utente=_dettaglio(attore, utente), nomina=nomina_schema(n), creato=not esisteva,
-        detail=f"Account creato e ruolo {Ruolo(payload.ruolo).label} assegnato a {utente.socio}.",
-    ))
+    return Status(
+        201,
+        UtenteCreatoSchema(
+            utente=_dettaglio(attore, utente),
+            nomina=nomina_schema(n),
+            creato=not esisteva,
+            detail=f"Account creato e ruolo {Ruolo(payload.ruolo).label} assegnato a {utente.socio}.",
+        ),
+    )
 
 
-@router.get("/{utente_id}", response={200: UtenteDettaglioSchema, **_ERRORI},
-            summary="Dettaglio utente con storico nomine e accessi")
+@router.get(
+    "/{utente_id}",
+    response={200: UtenteDettaglioSchema, **_ERRORI},
+    summary="Dettaglio utente con storico nomine e accessi",
+)
 def dettaglio(request, utente_id: int):
     richiedi_staff(request.auth)
     return _dettaglio(request.auth, _get_utente(utente_id))
 
 
-@router.get("/{utente_id}/avatar", response={200: None, **_ERRORI},
-            summary="Immagine del profilo di un utente (staff)")
+@router.get(
+    "/{utente_id}/avatar",
+    response={200: None, **_ERRORI},
+    summary="Immagine del profilo di un utente (staff)",
+)
 def avatar_utente(request, utente_id: int):
     richiedi_staff(request.auth)
     return risposta_avatar(_get_utente(utente_id))
 
 
-@router.patch("/{utente_id}", response={200: UtenteDettaglioSchema, **_ERRORI},
-              summary="Modifica nome e cognome (Admin, Segreteria; utenti senza Socio)")
+@router.patch(
+    "/{utente_id}",
+    response={200: UtenteDettaglioSchema, **_ERRORI},
+    summary="Modifica nome e cognome (Admin, Segreteria; utenti senza Socio)",
+)
 def modifica_nome(request, utente_id: int, payload: UtenteNomePatchSchema):
     from apps.accounts import services
 
@@ -191,8 +233,11 @@ def modifica_nome(request, utente_id: int, payload: UtenteNomePatchSchema):
     return _dettaglio(request.auth, utente)
 
 
-@router.post("/{utente_id}/nomine", response={201: NominaSchema, **_ERRORI},
-             summary="Assegna un ruolo all'utente")
+@router.post(
+    "/{utente_id}/nomine",
+    response={201: NominaSchema, **_ERRORI},
+    summary="Assegna un ruolo all'utente",
+)
 def crea_nomina(request, utente_id: int, payload: NominaCreaSchema):
     """`roles.nomina`: chi può nominare, categoria del Socio, esclusività Capo Squadriglia."""
     from apps.accounts.models import Ruolo
@@ -209,25 +254,35 @@ def crea_nomina(request, utente_id: int, payload: NominaCreaSchema):
         if edizione is None:
             raise ValidationError({"edizione_id": "Edizione non trovata."})
     with _errori_nomina():
-        n = nomina(request.auth, utente, payload.ruolo, edizione=edizione,
-                   scadenza=payload.scadenza)
+        n = nomina(
+            request.auth, utente, payload.ruolo, edizione=edizione, scadenza=payload.scadenza
+        )
     return Status(201, nomina_schema(n))
 
 
-@router.post("/{utente_id}/nomine/{nomina_id}/revoca", response={200: NominaSchema, **_ERRORI},
-             summary="Revoca una nomina (resta nello storico)")
+@router.post(
+    "/{utente_id}/nomine/{nomina_id}/revoca",
+    response={200: NominaSchema, **_ERRORI},
+    summary="Revoca una nomina (resta nello storico)",
+)
 def revoca_nomina(request, utente_id: int, nomina_id: int):
     from apps.accounts import services
     from apps.accounts.models import Nomina
 
     richiedi_staff(request.auth)
-    n = get_object_or_404(Nomina.objects.select_related("utente", "nominato_da", "edizione"),
-                          pk=nomina_id, utente_id=utente_id)
+    n = get_object_or_404(
+        Nomina.objects.select_related("utente", "nominato_da", "edizione"),
+        pk=nomina_id,
+        utente_id=utente_id,
+    )
     return nomina_schema(services.revoca_nomina(request.auth, n))
 
 
-@router.post("/{utente_id}/impersona", response={200: MeEstesoSchema, **_ERRORI},
-             summary="Impersona l'utente")
+@router.post(
+    "/{utente_id}/impersona",
+    response={200: MeEstesoSchema, **_ERRORI},
+    summary="Impersona l'utente",
+)
 def impersona(request, utente_id: int):
     """Come `hijack:acquire` (regole `roles.can_hijack`: Admin o Segreteria, rango massimo
     del target non superiore; la Segreteria non impersona chi ha una nomina Admin).

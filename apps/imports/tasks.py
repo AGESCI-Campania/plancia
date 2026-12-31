@@ -1,5 +1,6 @@
 # apps/imports/tasks.py
 """Task Celery per avviare i management command di import. Vedi docs sez. 14."""
+
 from __future__ import annotations
 
 import contextlib
@@ -45,8 +46,10 @@ def task_import_risposte_eg(
             return
         with contextlib.suppress(Exception):
             EmailMultiAlternatives(
-                subject=soggetto, body=corpo,
-                from_email=imp.from_email_completo, to=admin_emails,
+                subject=soggetto,
+                body=corpo,
+                from_email=imp.from_email_completo,
+                to=admin_emails,
             ).send(using="standard")
 
     # Email di avvio
@@ -119,7 +122,9 @@ def task_lancia_import(tracciato: str, path: str = "", edizione_pk: int | None =
         if tracciato == "squadriglie":
             if not edizione_pk:
                 return {"ok": False, "error": "edizione_pk obbligatorio per import squadriglie"}
-            call_command("import_squadriglie", path, f"--edizione={edizione_pk}", stdout=out, stderr=err)
+            call_command(
+                "import_squadriglie", path, f"--edizione={edizione_pk}", stdout=out, stderr=err
+            )
         elif tracciato == "coca":
             call_command("import_coca", path, stdout=out, stderr=err)
         elif tracciato == "ragazzi":

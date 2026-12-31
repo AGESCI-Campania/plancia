@@ -26,6 +26,7 @@ Opzione --importa-foto:
   (default 1024px, JPEG quality 85) e la carica nella cartella allegati del diario.
   Il file sorgente non viene mai modificato.
 """
+
 from __future__ import annotations
 
 import re
@@ -62,6 +63,7 @@ _STATO_SPECIALITA_MAP = {
 # ---------------------------------------------------------------------------
 # Helpers parsing
 # ---------------------------------------------------------------------------
+
 
 def _val(row: tuple, idx: int) -> str:
     """Restituisce il valore della colonna (1-based) come stringa pulita."""
@@ -116,6 +118,7 @@ def _primo_url(testo: str) -> str:
 # Ricerca Diario
 # ---------------------------------------------------------------------------
 
+
 def _parse_drive_folder_name(nome: str) -> tuple[str, str, str, str] | None:
     """Parsa 'Zona X_Gruppo_Reparto_Squadriglia' → (zona_core, gruppo, reparto, sq).
 
@@ -145,17 +148,22 @@ def _trova_diario(nome_sq: str, reparto: str, gruppo: str, zona: str, edizione):
 
     zona_core = _normalizza_zona(zona)
 
-    qs = Diario.objects.filter(
-        edizione=edizione,
-        squadriglia__nome__iexact=nome_sq,
-        squadriglia__reparto__nome__iexact=reparto,
-        squadriglia__reparto__gruppo__nome__iexact=gruppo,
-    ).filter(
-        # icontains gestisce sia "Salerno" che "ZONA SALERNO"
-        squadriglia__reparto__gruppo__zona__nome__icontains=zona_core,
-    ).select_related(
-        "squadriglia__reparto__gruppo__zona",
-        "csq", "crp",
+    qs = (
+        Diario.objects.filter(
+            edizione=edizione,
+            squadriglia__nome__iexact=nome_sq,
+            squadriglia__reparto__nome__iexact=reparto,
+            squadriglia__reparto__gruppo__nome__iexact=gruppo,
+        )
+        .filter(
+            # icontains gestisce sia "Salerno" che "ZONA SALERNO"
+            squadriglia__reparto__gruppo__zona__nome__icontains=zona_core,
+        )
+        .select_related(
+            "squadriglia__reparto__gruppo__zona",
+            "csq",
+            "crp",
+        )
     )
 
     if qs.count() > 1:
@@ -171,6 +179,7 @@ def _trova_diario(nome_sq: str, reparto: str, gruppo: str, zona: str, edizione):
 # Import Risposte EG
 # ---------------------------------------------------------------------------
 
+
 def _import_riga_eg(row: tuple, edizione, dry_run: bool, verbosity: int) -> tuple[str, int | None]:
     """Processa una riga del foglio Risposte EG. Restituisce (esito, diario_pk|None)."""
     from apps.diaries.models import (
@@ -182,10 +191,10 @@ def _import_riga_eg(row: tuple, edizione, dry_run: bool, verbosity: int) -> tupl
         TipoDiario,
     )
 
-    nome_sq  = _val(row, 2)
-    reparto  = _val(row, 4)
-    gruppo   = _val(row, 5)
-    zona     = _val(row, 6)
+    nome_sq = _val(row, 2)
+    reparto = _val(row, 4)
+    gruppo = _val(row, 5)
+    zona = _val(row, 6)
 
     diario = _trova_diario(nome_sq, reparto, gruppo, zona, edizione)
     if not diario:
@@ -198,11 +207,11 @@ def _import_riga_eg(row: tuple, edizione, dry_run: bool, verbosity: int) -> tupl
         with transaction.atomic():
             # --- Anagrafica ---
             ana, _ = Anagrafica.objects.get_or_create(diario=diario)
-            ana.specialita    = _val(row, 7)
-            ana.crp_nome      = _val(row, 13)
-            ana.crp_cognome   = _val(row, 14)
-            ana.crp_email     = _val(row, 15)
-            ana.crp_cell      = _val(row, 16)
+            ana.specialita = _val(row, 7)
+            ana.crp_nome = _val(row, 13)
+            ana.crp_cognome = _val(row, 14)
+            ana.crp_email = _val(row, 15)
+            ana.crp_cell = _val(row, 16)
             ana.save()
 
             # Tipo diario
@@ -230,25 +239,47 @@ def _import_riga_eg(row: tuple, edizione, dry_run: bool, verbosity: int) -> tupl
                 )
 
             # --- Impresa 1 ---
-            _import_impresa(diario, numero=1, row=row,
-                            col_titolo=19, col_inizio=20, col_fine=21,
-                            col_perche=22, col_come=23, col_cosa=24,
-                            col_posti=25, col_specialita=27, col_brevetti=28,
-                            col_foto=29, col_video=30)
+            _import_impresa(
+                diario,
+                numero=1,
+                row=row,
+                col_titolo=19,
+                col_inizio=20,
+                col_fine=21,
+                col_perche=22,
+                col_come=23,
+                col_cosa=24,
+                col_posti=25,
+                col_specialita=27,
+                col_brevetti=28,
+                col_foto=29,
+                col_video=30,
+            )
 
             # --- Impresa 2 (solo se c'è titolo) ---
             if _val(row, 31):
-                _import_impresa(diario, numero=2, row=row,
-                                col_titolo=31, col_inizio=32, col_fine=33,
-                                col_perche=34, col_come=35, col_cosa=36,
-                                col_posti=37, col_specialita=39, col_brevetti=40,
-                                col_foto=41, col_video=42)
+                _import_impresa(
+                    diario,
+                    numero=2,
+                    row=row,
+                    col_titolo=31,
+                    col_inizio=32,
+                    col_fine=33,
+                    col_perche=34,
+                    col_come=35,
+                    col_cosa=36,
+                    col_posti=37,
+                    col_specialita=39,
+                    col_brevetti=40,
+                    col_foto=41,
+                    col_video=42,
+                )
 
             # --- Missione (solo se c'è titolo) ---
             if _val(row, 43):
                 miss, _ = Missione.objects.get_or_create(diario=diario)
-                miss.titolo                  = _val(row, 43)[:200]
-                miss.data                    = _date(row, 44)
+                miss.titolo = _val(row, 43)[:200]
+                miss.data = _date(row, 44)
                 miss.descrizione_svolgimento = _val(row, 45)
                 miss.save()
 
@@ -264,11 +295,22 @@ def _import_riga_eg(row: tuple, edizione, dry_run: bool, verbosity: int) -> tupl
         return f"err:{exc}", None
 
 
-def _import_impresa(diario, numero: int, row: tuple,
-                    col_titolo, col_inizio, col_fine,
-                    col_perche, col_come, col_cosa,
-                    col_posti, col_specialita, col_brevetti,
-                    col_foto, col_video):
+def _import_impresa(
+    diario,
+    numero: int,
+    row: tuple,
+    col_titolo,
+    col_inizio,
+    col_fine,
+    col_perche,
+    col_come,
+    col_cosa,
+    col_posti,
+    col_specialita,
+    col_brevetti,
+    col_foto,
+    col_video,
+):
     from apps.diaries.models import (
         EsitoSpecialita,
         Impresa,
@@ -277,12 +319,12 @@ def _import_impresa(diario, numero: int, row: tuple,
     )
 
     imp, _ = Impresa.objects.get_or_create(diario=diario, numero=numero)
-    imp.titolo      = _val(row, col_titolo)
+    imp.titolo = _val(row, col_titolo)
     imp.data_inizio = _date(row, col_inizio)
-    imp.data_fine   = _date(row, col_fine)
-    imp.perche      = _val(row, col_perche)
-    imp.come        = _val(row, col_come)
-    imp.cosa        = _val(row, col_cosa)
+    imp.data_fine = _date(row, col_fine)
+    imp.perche = _val(row, col_perche)
+    imp.come = _val(row, col_come)
+    imp.cosa = _val(row, col_cosa)
     url_video = _primo_url(_val(row, col_video))
     if not url_video:
         url_video = _primo_url(_val(row, col_foto))
@@ -296,7 +338,7 @@ def _import_impresa(diario, numero: int, row: tuple,
     PostoAzione.objects.filter(impresa=imp).delete()
     for b in _parse_blocchi(_val(row, col_posti)):
         cosa = b.get("posto d'azione", b.get("posto", "")).strip()
-        chi  = b.get("nome", "").strip()
+        chi = b.get("nome", "").strip()
         if cosa:
             PostoAzione.objects.create(impresa=imp, chi=chi[:200], cosa=cosa[:300])
 
@@ -310,8 +352,11 @@ def _import_impresa(diario, numero: int, row: tuple,
         stato = _STATO_SPECIALITA_MAP.get(stato_raw, "in_cammino")
         if nome:
             EsitoSpecialita.objects.create(
-                impresa=imp, tipo=TipoEsito.SPECIALITA,
-                chi=chi, nome=nome, stato=stato,
+                impresa=imp,
+                tipo=TipoEsito.SPECIALITA,
+                chi=chi,
+                nome=nome,
+                stato=stato,
             )
 
     # Brevetti: "Brevetto: nome, Nome: chi, Conquistata: stato"
@@ -324,8 +369,11 @@ def _import_impresa(diario, numero: int, row: tuple,
         stato = _STATO_SPECIALITA_MAP.get(stato_raw, "in_cammino")
         if nome:
             EsitoSpecialita.objects.create(
-                impresa=imp, tipo=TipoEsito.BREVETTO,
-                chi=chi, nome=nome, stato=stato,
+                impresa=imp,
+                tipo=TipoEsito.BREVETTO,
+                chi=chi,
+                nome=nome,
+                stato=stato,
             )
 
 
@@ -333,13 +381,14 @@ def _import_impresa(diario, numero: int, row: tuple,
 # Import Risposte staff
 # ---------------------------------------------------------------------------
 
+
 def _import_riga_staff(row: tuple, edizione, dry_run: bool, verbosity: int) -> str:
     from apps.diaries.models import RelazioneFinale, StatoDiario
 
     nome_sq = _val(row, 5)
     reparto = _val(row, 7)
-    gruppo  = _val(row, 8)
-    zona    = _val(row, 9)
+    gruppo = _val(row, 8)
+    zona = _val(row, 9)
 
     diario = _trova_diario(nome_sq, reparto, gruppo, zona, edizione)
     if not diario:
@@ -351,10 +400,10 @@ def _import_riga_staff(row: tuple, edizione, dry_run: bool, verbosity: int) -> s
     try:
         with transaction.atomic():
             rel, _ = RelazioneFinale.objects.get_or_create(diario=diario)
-            rel.sintesi_impresa_1  = _val(row, 11)
-            rel.sintesi_impresa_2  = _val(row, 12)
-            rel.sintesi_missione   = _val(row, 13)
-            rel.considerazioni     = _val(row, 14)
+            rel.sintesi_impresa_1 = _val(row, 11)
+            rel.sintesi_impresa_2 = _val(row, 12)
+            rel.sintesi_missione = _val(row, 13)
+            rel.considerazioni = _val(row, 14)
             conquistata_raw = _val(row, 15).strip().lower()
             if conquistata_raw == "si":
                 rel.specialita_conquistata = True
@@ -375,29 +424,36 @@ def _import_riga_staff(row: tuple, edizione, dry_run: bool, verbosity: int) -> s
 # Command
 # ---------------------------------------------------------------------------
 
+
 class Command(BaseCommand):
     help = "Importa diari da Excel Jotform 'EG - Diario della Specialità di Squadriglia'."
 
     def add_arguments(self, parser):
         parser.add_argument("file", nargs="?", help="Percorso del file Excel (.xlsx)")
         parser.add_argument(
-            "--edizione", type=int, default=None,
+            "--edizione",
+            type=int,
+            default=None,
             help="PK dell'edizione target (default: edizione aperta più recente).",
         )
         parser.add_argument(
-            "--solo-staff", action="store_true",
+            "--solo-staff",
+            action="store_true",
             help="Importa solo il foglio 'Risposte staff' (relazioni finali).",
         )
         parser.add_argument(
-            "--solo-eg", action="store_true",
+            "--solo-eg",
+            action="store_true",
             help="Importa solo il foglio 'Risposte EG' (diari squadriglia).",
         )
         parser.add_argument(
-            "--dry-run", action="store_true",
+            "--dry-run",
+            action="store_true",
             help="Stampa le operazioni senza salvare nulla.",
         )
         parser.add_argument(
-            "--importa-foto", action="store_true",
+            "--importa-foto",
+            action="store_true",
             help="Importa le foto da Google Drive (richiede --foto-folder-id e --foto-account).",
         )
         parser.add_argument(
@@ -409,13 +465,15 @@ class Command(BaseCommand):
             help="Email account Google Drive (deve essere in DriveCredenziali).",
         )
         parser.add_argument(
-            "--versione", action="store_true",
+            "--versione",
+            action="store_true",
             help="Stampa la versione dell'applicazione e il commit corrente, poi esce.",
         )
 
     def handle(self, *args, **options):
         if options["versione"]:
             from django.conf import settings
+
             versione = getattr(settings, "APP_VERSION", "?")
             commit = getattr(settings, "APP_COMMIT", "?")
             self.stdout.write(f"{versione} ({commit})")
@@ -429,7 +487,7 @@ class Command(BaseCommand):
         from apps.editions.models import Edizione, StatoEdizione
 
         file_path = options["file"]
-        dry_run   = options["dry_run"]
+        dry_run = options["dry_run"]
         verbosity = options["verbosity"]
 
         # Edizione
@@ -440,8 +498,9 @@ class Command(BaseCommand):
                 raise CommandError(f"Edizione {options['edizione']} non trovata.") from None
         else:
             edizione = (
-                Edizione.objects
-                .filter(stato__in=[StatoEdizione.APERTA, StatoEdizione.IN_VALUTAZIONE])
+                Edizione.objects.filter(
+                    stato__in=[StatoEdizione.APERTA, StatoEdizione.IN_VALUTAZIONE]
+                )
                 .order_by("-anno")
                 .first()
             )
@@ -460,7 +519,7 @@ class Command(BaseCommand):
             raise CommandError(f"Errore apertura file: {exc}") from exc
 
         solo_staff = options["solo_staff"]
-        solo_eg    = options["solo_eg"]
+        solo_eg = options["solo_eg"]
 
         # --- Foglio Risposte EG ---
         matched_pks: set[int] = set()
@@ -493,28 +552,32 @@ class Command(BaseCommand):
             # Diari non presenti nel file → torna a NON_INIZIATO se erano IN_COMPILAZIONE
             if not dry_run:
                 from apps.diaries.models import Diario, StatoDiario
+
                 resettati = (
-                    Diario.objects
-                    .filter(edizione=edizione, stato=StatoDiario.IN_COMPILAZIONE)
+                    Diario.objects.filter(edizione=edizione, stato=StatoDiario.IN_COMPILAZIONE)
                     .exclude(pk__in=matched_pks)
                     .update(stato=StatoDiario.NON_INIZIATO)
                 )
                 if resettati:
-                    self.stdout.write(self.style.WARNING(
-                        f"  {resettati} diari senza risposta nel file reimpostati a 'Non iniziato'."
-                    ))
+                    self.stdout.write(
+                        self.style.WARNING(
+                            f"  {resettati} diari senza risposta nel file reimpostati a 'Non iniziato'."
+                        )
+                    )
             elif verbosity >= 1:
                 from apps.diaries.models import Diario, StatoDiario
+
                 da_resettare = (
-                    Diario.objects
-                    .filter(edizione=edizione, stato=StatoDiario.IN_COMPILAZIONE)
+                    Diario.objects.filter(edizione=edizione, stato=StatoDiario.IN_COMPILAZIONE)
                     .exclude(pk__in=matched_pks)
                     .count()
                 )
                 if da_resettare:
-                    self.stdout.write(self.style.WARNING(
-                        f"  (dry-run) {da_resettare} diari verrebbero reimpostati a 'Non iniziato'."
-                    ))
+                    self.stdout.write(
+                        self.style.WARNING(
+                            f"  (dry-run) {da_resettare} diari verrebbero reimpostati a 'Non iniziato'."
+                        )
+                    )
 
         # --- Foglio Risposte staff ---
         if not solo_eg:
@@ -536,15 +599,15 @@ class Command(BaseCommand):
                     err2 += 1
                     self.stdout.write(self.style.ERROR(f"  riga {i}: {risultato}"))
             self.stdout.write(
-                self.style.SUCCESS(f"  Risposte staff: {ok2} importate, {skip2} saltate, {err2} errori.")
+                self.style.SUCCESS(
+                    f"  Risposte staff: {ok2} importate, {skip2} saltate, {err2} errori."
+                )
             )
 
         # --- Foto da Google Drive ---
         if options["importa_foto"]:
             if not options["foto_folder_id"] or not options["foto_account"]:
-                raise CommandError(
-                    "--importa-foto richiede --foto-folder-id e --foto-account."
-                )
+                raise CommandError("--importa-foto richiede --foto-folder-id e --foto-account.")
             self._importa_foto(
                 wb=wb,
                 edizione=edizione,
@@ -560,8 +623,7 @@ class Command(BaseCommand):
     # Import foto da Google Drive (copia sorgente → cartella allegati diario)
     # ------------------------------------------------------------------
 
-    def _importa_foto(self, wb, edizione, folder_id, account_email,
-                      dry_run, verbosity):
+    def _importa_foto(self, wb, edizione, folder_id, account_email, dry_run, verbosity):
         import io
 
         from googleapiclient.http import MediaIoBaseDownload, MediaIoBaseUpload
@@ -584,9 +646,7 @@ class Command(BaseCommand):
         service = _build_drive_service(cred)
         modulo_map = self._build_filename_modulo_map(wb)
         self.stdout.write(f"  Ridimensionamento immagini: max {max_px}px.")
-        self.stdout.write(
-            f"\n→ Foto Drive (sorgente: {folder_id}, account: {account_email})…"
-        )
+        self.stdout.write(f"\n→ Foto Drive (sorgente: {folder_id}, account: {account_email})…")
 
         sottocartelle = self._lista_sottocartelle(service, folder_id)
         self.stdout.write(f"  {len(sottocartelle)} sottocartelle trovate.")
@@ -607,9 +667,7 @@ class Command(BaseCommand):
             diario = _trova_diario(nome_sq, reparto, gruppo, zona_core, edizione)
             if not diario:
                 err += 1
-                self.stdout.write(
-                    self.style.ERROR(f"  Diario non trovato per: {nome_cartella}")
-                )
+                self.stdout.write(self.style.ERROR(f"  Diario non trovato per: {nome_cartella}"))
                 continue
 
             # Assicura che la sottocartella allegati del diario esista su Drive
@@ -617,9 +675,7 @@ class Command(BaseCommand):
                 assicura_cartelle_diario(diario)
                 diario.refresh_from_db(fields=["drive_folder_allegati_id"])
             dest_folder_id = (
-                diario.drive_folder_allegati_id
-                or edizione.drive_folder_allegati_id
-                or None
+                diario.drive_folder_allegati_id or edizione.drive_folder_allegati_id or None
             )
 
             files = self._lista_file(service, cartella["id"])
@@ -677,9 +733,7 @@ class Command(BaseCommand):
                 # Il file sorgente NON viene mai modificato/spostato/eliminato.
                 try:
                     buf = io.BytesIO()
-                    dl = MediaIoBaseDownload(
-                        buf, service.files().get_media(fileId=f["id"])
-                    )
+                    dl = MediaIoBaseDownload(buf, service.files().get_media(fileId=f["id"]))
                     done = False
                     while not done:
                         _, done = dl.next_chunk()
@@ -693,11 +747,15 @@ class Command(BaseCommand):
                     media = MediaIoBaseUpload(
                         io.BytesIO(resized_bytes), mimetype=new_mime, resumable=False
                     )
-                    uploaded = service.files().create(
-                        body={"name": new_name, "parents": [dest_folder_id]},
-                        media_body=media,
-                        fields="id,name,size,mimeType",
-                    ).execute()
+                    uploaded = (
+                        service.files()
+                        .create(
+                            body={"name": new_name, "parents": [dest_folder_id]},
+                            media_body=media,
+                            fields="id,name,size,mimeType",
+                        )
+                        .execute()
+                    )
                 except Exception as exc:
                     self.stdout.write(self.style.ERROR(f"    Errore upload {filename}: {exc}"))
                     continue
@@ -816,9 +874,7 @@ class Command(BaseCommand):
                 kwargs["pageToken"] = page_token
             resp = service.files().list(**kwargs).execute()
             for sub in resp.get("files", []):
-                risultati.extend(
-                    Command._lista_file(service, sub["id"], _depth + 1)
-                )
+                risultati.extend(Command._lista_file(service, sub["id"], _depth + 1))
             page_token = resp.get("nextPageToken")
             if not page_token:
                 break

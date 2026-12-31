@@ -1,5 +1,6 @@
 """Percorsi serviti da Django dopo il passaggio alla SPA: pagine d'errore statiche,
 manutenzione, CSP, URL rimasti e rimossi."""
+
 from pathlib import Path
 
 import pytest
@@ -13,8 +14,15 @@ TEMPLATES = Path(settings.BASE_DIR) / "templates"
 
 
 @pytest.mark.parametrize(
-    "nome", ["403.html", "404.html", "500.html", "403_csrf.html", "403_mfa.html",
-             "siteconfig/manutenzione.html"],
+    "nome",
+    [
+        "403.html",
+        "404.html",
+        "500.html",
+        "403_csrf.html",
+        "403_mfa.html",
+        "siteconfig/manutenzione.html",
+    ],
 )
 def test_pagine_errore_autonome(nome):
     """HTML statico: niente ereditarietà, tag o statici del tema (devono reggere anche a DB giù)."""
@@ -121,18 +129,35 @@ def test_proxy_csp_larga_e_solo_admin(client):
 
 
 class TestUrl:
-    @pytest.mark.parametrize("percorso", [
-        "/healthz/", "/admin/", "/drive/oauth/callback/", "/impostazioni/gmail-smtp/oauth/callback/",
-        "/anymail/webhook/", "/mailadmin/", "/celery/x", "/_allauth/browser/v1/auth/session",
-        "/api/v1/sito",
-    ])
+    @pytest.mark.parametrize(
+        "percorso",
+        [
+            "/healthz/",
+            "/admin/",
+            "/drive/oauth/callback/",
+            "/impostazioni/gmail-smtp/oauth/callback/",
+            "/anymail/webhook/",
+            "/mailadmin/",
+            "/celery/x",
+            "/_allauth/browser/v1/auth/session",
+            "/api/v1/sito",
+        ],
+    )
     def test_percorsi_rimasti(self, percorso):
         resolve(percorso)
 
-    @pytest.mark.parametrize("nome", [
-        "home", "diaries:list", "editions:list", "siteconfig:impostazioni", "hijack:acquire",
-        "account_login", "accounts:profilo",
-    ])
+    @pytest.mark.parametrize(
+        "nome",
+        [
+            "home",
+            "diaries:list",
+            "editions:list",
+            "siteconfig:impostazioni",
+            "hijack:acquire",
+            "account_login",
+            "accounts:profilo",
+        ],
+    )
     def test_interfaccia_django_rimossa(self, nome):
         with pytest.raises(NoReverseMatch):
             reverse(nome)

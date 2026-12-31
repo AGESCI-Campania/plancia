@@ -1,4 +1,5 @@
 """Impianto comune dell'API: gestori di errore e fixture per ruolo."""
+
 import pytest
 
 from apps.api.tests.conftest import RUOLI_TEST

@@ -1,4 +1,5 @@
 """Servizi dell'anagrafica: ricerca dei Soci per l'autocompletamento."""
+
 from __future__ import annotations
 
 from django.db.models import Q, QuerySet

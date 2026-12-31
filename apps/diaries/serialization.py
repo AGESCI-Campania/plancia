@@ -3,6 +3,7 @@
 
 Nati per gli endpoint JSON della PWA 2.x (rimossi in Plancia 3).
 """
+
 from __future__ import annotations
 
 from datetime import date
@@ -32,6 +33,7 @@ SCELTE_STATO_SPECIALITA: list[str] = [c[0] for c in StatoSpecialita.choices]
 # ---------------------------------------------------------------------------
 # Validatori campo singolo
 # ---------------------------------------------------------------------------
+
 
 def _str_field(data: dict, key: str, max_length: int = 255) -> str:
     val = data.get(key, "")
@@ -98,6 +100,7 @@ def _opt_int_field(data: dict, key: str) -> int | None:
 # Helper nested (create / update / delete by id)
 # ---------------------------------------------------------------------------
 
+
 def _validate_nested(items: list, validate_fn) -> tuple[list[dict], dict]:
     """Valida una lista di oggetti nested; raccoglie tutti gli errori prima di fallire."""
     cleaned, errors = [], {}
@@ -139,6 +142,7 @@ def _sync_nested(qs, cleaned_items: list[dict], model_class, apply_fn, **create_
 # Serializzatori di lettura
 # ---------------------------------------------------------------------------
 
+
 def _anagrafica_data(anagrafica, diario) -> dict:
     return {
         "squadriglia_nome": diario.squadriglia.nome,
@@ -171,6 +175,7 @@ def _presentazione_data(pres) -> dict:
 
 def _impresa_data(impresa) -> dict:
     from apps.diaries.models import TipoEsito
+
     return {
         "titolo": impresa.titolo,
         "data_inizio": impresa.data_inizio.isoformat() if impresa.data_inizio else None,
@@ -180,8 +185,7 @@ def _impresa_data(impresa) -> dict:
         "cosa": impresa.cosa,
         "link_esterno": impresa.link_esterno,
         "posti_azione": [
-            {"id": p.pk, "chi": p.chi, "cosa": p.cosa}
-            for p in impresa.posti_azione.all()
+            {"id": p.pk, "chi": p.chi, "cosa": p.cosa} for p in impresa.posti_azione.all()
         ],
         "specialita": [
             {"id": e.pk, "chi": e.chi, "nome": e.nome, "stato": e.stato}
@@ -225,6 +229,7 @@ def _valutazione_data(val) -> dict:
 # ---------------------------------------------------------------------------
 # Validatori nested per write (moduli diario)
 # ---------------------------------------------------------------------------
+
 
 def _validate_membro(item: dict) -> dict:
     errors: dict[str, list] = {}
@@ -286,6 +291,7 @@ def _apply_posto_azione(obj, fields: dict) -> None:
 
 def _validate_esito(choices: list[str]):
     """Ritorna una funzione di validazione per EsitoSpecialita con le scelte date."""
+
     def _validate(item: dict) -> dict:
         errors: dict[str, list] = {}
         out: dict = {}
@@ -314,17 +320,20 @@ def _validate_esito(choices: list[str]):
 
 def _apply_esito(tipo: str):
     """Ritorna una funzione di apply per EsitoSpecialita del tipo dato."""
+
     def _apply(obj, fields: dict) -> None:
         obj.tipo = tipo
         obj.chi = fields["chi"]
         obj.nome = fields["nome"]
         obj.stato = fields["stato"]
+
     return _apply
 
 
 # ---------------------------------------------------------------------------
 # Validatori di modulo completi (router API)
 # ---------------------------------------------------------------------------
+
 
 def _validate_anagrafica(data: dict, is_staff: bool) -> dict:
     errors: dict[str, list] = {}

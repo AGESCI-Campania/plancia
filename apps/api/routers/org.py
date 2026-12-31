@@ -18,9 +18,7 @@ router = Router(tags=["org"])
 def get_albero(request):
     from apps.org.models import Zona
 
-    zone = Zona.objects.prefetch_related(
-        "gruppi__reparti__squadriglie"
-    ).order_by("nome")
+    zone = Zona.objects.prefetch_related("gruppi__reparti__squadriglie").order_by("nome")
 
     return [
         ZonaSchema(
@@ -35,8 +33,7 @@ def get_albero(request):
                             id=r.pk,
                             nome=r.nome,
                             squadriglie=[
-                                SquadrigliaSchema(id=s.pk, nome=s.nome)
-                                for s in r.squadriglie.all()
+                                SquadrigliaSchema(id=s.pk, nome=s.nome) for s in r.squadriglie.all()
                             ],
                         )
                         for r in g.reparti.all()
@@ -78,8 +75,14 @@ def cerca_soci(
         categoria = "ragazzo"
     return [
         SocioAutocompleteSchema(
-            id=s.pk, user_pk=utente_pk(s), codice_socio=s.codice_socio, categoria=s.categoria,
-            nome=s.nome, cognome=s.cognome, gruppo=s.gruppo.nome, zona=s.zona.nome,
+            id=s.pk,
+            user_pk=utente_pk(s),
+            codice_socio=s.codice_socio,
+            categoria=s.categoria,
+            nome=s.nome,
+            cognome=s.cognome,
+            gruppo=s.gruppo.nome,
+            zona=s.zona.nome,
             label=etichetta(s),
         )
         for s in _cerca(q, categoria, ruolo)

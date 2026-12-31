@@ -1,5 +1,6 @@
 # apps/storage_drive/views.py
 """Callback OAuth Google Drive (l'avvio del flusso è `POST /api/v1/drive/oauth`)."""
+
 from urllib.parse import urlencode
 
 from django.shortcuts import redirect
@@ -34,6 +35,6 @@ class DriveOAuthCallbackView(View):
             esito = completa_oauth_drive(request)
         except OAuthDriveErrore as exc:
             return redirect(url_spa_esito_oauth(edizione_pk, False, str(exc)))
-        return redirect(url_spa_esito_oauth(
-            esito.edizione_pk, True, f"Account Drive {esito.email} collegato."
-        ))
+        return redirect(
+            url_spa_esito_oauth(esito.edizione_pk, True, f"Account Drive {esito.email} collegato.")
+        )

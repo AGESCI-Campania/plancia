@@ -53,30 +53,51 @@ class AllegatoInline(admin.TabularInline):
 @admin.register(Diario)
 class DiarioAdmin(admin.ModelAdmin):
     list_display = (
-        "squadriglia", "edizione", "tipo", "stato",
-        "scadenza_riferimento", "csq", "crp", "is_pubblicato",
+        "squadriglia",
+        "edizione",
+        "tipo",
+        "stato",
+        "scadenza_riferimento",
+        "csq",
+        "crp",
+        "is_pubblicato",
     )
     list_filter = ("edizione", "stato", "tipo", "scadenza_riferimento")
     search_fields = (
         "squadriglia__nome",
-        "csq__cognome", "csq__nome",
-        "crp__cognome", "crp__nome",
+        "csq__cognome",
+        "csq__nome",
+        "crp__cognome",
+        "crp__nome",
     )
     autocomplete_fields = ["squadriglia", "csq", "crp"]
     raw_id_fields = ["edizione"]
     readonly_fields = (
-        "stato", "creato_at", "aggiornato_at",
-        "inviato_at", "csq_completato_at", "pubblicato_at",
+        "stato",
+        "creato_at",
+        "aggiornato_at",
+        "inviato_at",
+        "csq_completato_at",
+        "pubblicato_at",
     )
     fieldsets = (
         (None, {"fields": ("edizione", "squadriglia", "tipo", "scadenza_riferimento")}),
         ("Persone", {"fields": ("csq", "crp")}),
-        ("Stato", {
-            "fields": ("stato", "inviato_at", "csq_completato_at", "pubblicato_at"),
-        }),
+        (
+            "Stato",
+            {
+                "fields": ("stato", "inviato_at", "csq_completato_at", "pubblicato_at"),
+            },
+        ),
         ("Timestamp", {"fields": ("creato_at", "aggiornato_at"), "classes": ("collapse",)}),
     )
-    inlines = [AnagraficaInline, PresentazioneInline, ImpresaInline, RelazioneFinaleInline, AllegatoInline]
+    inlines = [
+        AnagraficaInline,
+        PresentazioneInline,
+        ImpresaInline,
+        RelazioneFinaleInline,
+        AllegatoInline,
+    ]
     actions = ["invia_diari", "avvia_valutazione"]
 
     @admin.display(description="pubblicato", boolean=True)

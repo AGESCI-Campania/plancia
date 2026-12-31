@@ -40,6 +40,7 @@ _ERRORI = {401: ErroreSchema, 403: ErroreSchema, 404: ErroreSchema, 422: ErroreV
 # Conversioni
 # ---------------------------------------------------------------------------
 
+
 def _email_reale(email: str | None) -> str | None:
     return email if email and not email.endswith("@noemail.internal") else None
 
@@ -67,8 +68,11 @@ def _persona(socio) -> PersonaInvitoSchema | None:
     if socio is None:
         return None
     return PersonaInvitoSchema(
-        socio_id=socio.pk, nome=socio.nome, cognome=socio.cognome,
-        email=_email_reale(socio.email), provvisorio=bool(getattr(socio, "provvisorio", False)),
+        socio_id=socio.pk,
+        nome=socio.nome,
+        cognome=socio.cognome,
+        email=_email_reale(socio.email),
+        provvisorio=bool(getattr(socio, "provvisorio", False)),
     )
 
 
@@ -80,8 +84,10 @@ def _edizione(ed) -> EdizioneInvitiSchema | None:
 # Gestione inviti (staff)
 # ---------------------------------------------------------------------------
 
+
 @router.get(
-    "/inviti/riepilogo", response={200: RiepilogoInvitiSchema, **_ERRORI},
+    "/inviti/riepilogo",
+    response={200: RiepilogoInvitiSchema, **_ERRORI},
     summary="Riepilogo inviti dell'edizione attiva (contatori e filtri)",
 )
 def riepilogo_inviti(request):
@@ -92,8 +98,9 @@ def riepilogo_inviti(request):
     edizione = service.edizione_inviti_attiva()
     etichetta = BackendPosta(Impostazioni.get().email_backend_massivo).label
     if not edizione:
-        return RiepilogoInvitiSchema(edizione=None, contatori=None, zone=[], gruppi=[],
-                                     backend_massivo_display=etichetta)
+        return RiepilogoInvitiSchema(
+            edizione=None, contatori=None, zone=[], gruppi=[], backend_massivo_display=etichetta
+        )
     diari = service.diari_con_ultimi_inviti(edizione)
     return RiepilogoInvitiSchema(
         edizione=_edizione(edizione),
@@ -117,16 +124,15 @@ def _corrisponde(d, filtri: FiltriInviti) -> bool:
     if filtri.gruppo and gruppo.nome != filtri.gruppo:
         return False
     if filtri.q:
-        testo = " ".join(
-            f"{s.cognome} {s.nome}" for s in (d.csq, d.crp) if s is not None
-        ).lower()
+        testo = " ".join(f"{s.cognome} {s.nome}" for s in (d.csq, d.crp) if s is not None).lower()
         if filtri.q.strip().lower() not in testo:
             return False
     return True
 
 
 @router.get(
-    "/inviti", response={200: list[RigaInvitiSchema], **_ERRORI},
+    "/inviti",
+    response={200: list[RigaInvitiSchema], **_ERRORI},
     summary="Inviti dell'edizione attiva, un diario per riga (filtri zona, gruppo, ricerca)",
 )
 @paginate(LimitOffsetPagination)
@@ -143,23 +149,26 @@ def lista_inviti(request, filtri: Query[FiltriInviti]):
         if not _corrisponde(d, filtri):
             continue
         rep = d.squadriglia.reparto
-        righe.append(RigaInvitiSchema(
-            diario_id=d.pk,
-            squadriglia=d.squadriglia.nome,
-            reparto=rep.nome,
-            gruppo=rep.gruppo.nome,
-            zona=rep.gruppo.zona.nome,
-            csq=_persona(d.csq),
-            crp=_persona(d.crp),
-            ultimo_invito_csq=_invito(d.ultimo_invito_csq),
-            ultimo_invito_crp=_invito(d.ultimo_invito_crp),
-            inviti_reinviabili=[i.pk for i in d.inviti.all() if i.stato == StatoInvito.INVIATO],
-        ))
+        righe.append(
+            RigaInvitiSchema(
+                diario_id=d.pk,
+                squadriglia=d.squadriglia.nome,
+                reparto=rep.nome,
+                gruppo=rep.gruppo.nome,
+                zona=rep.gruppo.zona.nome,
+                csq=_persona(d.csq),
+                crp=_persona(d.crp),
+                ultimo_invito_csq=_invito(d.ultimo_invito_csq),
+                ultimo_invito_crp=_invito(d.ultimo_invito_crp),
+                inviti_reinviabili=[i.pk for i in d.inviti.all() if i.stato == StatoInvito.INVIATO],
+            )
+        )
     return righe
 
 
 @router.post(
-    "/inviti/invia-edizione", response={202: EsitoNotificaSchema, **_ERRORI},
+    "/inviti/invia-edizione",
+    response={202: EsitoNotificaSchema, **_ERRORI},
     summary="Invia gli inviti dell'edizione attiva ai Capi Reparto o ai Capi Squadriglia",
 )
 def invia_inviti_edizione(request, payload: InviaInvitiEdizioneIn):
@@ -173,7 +182,8 @@ def invia_inviti_edizione(request, payload: InviaInvitiEdizioneIn):
 
 
 @router.post(
-    "/diari/{int:diario_id}/inviti", response={202: EsitoNotificaSchema, **_ERRORI},
+    "/diari/{int:diario_id}/inviti",
+    response={202: EsitoNotificaSchema, **_ERRORI},
     summary="Invia gli inviti mancanti di un diario (Capo Squadriglia e/o Capo Reparto)",
 )
 def invia_inviti_diario(request, diario_id: int, payload: InviaInvitiDiarioIn):
@@ -190,8 +200,10 @@ def invia_inviti_diario(request, diario_id: int, payload: InviaInvitiDiarioIn):
 # Capo Reparto
 # ---------------------------------------------------------------------------
 
+
 @router.get(
-    "/inviti/miei", response={200: InvitiCrpSchema, **_ERRORI},
+    "/inviti/miei",
+    response={200: InvitiCrpSchema, **_ERRORI},
     summary="Inviti ai Capi Squadriglia dei propri diari (Capo Reparto)",
 )
 def inviti_crp(request):
@@ -208,8 +220,9 @@ def inviti_crp(request):
             reparto=str(d.squadriglia.reparto),
             csq=_persona(d.csq),
             ultimo_invito_csq=_invito(d.ultimo_invito_csq),
-            reinviabile=bool(d.ultimo_invito_csq
-                             and d.ultimo_invito_csq.stato != StatoInvito.ATTIVATO),
+            reinviabile=bool(
+                d.ultimo_invito_csq and d.ultimo_invito_csq.stato != StatoInvito.ATTIVATO
+            ),
         )
         for d in service.diari_inviti_crp(edizione, request.auth.socio)
     ]
@@ -217,7 +230,8 @@ def inviti_crp(request):
 
 
 @router.post(
-    "/inviti/{int:invito_id}/reinvia", response={200: ReinvioSchema, **_ERRORI},
+    "/inviti/{int:invito_id}/reinvia",
+    response={200: ReinvioSchema, **_ERRORI},
     summary="Reinvia un invito (nuovo link, il precedente scade)",
 )
 def reinvia(request, invito_id: int):
@@ -229,13 +243,16 @@ def reinvia(request, invito_id: int):
     invito = get_object_or_404(Invito.objects.select_related("diario", "utente"), pk=invito_id)
     service.verifica_reinvio(user, invito)
     nuovo = service.reinvia_invito(invito)
-    return {"detail": f"Invito reinviato a {_email_reale(invito.utente.email) or 'destinatario'}.",
-            "invito": _invito(nuovo)}
+    return {
+        "detail": f"Invito reinviato a {_email_reale(invito.utente.email) or 'destinatario'}.",
+        "invito": _invito(nuovo),
+    }
 
 
 # ---------------------------------------------------------------------------
 # Attivazione account (pubblica)
 # ---------------------------------------------------------------------------
+
 
 def _invito_da_token(token: uuid.UUID):
     from apps.notifications.models import Invito
@@ -247,7 +264,8 @@ def _invito_da_token(token: uuid.UUID):
 
 
 @router.get(
-    "/inviti/{uuid:token}", auth=None,
+    "/inviti/{uuid:token}",
+    auth=None,
     response={200: InvitoPubblicoSchema, 404: ErroreSchema},
     summary="Dati dell'invito per la pagina di attivazione (pubblico)",
 )
@@ -277,9 +295,14 @@ def invito_pubblico(request, token: uuid.UUID):
 
 
 @router.post(
-    "/inviti/{uuid:token}/attiva", auth=None,
-    response={200: AttivazioneSchema, 403: ErroreSchema, 404: ErroreSchema,
-              422: ErroreValidazioneSchema},
+    "/inviti/{uuid:token}/attiva",
+    auth=None,
+    response={
+        200: AttivazioneSchema,
+        403: ErroreSchema,
+        404: ErroreSchema,
+        422: ErroreValidazioneSchema,
+    },
     summary="Attiva l'account dall'invito ed effettua il login nella sessione (pubblico)",
 )
 def attiva_invito(request, token: uuid.UUID, payload: AttivaInvitoIn):
@@ -304,7 +327,9 @@ def attiva_invito(request, token: uuid.UUID, payload: AttivaInvitoIn):
     if not service.login_da_invito_consentito(utente):
         return AttivazioneSchema(
             detail="Invito attivato: accedi con le tue credenziali.",
-            ruolo=utente.ruolo, diario_id=invito.diario_id, login=False,
+            ruolo=utente.ruolo,
+            diario_id=invito.diario_id,
+            login=False,
         )
     utente.backend = "django.contrib.auth.backends.ModelBackend"
     login(request, utente)

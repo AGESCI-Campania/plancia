@@ -5,6 +5,7 @@ Due client supportati:
 - browser: cookie di sessione Django standard (request.user già valorizzato da AuthenticationMiddleware)
 - app:     header X-Session-Token → chiave di sessione emessa da /_allauth/app/v1/auth/login
 """
+
 from __future__ import annotations
 
 from django.contrib.auth import SESSION_KEY
@@ -34,7 +35,7 @@ class SessionTokenAuth(APIKeyHeader):
         try:
             user_id = session[SESSION_KEY]
             user = User.objects.get(pk=user_id)
-        except (KeyError, User.DoesNotExist):
+        except KeyError, User.DoesNotExist:
             return None
         if not user.is_active:
             return None

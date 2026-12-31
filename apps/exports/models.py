@@ -53,5 +53,6 @@ class PdfTemplate(models.Model):
     def __str__(self) -> str:
         return f"{self.chiave} v{self.versione}"
 
+
 # TODO (Claude Code): viste "scarica template" (default o attivo) e "carica template"
 # (crea nuova versione attiva), riservate agli Admin in Impostazioni.

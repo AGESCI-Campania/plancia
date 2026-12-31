@@ -4,6 +4,7 @@
 I token non si mostrano: le credenziali si creano solo dal collegamento OAuth (SPA) e qui
 si possono solo consultare o eliminare per scollegare un account.
 """
+
 from django.contrib import admin
 
 from apps.storage_drive.models import DriveCredenziali, DriveFile

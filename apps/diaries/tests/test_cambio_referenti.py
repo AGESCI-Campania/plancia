@@ -4,6 +4,7 @@
 Permessi e validazioni di cambio CSQ/CRP del singolo diario sono coperti dai test API
 (`apps/api/tests/test_diari.py`, sezione "Cambio referenti").
 """
+
 import pytest
 from django.core.exceptions import PermissionDenied, ValidationError
 
@@ -13,7 +14,9 @@ from apps.diaries.models import Diario, StatoDiario
 
 class TestCambiaCrpReparto:
     def test_aggiorna_diari_non_inviati(self, diario, user_admin, socio_crp_alt):
-        nuovo, n = service.cambia_crp_reparto(diario.squadriglia.reparto, socio_crp_alt.pk, user_admin)
+        nuovo, n = service.cambia_crp_reparto(
+            diario.squadriglia.reparto, socio_crp_alt.pk, user_admin
+        )
         assert (nuovo, n) == (socio_crp_alt, 1)
         diario.refresh_from_db()
         assert diario.crp == socio_crp_alt
@@ -22,7 +25,10 @@ class TestCambiaCrpReparto:
         self, db, edizione, squadriglia, socio_csq, socio_crp, socio_crp_alt, user_admin
     ):
         inviato = Diario.objects.create(
-            edizione=edizione, squadriglia=squadriglia, csq=socio_csq, crp=socio_crp,
+            edizione=edizione,
+            squadriglia=squadriglia,
+            csq=socio_csq,
+            crp=socio_crp,
             stato=StatoDiario.INVIATO,
         )
         service.cambia_crp_reparto(squadriglia.reparto, socio_crp_alt.pk, user_admin)
@@ -35,12 +41,18 @@ class TestCambiaCrpReparto:
         from apps.org.models import Squadriglia
 
         d1 = Diario.objects.create(
-            edizione=edizione, squadriglia=Squadriglia.objects.create(nome="Leoni", reparto=reparto),
-            csq=socio_csq, crp=socio_crp, stato=StatoDiario.IN_COMPILAZIONE,
+            edizione=edizione,
+            squadriglia=Squadriglia.objects.create(nome="Leoni", reparto=reparto),
+            csq=socio_csq,
+            crp=socio_crp,
+            stato=StatoDiario.IN_COMPILAZIONE,
         )
         d2 = Diario.objects.create(
-            edizione=edizione, squadriglia=Squadriglia.objects.create(nome="Lupi", reparto=reparto),
-            csq=socio_csq_alt, crp=socio_crp, stato=StatoDiario.RELAZIONE_FINALE,
+            edizione=edizione,
+            squadriglia=Squadriglia.objects.create(nome="Lupi", reparto=reparto),
+            csq=socio_csq_alt,
+            crp=socio_crp,
+            stato=StatoDiario.RELAZIONE_FINALE,
         )
         _, n = service.cambia_crp_reparto(reparto, socio_crp_alt.pk, user_admin)
         assert n == 2

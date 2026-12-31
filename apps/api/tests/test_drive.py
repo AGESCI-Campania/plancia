@@ -2,6 +2,7 @@
 
 Le chiamate a Google sono simulate (`_build_drive_service`, `Flow`, `build`).
 """
+
 from __future__ import annotations
 
 from unittest import mock
@@ -20,6 +21,7 @@ def _senza_rate_limit():
     with mock.patch("apps.siteconfig.middleware._rate_limit_check", return_value=(True, 0)):
         yield
 
+
 ACCOUNT = "drive@test.it"
 
 
@@ -31,8 +33,9 @@ def _senza_mfa(settings):
 
 @pytest.fixture
 def credenziali(db):
-    return DriveCredenziali.objects.create(account_email=ACCOUNT, access_token="a",
-                                           refresh_token="r")
+    return DriveCredenziali.objects.create(
+        account_email=ACCOUNT, access_token="a", refresh_token="r"
+    )
 
 
 @pytest.fixture
@@ -53,6 +56,7 @@ def servizio():
 
 # --- OAuth ------------------------------------------------------------------------
 
+
 def test_avvio_oauth_restituisce_url_e_salva_pkce(client_di, edizione, oauth_settings):
     c = client_di("segreteria")
     flow = mock.MagicMock()
@@ -72,8 +76,12 @@ def test_avvio_oauth_restituisce_url_e_salva_pkce(client_di, edizione, oauth_set
 def test_avvio_oauth_permessi_e_errori(client_di, edizione, oauth_settings):
     assert client_di("crp").post("/api/v1/drive/oauth", **json_body({})).status_code == 403
     assert client_di("anonimo").post("/api/v1/drive/oauth", **json_body({})).status_code == 401
-    assert client_di("admin").post("/api/v1/drive/oauth",
-                                   **json_body({"edizione_id": 999999})).status_code == 404
+    assert (
+        client_di("admin")
+        .post("/api/v1/drive/oauth", **json_body({"edizione_id": 999999}))
+        .status_code
+        == 404
+    )
     oauth_settings.GOOGLE_OAUTH_CLIENT_ID = ""
     assert client_di("admin").post("/api/v1/drive/oauth", **json_body({})).status_code == 422
 
@@ -95,8 +103,10 @@ def test_callback_reindirizza_alla_spa_edizione(client_di, edizione, oauth_setti
     flow.credentials.expiry = None
     oauth2 = mock.MagicMock()
     oauth2.userinfo.return_value.get.return_value.execute.return_value = {"email": ACCOUNT}
-    with mock.patch("google_auth_oauthlib.flow.Flow.from_client_config", return_value=flow), \
-            mock.patch("googleapiclient.discovery.build", return_value=oauth2):
+    with (
+        mock.patch("google_auth_oauthlib.flow.Flow.from_client_config", return_value=flow),
+        mock.patch("googleapiclient.discovery.build", return_value=oauth2),
+    ):
         r = c.get("/drive/oauth/callback/?state=st&code=abc")
     assert r.status_code == 302
     assert r.url.startswith(f"/edizioni/{edizione.pk}?drive=ok")
@@ -139,6 +149,7 @@ def test_stato(client_di, credenziali, oauth_settings):
 
 # --- Picker -----------------------------------------------------------------------
 
+
 def test_elenca_cartelle(client_di, credenziali, servizio):
     servizio.files.return_value.list.return_value.execute.return_value = {
         "files": [{"id": "f1", "name": "Allegati"}]
@@ -168,26 +179,38 @@ def test_elenca_cartelle_errore_google(client_di, credenziali, servizio):
 def test_crea_cartella(client_di, credenziali, servizio):
     servizio.files.return_value.create.return_value.execute.return_value = {"id": "nuova"}
     c = client_di("segreteria")
-    r = c.post("/api/v1/drive/cartelle", **json_body({"account": ACCOUNT, "nome": " GV 2098 ",
-                                                       "parent_id": "root1"}))
+    r = c.post(
+        "/api/v1/drive/cartelle",
+        **json_body({"account": ACCOUNT, "nome": " GV 2098 ", "parent_id": "root1"}),
+    )
     assert r.status_code == 201 and r.json() == {"id": "nuova", "nome": "GV 2098"}
     body = servizio.files.return_value.create.call_args.kwargs["body"]
     assert body["parents"] == ["root1"]
-    assert c.post("/api/v1/drive/cartelle",
-                  **json_body({"account": ACCOUNT, "nome": " "})).status_code == 422
-    assert client_di("csq").post("/api/v1/drive/cartelle",
-                                 **json_body({"account": ACCOUNT, "nome": "x"})).status_code == 403
+    assert (
+        c.post("/api/v1/drive/cartelle", **json_body({"account": ACCOUNT, "nome": " "})).status_code
+        == 422
+    )
+    assert (
+        client_di("csq")
+        .post("/api/v1/drive/cartelle", **json_body({"account": ACCOUNT, "nome": "x"}))
+        .status_code
+        == 403
+    )
 
 
 def test_info_cartella(client_di, credenziali, servizio):
     servizio.files.return_value.get.return_value.execute.return_value = {
-        "id": "f1", "name": "Output", "webViewLink": "https://drive.google.com/f1"}
+        "id": "f1",
+        "name": "Output",
+        "webViewLink": "https://drive.google.com/f1",
+    }
     r = client_di("admin").get(f"/api/v1/drive/cartelle/f1?account={ACCOUNT}")
     assert r.status_code == 200
     assert r.json() == {"id": "f1", "nome": "Output", "url": "https://drive.google.com/f1"}
 
 
 # --- Cartelle dell'edizione -----------------------------------------------------------
+
 
 def test_cartelle_edizione_salva_e_blocca(client_di, edizione, credenziali):
     edizione.drive_oauth_account = ACCOUNT
@@ -197,19 +220,35 @@ def test_cartelle_edizione_salva_e_blocca(client_di, edizione, credenziali):
     dati = c.get(url).json()
     assert dati["account_collegato"] is True and dati["cartelle_configurate"] is False
 
-    r = c.put(url, **json_body({"drive_folder_allegati_id": "a1", "drive_folder_output_id": "",
-                                "cartella_diario_format": "{nome_squadriglia}"}))
+    r = c.put(
+        url,
+        **json_body(
+            {
+                "drive_folder_allegati_id": "a1",
+                "drive_folder_output_id": "",
+                "cartella_diario_format": "{nome_squadriglia}",
+            }
+        ),
+    )
     assert r.status_code == 422 and "cartella_diario_format" in r.json()["errori"]
 
-    r = c.put(url, **json_body({"drive_folder_allegati_id": "a1", "drive_folder_output_id": "o1",
-                                "cartella_diario_format": "{id_univoco}_{nome_squadriglia}"}))
+    r = c.put(
+        url,
+        **json_body(
+            {
+                "drive_folder_allegati_id": "a1",
+                "drive_folder_output_id": "o1",
+                "cartella_diario_format": "{id_univoco}_{nome_squadriglia}",
+            }
+        ),
+    )
     assert r.status_code == 200 and r.json()["cartelle_configurate"] is True
 
-    r = c.put(url, **json_body({"drive_folder_allegati_id": "altro", "drive_folder_output_id": "o2"}))
+    r = c.put(
+        url, **json_body({"drive_folder_allegati_id": "altro", "drive_folder_output_id": "o2"})
+    )
     assert r.status_code == 422
     edizione.refresh_from_db()
     assert edizione.drive_folder_allegati_id == "a1"
     assert client_di("crp").get(url).status_code == 403
     assert client_di("admin").get("/api/v1/drive/edizioni/999999").status_code == 404
-
-

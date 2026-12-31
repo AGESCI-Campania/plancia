@@ -1,5 +1,6 @@
 # apps/exports/tasks.py
 """Task Celery per la generazione asincrona di PDF ed Excel. Vedi docs sez. 11."""
+
 import traceback as tb_module
 
 from celery import shared_task
@@ -20,21 +21,27 @@ def task_genera_pdf_diario(diario_pk: int, utente_pk: int | None = None) -> dict
 
     try:
         diario = Diario.objects.select_related(
-            "edizione", "squadriglia__reparto__gruppo__zona", "csq",
+            "edizione",
+            "squadriglia__reparto__gruppo__zona",
+            "csq",
         ).get(pk=diario_pk)
         diario_str = str(diario.squadriglia)
     except Diario.DoesNotExist:
         cache.delete(lock_key)
         LogTaskExport.objects.create(
-            tipo=LogTaskExport.Tipo.PDF, stato=LogTaskExport.Stato.ERRORE,
+            tipo=LogTaskExport.Tipo.PDF,
+            stato=LogTaskExport.Stato.ERRORE,
             messaggio="Diario non trovato",
-            diario_pk=diario_pk, diario_str=diario_str,
-            utente_pk=utente_pk, utente_str=utente_str,
+            diario_pk=diario_pk,
+            diario_str=diario_str,
+            utente_pk=utente_pk,
+            utente_str=utente_str,
         )
         return {"ok": False, "error": "Diario non trovato"}
 
     if utente_pk:
         from apps.accounts.models import User
+
         u = User.objects.filter(pk=utente_pk).first()
         if u:
             utente_str = f"{u.get_full_name()} <{u.email}>"
@@ -45,10 +52,14 @@ def task_genera_pdf_diario(diario_pk: int, utente_pk: int | None = None) -> dict
     except Exception as exc:
         traceback_str = tb_module.format_exc()
         LogTaskExport.objects.create(
-            tipo=LogTaskExport.Tipo.PDF, stato=LogTaskExport.Stato.ERRORE,
-            messaggio=str(exc), traceback_testo=traceback_str,
-            diario_pk=diario_pk, diario_str=diario_str,
-            utente_pk=utente_pk, utente_str=utente_str,
+            tipo=LogTaskExport.Tipo.PDF,
+            stato=LogTaskExport.Stato.ERRORE,
+            messaggio=str(exc),
+            traceback_testo=traceback_str,
+            diario_pk=diario_pk,
+            diario_str=diario_str,
+            utente_pk=utente_pk,
+            utente_str=utente_str,
         )
         _notifica_errore_pdf(utente_pk, diario, str(exc), traceback_str)
         return {"ok": False, "error": str(exc)}
@@ -59,24 +70,32 @@ def task_genera_pdf_diario(diario_pk: int, utente_pk: int | None = None) -> dict
     if diario.edizione.drive_oauth_account:
         try:
             from apps.storage_drive.service import carica_pdf_diario
+
             carica_pdf_diario(diario)
             drive_ok = True
         except Exception as exc:
             traceback_str = tb_module.format_exc()
             LogTaskExport.objects.create(
-                tipo=LogTaskExport.Tipo.PDF, stato=LogTaskExport.Stato.ERRORE,
-                messaggio=f"Errore upload Drive: {exc}", traceback_testo=traceback_str,
-                diario_pk=diario_pk, diario_str=diario_str,
-                utente_pk=utente_pk, utente_str=utente_str,
+                tipo=LogTaskExport.Tipo.PDF,
+                stato=LogTaskExport.Stato.ERRORE,
+                messaggio=f"Errore upload Drive: {exc}",
+                traceback_testo=traceback_str,
+                diario_pk=diario_pk,
+                diario_str=diario_str,
+                utente_pk=utente_pk,
+                utente_str=utente_str,
             )
             _notifica_errore_pdf(utente_pk, diario, f"Errore upload Drive: {exc}", traceback_str)
             return {"ok": True, "drive": False, "drive_error": str(exc)}
 
     LogTaskExport.objects.create(
-        tipo=LogTaskExport.Tipo.PDF, stato=LogTaskExport.Stato.OK,
+        tipo=LogTaskExport.Tipo.PDF,
+        stato=LogTaskExport.Stato.OK,
         messaggio=f"PDF generato. Drive: {'caricato' if drive_ok else 'non configurato'}",
-        diario_pk=diario_pk, diario_str=diario_str,
-        utente_pk=utente_pk, utente_str=utente_str,
+        diario_pk=diario_pk,
+        diario_str=diario_str,
+        utente_pk=utente_pk,
+        utente_str=utente_str,
     )
 
     if utente_pk and drive_ok:
@@ -116,9 +135,7 @@ def _notifica_errore_pdf(utente_pk: int | None, diario, errore: str, traceback_s
                 msg.send(using="standard")
 
         admin_emails = list(
-            User.objects.filter(ruolo=Ruolo.ADMIN)
-            .exclude(email="")
-            .values_list("email", flat=True)
+            User.objects.filter(ruolo=Ruolo.ADMIN).exclude(email="").values_list("email", flat=True)
         )
         if admin_emails:
             corpo_admin = (
@@ -161,16 +178,21 @@ def _invia_mail_pdf(chiave: str, utente_pk: int, diario, link_pdf: str = "") -> 
         imp = Impostazioni.get()
 
         if not link_pdf and chiave == "diario_pdf_pronto":
-            base_url = getattr(settings, "BASE_URL", "https://plancia.agescicampania.net").rstrip("/")
+            base_url = getattr(settings, "BASE_URL", "https://plancia.agescicampania.net").rstrip(
+                "/"
+            )
             link_pdf = f"{base_url}/diari/{diario.pk}/pdf"  # pagina PDF della SPA
 
-        oggetto, corpo = render_mail(chiave, {
-            "nome": utente.first_name or utente.email,
-            "cognome": utente.last_name or "",
-            "titolo_piattaforma": imp.titolo or "Plancia",
-            "squadriglia": str(diario.squadriglia),
-            "link_pdf": link_pdf,
-        })
+        oggetto, corpo = render_mail(
+            chiave,
+            {
+                "nome": utente.first_name or utente.email,
+                "cognome": utente.last_name or "",
+                "titolo_piattaforma": imp.titolo or "Plancia",
+                "squadriglia": str(diario.squadriglia),
+                "link_pdf": link_pdf,
+            },
+        )
 
         soggetti_default = {
             "diario_pdf_in_generazione": f"PDF in generazione — {diario.squadriglia}",
@@ -203,6 +225,7 @@ def task_genera_excel_edizione(edizione_pk: int) -> dict:
     if edizione.drive_oauth_account:
         try:
             from apps.storage_drive.service import carica_excel_edizione
+
             carica_excel_edizione(edizione)
             return {"ok": True, "size": len(excel_bytes), "drive": True}
         except Exception as exc:
@@ -214,6 +237,7 @@ def task_genera_excel_edizione(edizione_pk: int) -> dict:
 # ---------------------------------------------------------------------------
 # Chiave Redis per il lock della generazione massiva
 # ---------------------------------------------------------------------------
+
 
 def lock_key_massivo(edizione_pk: int) -> str:
     return f"pdf_massivo_lock:{edizione_pk}"
@@ -269,17 +293,25 @@ def task_genera_pdf_massivo(self, edizione_pk: int, utente_pk: int | None = None
 
     def _mail(subject: str, body: str, to: list[str]) -> None:
         import contextlib
+
         with contextlib.suppress(Exception):
             EmailMultiAlternatives(
-                subject=subject, body=body, from_email=imp.from_email_completo, to=to,
+                subject=subject,
+                body=body,
+                from_email=imp.from_email_completo,
+                to=to,
             ).send(using="standard")
 
     # --- stati dei diari da includere (inviati o oltre) ----------------------
     from apps.diaries.models import Diario, StatoDiario
 
     stati_inclusi = [
-        StatoDiario.INVIATO, StatoDiario.IN_VALUTAZIONE, StatoDiario.IN_REVISIONE,
-        StatoDiario.APPROVATO, StatoDiario.NON_APPROVATO, StatoDiario.MAGGIORI_INFO,
+        StatoDiario.INVIATO,
+        StatoDiario.IN_VALUTAZIONE,
+        StatoDiario.IN_REVISIONE,
+        StatoDiario.APPROVATO,
+        StatoDiario.NON_APPROVATO,
+        StatoDiario.MAGGIORI_INFO,
     ]
     diari = list(
         Diario.objects.filter(edizione=edizione, stato__in=stati_inclusi)
@@ -297,8 +329,10 @@ def task_genera_pdf_massivo(self, edizione_pk: int, utente_pk: int | None = None
         tipo=LogTaskExport.Tipo.PDF_MASSIVO,
         stato=LogTaskExport.Stato.OK,
         messaggio=f"Avviata generazione massiva: {totale} diari",
-        edizione_pk=edizione_pk, edizione_str=edizione_str,
-        utente_pk=utente_pk, utente_str=utente_str,
+        edizione_pk=edizione_pk,
+        edizione_str=edizione_str,
+        utente_pk=utente_pk,
+        utente_str=utente_str,
     )
 
     if utente and utente.email:
@@ -321,6 +355,7 @@ def task_genera_pdf_massivo(self, edizione_pk: int, utente_pk: int | None = None
                 break
             try:
                 from apps.storage_drive.models import DriveFile, TipoFile
+
                 # Salta se cache già presente
                 if DriveFile.objects.filter(diario=diario, tipo=TipoFile.PDF).exists():
                     link = f"{base_url}/diari/{diario.pk}/pdf"
@@ -331,34 +366,47 @@ def task_genera_pdf_massivo(self, edizione_pk: int, utente_pk: int | None = None
 
                 if edizione.drive_oauth_account:
                     from apps.storage_drive.service import carica_pdf_diario
+
                     carica_pdf_diario(diario)
 
                 link = f"{base_url}/diari/{diario.pk}/pdf"
                 completati.append(f"• {diario.squadriglia}: {link}")
                 LogTaskExport.objects.create(
-                    tipo=LogTaskExport.Tipo.PDF, stato=LogTaskExport.Stato.OK,
+                    tipo=LogTaskExport.Tipo.PDF,
+                    stato=LogTaskExport.Stato.OK,
                     messaggio="PDF generato (massivo)",
-                    diario_pk=diario.pk, diario_str=str(diario.squadriglia),
-                    edizione_pk=edizione_pk, edizione_str=edizione_str,
-                    utente_pk=utente_pk, utente_str=utente_str,
+                    diario_pk=diario.pk,
+                    diario_str=str(diario.squadriglia),
+                    edizione_pk=edizione_pk,
+                    edizione_str=edizione_str,
+                    utente_pk=utente_pk,
+                    utente_str=utente_str,
                 )
 
             except Exception as exc:
                 tb = tb_module.format_exc()
                 errori.append(f"• {diario.squadriglia}: {exc}")
                 LogTaskExport.objects.create(
-                    tipo=LogTaskExport.Tipo.PDF, stato=LogTaskExport.Stato.ERRORE,
-                    messaggio=str(exc), traceback_testo=tb,
-                    diario_pk=diario.pk, diario_str=str(diario.squadriglia),
-                    edizione_pk=edizione_pk, edizione_str=edizione_str,
-                    utente_pk=utente_pk, utente_str=utente_str,
+                    tipo=LogTaskExport.Tipo.PDF,
+                    stato=LogTaskExport.Stato.ERRORE,
+                    messaggio=str(exc),
+                    traceback_testo=tb,
+                    diario_pk=diario.pk,
+                    diario_str=str(diario.squadriglia),
+                    edizione_pk=edizione_pk,
+                    edizione_str=edizione_str,
+                    utente_pk=utente_pk,
+                    utente_str=utente_str,
                 )
 
-            self.update_state(state="PROGRESS", meta={
-                "progresso": i * 100 // totale,
-                "completati": i,
-                "totale": totale,
-            })
+            self.update_state(
+                state="PROGRESS",
+                meta={
+                    "progresso": i * 100 // totale,
+                    "completati": i,
+                    "totale": totale,
+                },
+            )
 
             # Email di progresso ogni 10
             if i % 10 == 0 and utente and utente.email:
@@ -376,13 +424,11 @@ def task_genera_pdf_massivo(self, edizione_pk: int, utente_pk: int | None = None
     # Email finale
     intestazione = (
         f"Generazione interrotta dall'utente per {edizione_str}.\n"
-        if cancellato else
-        f"Generazione massiva completata per {edizione_str}.\n"
+        if cancellato
+        else f"Generazione massiva completata per {edizione_str}.\n"
     )
     riepilogo = (
-        intestazione
-        + f"Completati: {len(completati)} / {totale}\n"
-        f"Errori: {len(errori)}\n\n"
+        intestazione + f"Completati: {len(completati)} / {totale}\nErrori: {len(errori)}\n\n"
     )
     if completati:
         riepilogo += "PDF generati:\n" + "\n".join(completati) + "\n\n"
@@ -453,4 +499,5 @@ def task_export_diari(edizione_pk: int, utente_pk: int, formato: str) -> dict:
         return {"ok": True, "size": len(contenuto)}
     except Exception as exc:
         import traceback as tb_module
+
         return {"ok": False, "error": str(exc), "traceback": tb_module.format_exc()}

@@ -3,6 +3,7 @@
 Usati dal router API `apps/api/routers/importazioni.py` e dai comandi `import_*`.
 Vedi docs sez. 14.
 """
+
 from __future__ import annotations
 
 import csv
@@ -55,7 +56,7 @@ def salva_file_caricato(file_obj: UploadedFile) -> str:
 def _edizione_pk(valore) -> int | None:
     try:
         return int(valore) or None
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
 
 
@@ -90,7 +91,8 @@ def lancia_import(tracciato: str, file_obj: UploadedFile | None, edizione_pk=Non
 
         res = task_import_risposte_eg.delay(path, edizione_pk=pk)
         return EsitoLancio(
-            tracciato, str(res.id),
+            tracciato,
+            str(res.id),
             "Import Risposte EG avviato in background. "
             "Gli amministratori riceveranno una mail con i risultati al termine.",
         )
@@ -99,7 +101,8 @@ def lancia_import(tracciato: str, file_obj: UploadedFile | None, edizione_pk=Non
 
     res = task_lancia_import.delay(tracciato, path=path, edizione_pk=pk)
     return EsitoLancio(
-        tracciato, str(res.id),
+        tracciato,
+        str(res.id),
         f"Import «{etichetta}» avviato. Controlla lo storico per l'esito.",
     )
 
@@ -149,7 +152,9 @@ def riprova_anomalie(log: LogImportazione) -> tuple[int, int]:
     re-importare il file. Restituisce (risolte, ancora_aperte).
     """
     if log.tipo != TipoImport.SQUADRIGLIE:
-        raise ValidationError({"__all__": ["Solo i log delle squadriglie iscritte hanno anomalie."]})
+        raise ValidationError(
+            {"__all__": ["Solo i log delle squadriglie iscritte hanno anomalie."]}
+        )
 
     from apps.imports.management.commands.import_squadriglie import _parse_crp_nome, trova_crp
 

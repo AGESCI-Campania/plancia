@@ -1,5 +1,6 @@
 # config/health.py
 """Endpoint di healthcheck per Docker (healthcheck del servizio web, `compose up --wait`)."""
+
 from django.db import connection
 from django.http import HttpResponse
 

@@ -129,6 +129,7 @@ def ruolo_richiede_mfa(user) -> bool:
     if ruolo in RUOLI_MFA_ESTESI:
         try:
             from apps.siteconfig.models import Impostazioni
+
             return Impostazioni.get().mfa_obbligatoria_ruoli_estesi
         except Exception:
             return True  # fallback sicuro
@@ -146,6 +147,7 @@ class PlanciaAccountAdapter(DefaultAccountAdapter):
 
     def format_email_subject(self, subject):
         from apps.siteconfig.models import Impostazioni
+
         titolo = Impostazioni.get().titolo
         return f"[{titolo}] {subject}"
 
@@ -160,6 +162,7 @@ class PlanciaAccountAdapter(DefaultAccountAdapter):
                 oggetto, corpo_html = render_mail(plancia_key, plancia_ctx)
                 from django.core.mail import EmailMultiAlternatives
                 from django.utils.html import strip_tags
+
                 msg = EmailMultiAlternatives(
                     subject=oggetto,
                     body=strip_tags(corpo_html),
@@ -175,6 +178,7 @@ class PlanciaAccountAdapter(DefaultAccountAdapter):
 
     def _build_context(self, chiave: str, allauth_ctx: dict) -> dict:
         from apps.siteconfig.models import Impostazioni
+
         user = allauth_ctx.get("user")
         ctx = {
             "nome": getattr(user, "first_name", "") if user else "",
@@ -211,6 +215,7 @@ class PlanciaMFAAdapter(DefaultMFAAdapter):
         # Il bypass è attivo solo durante la pipeline di login (prima che Django
         # autentichi l'utente nella sessione), non nelle view MFA post-login.
         from allauth.core import context as allauth_context
+
         request = allauth_context.request
         if (
             request is not None
@@ -239,7 +244,9 @@ class PlanciaSocialAccountAdapter(DefaultSocialAccountAdapter):
         user = super().populate_user(request, sociallogin, data)
         if sociallogin.account.provider == PROVIDER_SESTANTE:
             nome = (data.get("name") or data.get("first_name") or "").strip()
-            user.first_name = nome[: getattr(User._meta.get_field("first_name"), "max_length", None)]
+            user.first_name = nome[
+                : getattr(User._meta.get_field("first_name"), "max_length", None)
+            ]
             user.last_name = ""
         return user
 
@@ -283,7 +290,9 @@ class PlanciaSocialAccountAdapter(DefaultSocialAccountAdapter):
         """Nuovi utenti da Sestante: ruoli globali dal claim groups e immagine del profilo."""
         from apps.accounts.avatar import allinea_avatar, estrai_picture
 
-        if sociallogin.account.provider == PROVIDER_SESTANTE and not hasattr(sociallogin, "picture_sestante"):
+        if sociallogin.account.provider == PROVIDER_SESTANTE and not hasattr(
+            sociallogin, "picture_sestante"
+        ):
             sociallogin.picture_sestante = estrai_picture(sociallogin.account.extra_data)
         user = super().save_user(request, sociallogin, form=form)
         if sociallogin.account.provider == PROVIDER_SESTANTE:

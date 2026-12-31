@@ -1,5 +1,6 @@
 # apps/diaries/service.py
 """Logica di dominio per i Diari di Bordo."""
+
 from __future__ import annotations
 
 import contextlib
@@ -88,6 +89,7 @@ def calcola_nome_cartella_diario(diario) -> str:
 # Compilazione
 # ---------------------------------------------------------------------------
 
+
 def inizia_se_necessario(diario) -> None:
     """NON_INIZIATO → IN_COMPILAZIONE al primo salvataggio di un modulo o di una foto."""
     from apps.diaries.models import StatoDiario
@@ -115,10 +117,14 @@ def rinomina_squadriglia(diario, nuovo_nome: str) -> bool:
 
         service = _build_drive_service(_get_credenziali(diario.edizione))
         nuovo_nome_cartella = calcola_nome_cartella_diario(diario)
-        for folder_id in filter(None, [diario.drive_folder_allegati_id, diario.drive_folder_output_id]):
+        for folder_id in filter(
+            None, [diario.drive_folder_allegati_id, diario.drive_folder_output_id]
+        ):
             with contextlib.suppress(Exception):
                 service.files().update(
-                    fileId=folder_id, body={"name": nuovo_nome_cartella}, fields="id",
+                    fileId=folder_id,
+                    body={"name": nuovo_nome_cartella},
+                    fields="id",
                 ).execute()
     except Exception:  # noqa: BLE001 - Drive non critico
         pass
@@ -137,6 +143,7 @@ def incrementa_versione(modulo) -> None:
 # Cambio referenti (Capo Squadriglia / Capo Reparto)
 # ---------------------------------------------------------------------------
 
+
 def _socio_referente(socio_id, categoria: str, campo: str, etichetta: str):
     from django.core.exceptions import ValidationError
 
@@ -146,7 +153,7 @@ def _socio_referente(socio_id, categoria: str, campo: str, etichetta: str):
         raise ValidationError({campo: [f"Seleziona un {etichetta}."]})
     try:
         return Socio.objects.get(pk=int(socio_id), categoria=categoria, provvisorio=False)
-    except (Socio.DoesNotExist, ValueError, TypeError):
+    except Socio.DoesNotExist, ValueError, TypeError:
         raise ValidationError({campo: [f"{etichetta} non valido."]}) from None
 
 
@@ -359,10 +366,10 @@ PDF_LOCK_TTL = 1800  # 30 minuti
 
 
 class StatoPdf:
-    PRONTO = "pronto"                # in cache su Drive, oppure Drive non configurato (generato al volo)
-    DA_GENERARE = "da_generare"      # Drive configurato, nessuna cache, nessuna generazione in corso
+    PRONTO = "pronto"  # in cache su Drive, oppure Drive non configurato (generato al volo)
+    DA_GENERARE = "da_generare"  # Drive configurato, nessuna cache, nessuna generazione in corso
     IN_GENERAZIONE = "in_generazione"
-    BLOCCATO = "bloccato"            # generazione massiva in corso per l'edizione
+    BLOCCATO = "bloccato"  # generazione massiva in corso per l'edizione
 
 
 def pdf_lock_key(diario_pk: int) -> str:
@@ -390,20 +397,32 @@ def stato_pdf(diario) -> dict:
     from apps.exports.tasks import lock_key_massivo
 
     if not diario.edizione.drive_oauth_account:
-        return {"stato": StatoPdf.PRONTO, "sincrono": True,
-                "messaggio": "Il PDF viene generato al momento del download."}
+        return {
+            "stato": StatoPdf.PRONTO,
+            "sincrono": True,
+            "messaggio": "Il PDF viene generato al momento del download.",
+        }
     if pdf_in_cache(diario):
         return {"stato": StatoPdf.PRONTO, "sincrono": False, "messaggio": "Il PDF è pronto."}
     if cache.get(pdf_lock_key(diario.pk)):
-        return {"stato": StatoPdf.IN_GENERAZIONE, "sincrono": False,
-                "messaggio": "Il PDF è già in fase di generazione per questa squadriglia. "
-                             "Riceverai una mail quando sarà pronto."}
+        return {
+            "stato": StatoPdf.IN_GENERAZIONE,
+            "sincrono": False,
+            "messaggio": "Il PDF è già in fase di generazione per questa squadriglia. "
+            "Riceverai una mail quando sarà pronto.",
+        }
     if cache.get(lock_key_massivo(diario.edizione_id)):
-        return {"stato": StatoPdf.BLOCCATO, "sincrono": False,
-                "messaggio": "Generazione massiva dei PDF in corso per questa edizione. "
-                             "Attendi il completamento prima di generare singoli PDF."}
-    return {"stato": StatoPdf.DA_GENERARE, "sincrono": False,
-            "messaggio": "Il PDF non è ancora stato generato."}
+        return {
+            "stato": StatoPdf.BLOCCATO,
+            "sincrono": False,
+            "messaggio": "Generazione massiva dei PDF in corso per questa edizione. "
+            "Attendi il completamento prima di generare singoli PDF.",
+        }
+    return {
+        "stato": StatoPdf.DA_GENERARE,
+        "sincrono": False,
+        "messaggio": "Il PDF non è ancora stato generato.",
+    }
 
 
 def avvia_generazione_pdf(diario, user) -> tuple[dict, bool]:

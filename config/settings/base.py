@@ -1,5 +1,6 @@
 # config/settings/base.py
 """Impostazioni condivise. Override in dev.py / prod.py."""
+
 import subprocess
 import tomllib
 from pathlib import Path
@@ -8,6 +9,7 @@ import environ
 from celery.schedules import crontab
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
+
 
 # --- Versione e commit (GET /api/v1/sito, pagina Aggiornamenti) -------------
 def _read_app_version() -> str:
@@ -25,7 +27,7 @@ def _read_app_commit() -> str:
         git_dir = BASE_DIR / ".git"
         head = (git_dir / "HEAD").read_text().strip()
         if head.startswith("ref: "):
-            ref_path = git_dir / head[5:]          # es. refs/heads/main
+            ref_path = git_dir / head[5:]  # es. refs/heads/main
             if ref_path.exists():
                 return ref_path.read_text().strip()[:7]
             # Prova packed-refs
@@ -35,14 +37,17 @@ def _read_app_commit() -> str:
                 for line in packed.read_text().splitlines():
                     if not line.startswith("#") and line.endswith(ref_name):
                         return line.split()[0][:7]
-        return head[:7]             # detached HEAD
+        return head[:7]  # detached HEAD
     except Exception:
         pass
     # Fallback: prova con il binario git se disponibile
     try:
         r = subprocess.run(
             ["git", "rev-parse", "--short", "HEAD"],
-            capture_output=True, text=True, cwd=BASE_DIR, timeout=3,
+            capture_output=True,
+            text=True,
+            cwd=BASE_DIR,
+            timeout=3,
         )
         return r.stdout.strip() or "?"
     except Exception:
@@ -194,20 +199,20 @@ LOGIN_REDIRECT_URL = "/"
 ACCOUNT_LOGIN_METHODS = {"email", "username"}
 ACCOUNT_SIGNUP_FIELDS = ["email*", "username*", "password1*", "password2*"]
 ACCOUNT_EMAIL_VERIFICATION = "mandatory"
-_GOOGLE_CLIENT_ID     = env.str("SOCIAL_GOOGLE_CLIENT_ID", default="")
+_GOOGLE_CLIENT_ID = env.str("SOCIAL_GOOGLE_CLIENT_ID", default="")
 _GOOGLE_CLIENT_SECRET = env.str("SOCIAL_GOOGLE_CLIENT_SECRET", default="")
-_MS_CLIENT_ID         = env.str("SOCIAL_MICROSOFT_CLIENT_ID", default="")
-_MS_CLIENT_SECRET     = env.str("SOCIAL_MICROSOFT_CLIENT_SECRET", default="")
-_APPLE_CLIENT_ID      = env.str("SOCIAL_APPLE_CLIENT_ID", default="")
-_APPLE_TEAM_ID        = env.str("SOCIAL_APPLE_TEAM_ID", default="")
-_APPLE_KEY_ID         = env.str("SOCIAL_APPLE_KEY_ID", default="")
-_APPLE_PRIVATE_KEY    = env.str("SOCIAL_APPLE_PRIVATE_KEY", default="").replace("\\n", "\n")
-_SESTANTE_CLIENT_ID     = env.str("SOCIAL_SESTANTE_CLIENT_ID", default="")
+_MS_CLIENT_ID = env.str("SOCIAL_MICROSOFT_CLIENT_ID", default="")
+_MS_CLIENT_SECRET = env.str("SOCIAL_MICROSOFT_CLIENT_SECRET", default="")
+_APPLE_CLIENT_ID = env.str("SOCIAL_APPLE_CLIENT_ID", default="")
+_APPLE_TEAM_ID = env.str("SOCIAL_APPLE_TEAM_ID", default="")
+_APPLE_KEY_ID = env.str("SOCIAL_APPLE_KEY_ID", default="")
+_APPLE_PRIVATE_KEY = env.str("SOCIAL_APPLE_PRIVATE_KEY", default="").replace("\\n", "\n")
+_SESTANTE_CLIENT_ID = env.str("SOCIAL_SESTANTE_CLIENT_ID", default="")
 _SESTANTE_CLIENT_SECRET = env.str("SOCIAL_SESTANTE_CLIENT_SECRET", default="")
 
 # Senza "/" finale: allauth aggiunge "/.well-known/openid-configuration" e con la doppia
 # barra authentik risponde 404 (errore 500 al clic su "Accedi con SSO").
-_SESTANTE_SERVER_URL    = env.str(
+_SESTANTE_SERVER_URL = env.str(
     "SOCIAL_SESTANTE_SERVER_URL",
     default="https://auth.agescicampania.net/application/o/plancia/",
 ).rstrip("/")
@@ -239,8 +244,8 @@ if _APPLE_CLIENT_ID:
     SOCIALACCOUNT_PROVIDERS["apple"] = {
         "APP": {
             "client_id": _APPLE_CLIENT_ID,
-            "secret": _APPLE_KEY_ID,       # KEY_ID — usato come `kid` nell'header JWT
-            "key": _APPLE_TEAM_ID,         # TEAM_ID — usato come `iss` nel JWT
+            "secret": _APPLE_KEY_ID,  # KEY_ID — usato come `kid` nell'header JWT
+            "key": _APPLE_TEAM_ID,  # TEAM_ID — usato come `iss` nel JWT
             "settings": {
                 "certificate_key": _APPLE_PRIVATE_KEY,  # chiave privata PEM
             },
@@ -254,7 +259,7 @@ SESTANTE_APP = {
     "provider_id": "sestante",
     "name": "SSO AGESCI Campania",
     "client_id": _SESTANTE_CLIENT_ID,
-    "secret":    _SESTANTE_CLIENT_SECRET,
+    "secret": _SESTANTE_CLIENT_SECRET,
     "settings": {
         "server_url": _SESTANTE_SERVER_URL,
         # avatar: immagine del profilo (claim `picture` in userinfo, apps.accounts.avatar)

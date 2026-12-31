@@ -1,4 +1,5 @@
 """API sito pubblico: titolo, footer, pagine, manutenzione, login, versione."""
+
 from __future__ import annotations
 
 import tomllib
@@ -32,8 +33,9 @@ def test_sito_anonimo(client_di):
     imp.footer_testo = "{{ titolo }} v{{ versione }}"
     imp.save()
     FooterLink.objects.create(impostazioni=imp, tipo="email", url="mailto:a@b.it", ordine=1)
-    FooterLink.objects.create(impostazioni=imp, tipo="sito_web", url="https://x.it",
-                              etichetta="Sito", ordine=2)
+    FooterLink.objects.create(
+        impostazioni=imp, tipo="sito_web", url="https://x.it", etichetta="Sito", ordine=2
+    )
 
     r = client_di("anonimo").get("/api/v1/sito")
     assert r.status_code == 200, r.content

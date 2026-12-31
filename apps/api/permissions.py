@@ -5,6 +5,7 @@ Le regole di visibilità stanno in `apps.diaries.visibility`, quelle sulle azion
 valutazione in `apps.evaluations.actions`, quelle sui diari (moduli, allegati, PDF) in
 `apps.diaries.permessi`: qui solo i controlli d'accesso per ruolo.
 """
+
 from __future__ import annotations
 
 from typing import TYPE_CHECKING

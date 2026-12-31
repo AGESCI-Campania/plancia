@@ -1,4 +1,5 @@
 """Schemi della dashboard statistiche (dati grezzi: i grafici li disegna la SPA)."""
+
 from __future__ import annotations
 
 from ninja import Schema
