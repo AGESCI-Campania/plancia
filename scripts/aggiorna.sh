@@ -258,7 +258,7 @@ if $CAMBIATO; then
 		|| avviso "Non riesco a ripristinare le immagini della $NOME_PRIMA: costruirle con docker compose build web nginx."
 	docker compose --profile flower stop web worker beat flower || true
 	docker compose up -d --no-deps nginx || true
-	messaggio="La $VERSIONE ha già cambiato il database: prima di riavviare la $NOME_PRIMA ripristinare il backup $BACKUP (vedi README.md, «Aggiornamento non riuscito con il database cambiato»). Plancia resta in manutenzione."
+	messaggio="La $VERSIONE ha già cambiato il database: prima di riavviare la $NOME_PRIMA ripristinare il backup $BACKUP (vedi docs/installazione.md, «Aggiornamento non riuscito con il database cambiato»). Plancia resta in manutenzione."
 	avviso "$messaggio"
 	stato fine "$messaggio" "" fallito
 	exit 1

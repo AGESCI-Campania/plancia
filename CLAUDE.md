@@ -381,6 +381,8 @@ Ordine in `MIDDLEWARE`: entrambi **dopo** `CorsMiddleware` e **prima** di `Sessi
   `mfa_obbligatoria_ruoli_estesi` è stato tolto nella 3.1. Restano il flag per utente
   `User.mfa_obbligatoria` e l'esenzione della sessione Sestante. Il link dell'invito apre la
   sessione solo a chi non ha password né MFA (`login_da_invito_consentito`).
+  Chi non ha ancora nessuna credenziale configura la prima MFA senza riconferma dell'identità
+  (`PlanciaAccountAdapter.is_reauthentication_required`): senza, resterebbe bloccato.
 - **Invii e transazioni**: `ATOMIC_REQUESTS` è spento e nessuna email o task parte dentro un
   `atomic` (verificato per la 3.1). Se serve inviare o accodare dentro una transazione, usare
   `transaction.on_commit`.
@@ -463,7 +465,7 @@ In sintesi:
   versione precedente se la nuova non risponde, unit systemd aggiornate. Se intanto il DB è
   stato migrato: immagini precedenti, `web/worker/beat/flower` fermi, `nginx` acceso con
   `--no-deps` (dipende da `web` healthy: senza, Caddy dà 502), manutenzione attiva; ripristino
-  nel README («Aggiornamento non riuscito con il database cambiato»).
+  nel `docs/installazione.md` («Aggiornamento non riuscito con il database cambiato»).
 - `backup.sh` — `plancia-AAAAMMGG-HHMMSS.tar.gz` con DB, `.env`, media e file `versione`; timer
   `plancia-backup.timer` alle 02:30 (`installa_timer_systemd` di `_comune.sh`). Ripristino:
   `docs/installazione.md`.
