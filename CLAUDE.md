@@ -13,7 +13,7 @@ prima di avviare il lavoro e ogni volta che si toccano struttura, stack, autenti
 rilascio (versione sempre aggiornata):
 <https://raw.githubusercontent.com/AGESCI-Campania/agesci-campania-linee-guida/main/docs/LINEE-GUIDA.md>
 
-- **Linee guida: v1.1** — se la versione pubblicata è più recente, leggere le «Azioni per i
+- **Linee guida: v1.2** — se la versione pubblicata è più recente, leggere le «Azioni per i
   progetti» nel suo `CHANGELOG.md` e segnalarle all'utente; non applicarle senza conferma.
 - **Archetipo**: **B** (Django solo API + SPA Vue, § 5.3).
 - Contratti vincolanti, senza deroghe (leggerli prima di toccare compose, nginx, impostazioni
