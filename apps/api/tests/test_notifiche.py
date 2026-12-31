@@ -1,6 +1,7 @@
 """API notifiche: gestione inviti, inviti del Capo Reparto, reinvio, attivazione account."""
 
 import pytest
+from allauth.mfa.models import Authenticator
 from django.test import Client
 
 from apps.accounts.models import Nomina, Ruolo, User
@@ -349,19 +350,29 @@ def test_attiva_csq_errori(org, diario, utenti, dati, campo):
 
 
 def test_attiva_standard(invito_crp, utenti):
+    """Capo Reparto nuovo: entra dal link, poi deve configurare la MFA."""
+    Authenticator.objects.filter(user=utenti["crp"]).delete()
     utenti["crp"].set_unusable_password()
     utenti["crp"].save()
     c = Client()
     r = c.post(f"{BASE}/inviti/{invito_crp.token}/attiva", **json_body({}))
     assert r.status_code == 200
     assert r.json()["ruolo"] == Ruolo.CRP and r.json()["login"] is True
-    assert c.get("/api/v1/me").json()["email"] == utenti["crp"].email
+    me = c.get("/api/v1/me").json()
+    assert me["email"] == utenti["crp"].email
+    assert me["mfa_da_configurare"] is True
+    assert c.get("/api/v1/diari").status_code == 403
 
 
-@pytest.mark.parametrize("caso", ["con_password", "staff"])
+@pytest.mark.parametrize("caso", ["con_password", "staff", "con_mfa"])
 def test_attiva_senza_login_per_chi_ha_credenziali(invito_crp, utenti, caso):
     """Il link dell'invito non deve aggirare password e MFA di un account esistente."""
     utente = utenti["crp"]
+    if caso == "con_mfa":  # senza password ma con il TOTP della fixture
+        utente.set_unusable_password()
+        utente.save()
+    else:
+        Authenticator.objects.filter(user=utente).delete()
     if caso == "staff":
         utente.set_unusable_password()
         utente.save()

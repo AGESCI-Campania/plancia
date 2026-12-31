@@ -603,12 +603,14 @@ def conferma_codice_socio(invito: Invito, codice: str, email: str) -> None:
 def login_da_invito_consentito(utente) -> bool:
     """Il link dell'invito può aprire la sessione solo per account senza credenziali proprie.
 
-    Chi ha già una password o un ruolo di staff (MFA obbligatoria) deve accedere normalmente:
+    Chi ha già una password, la MFA configurata o un ruolo di staff deve accedere normalmente:
     altrimenti il link email aggirerebbe password e MFA.
     """
+    from allauth.mfa.utils import is_mfa_enabled
+
     from apps.accounts.models import Ruolo
 
-    if utente.is_superuser or utente.has_usable_password():
+    if utente.is_superuser or utente.has_usable_password() or is_mfa_enabled(utente):
         return False
     ruoli = set(utente.ruoli_attivi) | {utente.ruolo}
     return not ruoli & {Ruolo.ADMIN, Ruolo.SEGRETERIA, Ruolo.INCARICATO_EG}

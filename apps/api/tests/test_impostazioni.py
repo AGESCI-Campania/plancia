@@ -131,14 +131,18 @@ def test_patch_email_gmail_oauth_non_tocca_smtp(client_di, imp):
 
 def test_patch_sicurezza_e_allegati(client_di, imp):
     c = client_di("incaricato_eg")
-    r = c.patch(f"{BASE}/sicurezza", **json_body({"mfa_obbligatoria_ruoli_estesi": False}))
+    # La MFA non si disattiva più: il vecchio campo (SPA in cache) è ignorato
+    r = c.patch(
+        f"{BASE}/sicurezza",
+        **json_body({"mfa_obbligatoria_ruoli_estesi": False, "axes_cooloff_minutes": 45}),
+    )
     assert r.status_code == 200
-    assert r.json()["sicurezza"]["mfa_obbligatoria_ruoli_estesi"] is False
+    assert "mfa_obbligatoria_ruoli_estesi" not in r.json()["sicurezza"]
     assert r.json()["sicurezza"]["axes_failure_limit"] == 5
     assert c.patch(f"{BASE}/allegati", **json_body({"allegati_max_px": 800})).status_code == 200
     imp.refresh_from_db()
     assert imp.allegati_max_px == 800
-    assert imp.mfa_obbligatoria_ruoli_estesi is False
+    assert imp.axes_cooloff_minutes == 45
 
 
 def test_manutenzione(client_di, imp):

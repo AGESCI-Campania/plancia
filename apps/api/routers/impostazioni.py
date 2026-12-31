@@ -114,7 +114,6 @@ def _impostazioni(request) -> ImpostazioniSchema:
                 "webhook_url": request.build_absolute_uri("/anymail/webhook/"),
             },
             "sicurezza": {
-                "mfa_obbligatoria_ruoli_estesi": imp.mfa_obbligatoria_ruoli_estesi,
                 "axes_failure_limit": imp.axes_failure_limit,
                 "axes_cooloff_minutes": imp.axes_cooloff_minutes,
                 "axes_use_attempt_expiration": imp.axes_use_attempt_expiration,

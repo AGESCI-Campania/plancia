@@ -72,7 +72,7 @@ class TestManutenzione:
         yield
         imposta_manutenzione(False)
 
-    def _utente(self, ruolo=Ruolo.CRP, **extra) -> User:
+    def _utente(self, ruolo=Ruolo.CSQ, **extra) -> User:
         return User.objects.create_user(
             username=f"{ruolo}@t.it", email=f"{ruolo}@t.it", password="x", ruolo=ruolo, **extra
         )
@@ -111,6 +111,14 @@ def test_csp_inviata_dal_middleware(client):
     with override_settings(SECURE_CSP=politica):
         r = client.get("/admin/login/")
     assert r["Content-Security-Policy"] == "default-src 'self'; frame-ancestors 'none'"
+
+
+@pytest.mark.django_db
+def test_csp_attiva_anche_nei_test(client):
+    """Uguale in sviluppo, test e produzione (linee guida § 6.1): niente eval né blob:."""
+    csp = client.get("/healthz/")["Content-Security-Policy"]
+    assert "script-src 'self';" in csp
+    assert "unsafe-eval" not in csp and "blob:" not in csp
 
 
 @pytest.mark.django_db

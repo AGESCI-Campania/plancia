@@ -8,7 +8,7 @@ del manuale (`frontend/scripts/schermate-manuale.ts`).
 
 Idempotente: rieseguito non duplica nulla; aggiorna le password degli utenti demo e lascia
 com'è lo stato dei diari già creati (con `--ricrea` li cancella e li ricrea da capo).
-Lo staff (Admin, Segreteria, Incaricato EG) ha il TOTP già configurato: in sviluppo si entra
+Tutti tranne i Capi Squadriglia hanno il TOTP già configurato: in sviluppo si entra
 con il codice di bypass `MFA_TOTP_INSECURE_BYPASS_CODE` (`000000`, `config/settings/dev.py`).
 
 Niente dati reali: nomi, codici socio (99xxxx) ed email (@example.org) sono inventati.
@@ -173,7 +173,7 @@ class Command(BaseCommand):
             self.style.SUCCESS(f"Dati demo pronti: edizione {anno}, {len(diari)} diari.")
         )
         self.stdout.write(
-            "Utenti (stessa password per tutti; staff con TOTP: codice 000000 in sviluppo):"
+            "Utenti (stessa password per tutti; TOTP tranne ai Capi Squadriglia: codice 000000 in sviluppo):"
         )
         for chiave in ("admin", "segreteria", "incaricato", "pgv", "crp", "csq"):
             u = utenti[chiave]
@@ -243,8 +243,8 @@ class Command(BaseCommand):
             soci_capi[chiave] = socio
             utenti[chiave] = self._utente_socio(socio, ruolo, email)
             self._nomina(utenti[chiave], ruolo)
-        for chiave in ("admin", "segreteria", "incaricato"):
-            self._totp(utenti[chiave])
+        for utente in utenti.values():  # tutti ruoli con MFA obbligatoria
+            self._totp(utente)
         return utenti, soci_capi
 
     def _soci_csq(self, reparti: dict) -> dict:

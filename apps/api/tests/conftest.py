@@ -5,7 +5,7 @@ Uso tipico:
     def test_qualcosa(client_di, diario):
         r = client_di("crp").get(f"/api/v1/diari/{diario.pk}")
 
-Gli utenti di staff hanno la MFA (TOTP) configurata, come richiesto dal loro ruolo.
+Gli utenti di tutti i ruoli tranne il CSQ hanno la MFA (TOTP) configurata, come richiesto dal loro ruolo.
 `client_di(ruolo)` restituisce un `django.test.Client` autenticato con l'utente di quel ruolo
 (cookie di sessione, come la SPA); `"estraneo"` è un CSQ di un'altra squadriglia, `"anonimo"`
 un client non autenticato. Gli utenti hanno la `Nomina` corrispondente al ruolo attivo.
@@ -92,7 +92,7 @@ def utenti(db, org) -> dict[str, User]:
 
 
 # Ruoli con MFA obbligatoria: in produzione non usano l'API senza averla configurata.
-RUOLI_CON_MFA = ("admin", "segreteria", "incaricato_eg")
+RUOLI_CON_MFA = ("admin", "segreteria", "incaricato_eg", "pgv", "crp")
 
 
 def _attiva_totp(utente: User) -> None:

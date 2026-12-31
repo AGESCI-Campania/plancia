@@ -3782,7 +3782,7 @@ export interface components {
         };
         /**
          * MenuSchema
-         * @description Voci di menu della SPA: stesse condizioni della sidebar di `templates/base.html`.
+         * @description Voci di menu della SPA (`accounts.services.flag_menu`).
          */
         MenuSchema: {
             /** Puo Gestire Edizioni */
@@ -4545,8 +4545,6 @@ export interface components {
             axes_failure_limit?: number | null;
             /** Axes Use Attempt Expiration */
             axes_use_attempt_expiration?: boolean | null;
-            /** Mfa Obbligatoria Ruoli Estesi */
-            mfa_obbligatoria_ruoli_estesi?: boolean | null;
         };
         /** SicurezzaSchema */
         SicurezzaSchema: {
@@ -4556,8 +4554,6 @@ export interface components {
             axes_failure_limit: number;
             /** Axes Use Attempt Expiration */
             axes_use_attempt_expiration: boolean;
-            /** Mfa Obbligatoria Ruoli Estesi */
-            mfa_obbligatoria_ruoli_estesi: boolean;
         };
         /** SitoFooterLinkSchema */
         SitoFooterLinkSchema: {

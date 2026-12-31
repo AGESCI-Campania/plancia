@@ -112,7 +112,6 @@ class SicurezzaForm(forms.ModelForm):
     class Meta:
         model = Impostazioni
         fields = [
-            "mfa_obbligatoria_ruoli_estesi",
             "axes_failure_limit",
             "axes_cooloff_minutes",
             "axes_use_attempt_expiration",

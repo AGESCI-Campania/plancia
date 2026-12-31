@@ -5,10 +5,9 @@ from django.contrib.auth import get_user_model
 
 User = get_user_model()
 
-# Ruoli sempre soggetti a MFA, indipendentemente dalle impostazioni.
-RUOLI_MFA_SEMPRE = {"admin"}
-# Ruoli soggetti a MFA solo se l'impostazione mfa_obbligatoria_ruoli_estesi è True.
-RUOLI_MFA_ESTESI = {"segreteria", "incaricato_eg"}
+# Ruoli con MFA obbligatoria: tutti quelli che vedono dati di altri minorenni (linee guida § 8).
+# Resta fuori solo il Capo Squadriglia, che vede il proprio diario.
+RUOLI_CON_MFA = {"admin", "segreteria", "incaricato_eg", "pgv", "crp"}
 
 # Provider id di Sestante (SSO AGESCI Campania), uguale su tutte le piattaforme.
 PROVIDER_SESTANTE = "sestante"
@@ -116,24 +115,13 @@ def mfa_da_configurare(request, user) -> bool:
 
 
 def ruolo_richiede_mfa(user) -> bool:
-    """Restituisce True se il ruolo impone la MFA.
-
-    Admin: sempre obbligatoria.
-    Segreteria e Incaricati EG: obbligatoria solo se Impostazioni.mfa_obbligatoria_ruoli_estesi=True.
-    """
-    ruolo = getattr(user, "ruolo", None)
-    if ruolo in RUOLI_MFA_SEMPRE or getattr(user, "is_superuser", False):
-        return True
-    if getattr(user, "mfa_obbligatoria", False):
-        return True
-    if ruolo in RUOLI_MFA_ESTESI:
-        try:
-            from apps.siteconfig.models import Impostazioni
-
-            return Impostazioni.get().mfa_obbligatoria_ruoli_estesi
-        except Exception:
-            return True  # fallback sicuro
-    return False
+    """True se la MFA è obbligatoria: per il ruolo attivo (`RUOLI_CON_MFA`), per i superuser o
+    per il flag `mfa_obbligatoria` del singolo utente. Non si può disattivare da Impostazioni."""
+    return (
+        getattr(user, "ruolo", None) in RUOLI_CON_MFA
+        or getattr(user, "is_superuser", False)
+        or getattr(user, "mfa_obbligatoria", False)
+    )
 
 
 class PlanciaAccountAdapter(DefaultAccountAdapter):

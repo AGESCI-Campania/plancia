@@ -119,6 +119,11 @@ class TestRelazioneFinaleVisibilita:
         assert r.status_code == 403
 
     def test_crp_legge_la_relazione(self, diario, user_crp, client):
+        from allauth.mfa.models import Authenticator
+
+        Authenticator.objects.create(
+            user=user_crp, type=Authenticator.Type.TOTP, data={"secret": "JBSWY3DPEHPK3PXP"}
+        )
         client.force_login(user_crp)
         assert client.get(f"/api/v1/diari/{diario.pk}/relazione-finale").status_code == 200
 

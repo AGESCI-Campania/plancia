@@ -82,13 +82,14 @@ class TestRuoloRichiedeMfa:
 
         assert ruolo_richiede_mfa(FakeUser()) is False
 
-    def test_crp_non_richiede_mfa(self):
+    @pytest.mark.parametrize("ruolo_capo", [Ruolo.CRP, Ruolo.PGV])
+    def test_capo_reparto_e_pattuglia_richiedono_mfa(self, ruolo_capo):
         class FakeUser:
-            ruolo = Ruolo.CRP
+            ruolo = ruolo_capo
             mfa_obbligatoria = False
             is_superuser = False
 
-        assert ruolo_richiede_mfa(FakeUser()) is False
+        assert ruolo_richiede_mfa(FakeUser()) is True
 
     def test_flag_mfa_obbligatoria_forza_indipendentemente_dal_ruolo(self):
         class FakeUser:
@@ -140,8 +141,8 @@ class TestMFAEnforcementMiddleware:
         assert b"verifica in due passaggi" in response.content.lower()
         assert "/profilo/sicurezza" in response.content.decode()
 
-    @pytest.mark.parametrize("utente", ["utente_segreteria", "utente_iabr"])
-    def test_ruoli_estesi_senza_mfa_ricevono_403(self, client, utente, request):
+    @pytest.mark.parametrize("utente", ["utente_segreteria", "utente_iabr", "utente_crp"])
+    def test_altri_ruoli_senza_mfa_ricevono_403(self, client, utente, request):
         client.force_login(request.getfixturevalue(utente))
         assert client.get("/admin/").status_code == 403
 

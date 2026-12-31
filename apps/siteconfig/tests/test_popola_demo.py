@@ -59,10 +59,14 @@ def test_crea_dati_per_ogni_ruolo():
     assert csq.username == csq.socio.codice_socio  # accesso con il codice socio
     from allauth.mfa.models import Authenticator
 
-    staff = Authenticator.objects.filter(type=Authenticator.Type.TOTP).values_list(
+    con_totp = Authenticator.objects.filter(type=Authenticator.Type.TOTP).values_list(
         "user__email", flat=True
     )
-    assert set(staff) == {"admin@example.org", "segreteria@example.org", "incaricato@example.org"}
+    # Tutti i ruoli tranne il Capo Squadriglia (MFA obbligatoria)
+    assert {f"{r}@example.org" for r in ("admin", "segreteria", "incaricato", "pgv", "crp")} <= set(
+        con_totp
+    )
+    assert "csq@example.org" not in con_totp
     assert Valutazione.objects.filter(diario__edizione=edizione).exists()
     assert Allegato.objects.filter(diario__edizione=edizione).exists()
     assert Ticket.objects.filter(diario__edizione=edizione).count() == 2
