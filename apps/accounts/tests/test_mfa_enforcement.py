@@ -283,4 +283,5 @@ class TestRiconfermaPerConfigurareLaMfa:
         client.force_login(utente_admin)
         r = client.post(f"/api/v1/utenti/{utente_crp.pk}/impersona")
         assert r.status_code == 200, r.content
-        assert self._attiva_totp_via_api(client).status_code == 401
+        # Bloccata del tutto da CredenzialiInImpersonazioneMiddleware
+        assert client.get(f"{self.URL}/totp").status_code == 403

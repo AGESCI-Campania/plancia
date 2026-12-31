@@ -7,7 +7,7 @@ L'interfaccia è la SPA: la configurazione della MFA si fa lì (Profilo → Sicu
 chi deve configurare la MFA riceve 403 con una pagina statica che spiega cosa fare.
 """
 
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.template.loader import get_template
 
 from apps.accounts.adapters import mfa_da_configurare
@@ -44,3 +44,37 @@ class MFAEnforcementMiddleware:
         if request.path_info.startswith(_PERCORSI_ESCLUSI):
             return False
         return mfa_da_configurare(request, request.user)
+
+
+class CredenzialiInImpersonazioneMiddleware:
+    """Durante l'impersonazione le credenziali dell'utente impersonato non si toccano.
+
+    Su `/_allauth/` (password, email, MFA, passkey, account social, sessioni) sono ammesse solo
+    le letture e l'uscita: altrimenti chi impersona potrebbe impostare una password e rientrare
+    come quell'utente anche dopo. I dettagli della MFA (segreto TOTP, codici di recupero) non si
+    possono nemmeno leggere. Va dopo `HijackUserMiddleware`, che valorizza `is_hijacked`.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if self._deve_bloccare(request):
+            return JsonResponse(
+                {
+                    "detail": "Durante l'impersonazione non puoi vedere o modificare le "
+                    "credenziali dell'utente."
+                },
+                status=403,
+            )
+        return self.get_response(request)
+
+    def _deve_bloccare(self, request) -> bool:
+        percorso = request.path_info
+        if not percorso.startswith("/_allauth/") or not getattr(request.user, "is_hijacked", False):
+            return False
+        if "/account/authenticators/" in percorso:
+            return True
+        if request.method in ("GET", "HEAD", "OPTIONS"):
+            return False
+        return not (request.method == "DELETE" and percorso.endswith("/auth/session"))
