@@ -425,8 +425,9 @@ Ordine in `MIDDLEWARE`: **prima** di `SessionMiddleware`.
 - **`IN_REVISIONE`** solo per Approvata/Non approvata proposte da Pattuglia GV (richiedono conferma
   Incaricato). *Maggiori informazioni* non passa da `IN_REVISIONE`.
 - **Incaricati EG**: modificano qualunque decisione fino alla pubblicazione.
-- **Riapertura**: solo se valutazione su 1ª scadenza e 2ª non ancora passata. Azzera `pubblicato_at`;
-  l'esito vecchio resta sulla valutazione ma, fuori da `STATI_ESITO`, non si modifica né si pubblica.
+- **Riapertura**: solo se valutazione su 1ª scadenza e 2ª non ancora passata. L'esito pubblicato
+  resta leggibile al Capo Reparto durante le integrazioni; `pubblicato_at` lo azzera il nuovo invio
+  (`Diario.invia`), non la riapertura. L'esito vecchio resta sulla valutazione ma, fuori da `STATI_ESITO`, non si modifica né si pubblica.
 - **Pattuglia GV**: valuta solo i diari assegnati; non può ri-delegare.
 
 ## Sicurezza

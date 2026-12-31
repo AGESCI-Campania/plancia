@@ -15,6 +15,7 @@ import type {
   Valutazione,
 } from '@/api/tipi-edizioni'
 import BadgeStato from '@/components/BadgeStato.vue'
+import { STATI_DOPO_INVIO } from '@/components/diari/diari'
 import DiariContenutoModuli from '@/components/diari/DiariContenutoModuli.vue'
 import IconaBs from '@/components/IconaBs.vue'
 import StatoCaricamento from '@/components/StatoCaricamento.vue'
@@ -213,7 +214,10 @@ async function pubblica(): Promise<void> {
       <section class="plancia-pannello" aria-labelledby="titolo-valutazione">
         <h2 id="titolo-valutazione" class="h4" tabindex="-1">Valutazione</h2>
 
-        <p v-if="valutazione?.pubblicata" class="alert theme-success" role="status">Esito pubblicato: non si può più cambiare.</p>
+        <p v-if="valutazione?.pubblicata" class="alert theme-success" role="status">
+          <template v-if="diario && !STATI_DOPO_INVIO.has(diario.stato)">Il diario è stato riaperto: questo è l’esito precedente. Il nuovo si decide dopo il nuovo invio.</template>
+          <template v-else>Esito pubblicato: non si può più cambiare.</template>
+        </p>
         <dl v-if="valutazione?.esito" class="plancia-dati">
           <dt>Esito</dt>
           <dd>{{ valutazione.esito_display }}</dd>

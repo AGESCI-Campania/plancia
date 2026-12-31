@@ -30,7 +30,10 @@ def riproposto(inviato, utenti) -> Diario:
     actions.valuta_direttamente(inviato, "maggiori_info", "vecchia nota", inc)
     actions.pubblica_esito(inviato, inc)
     actions.riapri(inviato, inc)
-    Diario.objects.filter(pk=inviato.pk).update(stato=StatoDiario.IN_VALUTAZIONE)
+    # Come dopo il nuovo invio e l'avvio della valutazione
+    Diario.objects.filter(pk=inviato.pk).update(
+        stato=StatoDiario.IN_VALUTAZIONE, pubblicato_at=None
+    )
     actions.proponi_pgv(_letto(inviato), "approvata", "nota della proposta", pgv)
     return _letto(inviato)
 

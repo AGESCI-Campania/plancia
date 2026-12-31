@@ -57,14 +57,14 @@ const passi = computed(() => {
 })
 
 // Valutazione: la chiede solo chi può vedere la relazione (mai il Capo Squadriglia) e solo
-// dopo l'invio; l'API decide (staff, Pattuglia GV assegnata, Capo Reparto dopo la pubblicazione).
+// dopo l'invio o con un esito pubblicato; l'API decide (staff, Pattuglia GV assegnata, Capo Reparto dopo la pubblicazione).
 const valutazione = ref<ValutazioneApi | null>(null)
 /** Valutazione non ancora creata ma l'utente può avviarla (assegnazione, valutazione diretta). */
 const valutazioneDaAvviare = ref(false)
 async function caricaValutazione(d: DiarioDettaglio): Promise<void> {
   valutazione.value = null
   valutazioneDaAvviare.value = false
-  if (!d.permessi?.puo_vedere_relazione || !STATI_DOPO_INVIO.has(d.stato)) return
+  if (!d.permessi?.puo_vedere_relazione || !(d.pubblicato || STATI_DOPO_INVIO.has(d.stato))) return
   try {
     valutazione.value = await api.get<ValutazioneApi>(`/diari/${d.id}/valutazione`)
   } catch (e) {
@@ -81,6 +81,8 @@ async function caricaValutazione(d: DiarioDettaglio): Promise<void> {
     }
   }
 }
+/** Riaperto dopo la pubblicazione: l'esito che si legge è quello di prima, fino al nuovo invio. */
+const esitoPrecedente = computed(() => !!diario.value?.pubblicato && !STATI_DOPO_INVIO.has(diario.value.stato))
 const riquadroValutazione = computed(() => {
   if (valutazione.value) {
     const v = valutazione.value
@@ -193,7 +195,7 @@ const haAzioni = computed(() => {
           <div class="d-flex flex-wrap gap-2">
             <BadgeStato :stato="diario.stato" :etichetta="diario.stato_display" class="fs-md" />
             <span class="badge theme-secondary fs-md">{{ diario.tipo_display }}</span>
-            <span v-if="diario.pubblicato" class="badge theme-success fs-md">Esito pubblicato</span>
+            <span v-if="diario.pubblicato && !esitoPrecedente" class="badge theme-success fs-md">Esito pubblicato</span>
           </div>
         </div>
       </div>
@@ -341,7 +343,7 @@ const haAzioni = computed(() => {
             </h2>
             <p class="mb-1">
               <template v-if="riquadroValutazione.esito"
-                >Esito: <strong>{{ riquadroValutazione.esito }}</strong></template
+                >{{ esitoPrecedente ? 'Esito precedente' : 'Esito' }}: <strong>{{ riquadroValutazione.esito }}</strong></template
               >
               <template v-else>Esito non ancora deciso</template>
               <span
@@ -351,7 +353,10 @@ const haAzioni = computed(() => {
                 {{ riquadroValutazione.pubblicata ? 'Pubblicata' : 'Non pubblicata' }}
               </span>
             </p>
-            <p class="small fg-2 mb-0">
+            <p v-if="esitoPrecedente" class="mb-0">
+              Il diario è stato riaperto per completarlo. Questo esito e le note si leggono fino al nuovo invio.
+            </p>
+            <p v-else class="small fg-2 mb-0">
               Stato: {{ riquadroValutazione.stato }}
               <template v-if="riquadroValutazione.proposta">
                 · Proposta della Pattuglia GV: {{ riquadroValutazione.proposta }}</template

@@ -1,8 +1,9 @@
-"""Riaprire un diario pubblicato annulla la pubblicazione: il nuovo esito resta riservato."""
+"""Diario riaperto: l'esito pubblicato si legge fino al nuovo invio, poi il nuovo è riservato."""
 
 import pytest
 
 from apps.diaries.models import Diario, StatoDiario
+from apps.diaries.tests.compila import compila_relazione
 from apps.evaluations import actions
 
 pytestmark = pytest.mark.django_db
@@ -20,16 +21,37 @@ def riaperto(diario, utenti) -> Diario:
     return Diario.objects.get(pk=diario.pk)
 
 
-def test_la_riapertura_annulla_la_pubblicazione(riaperto):
+def _reinvia(d: Diario, utenti) -> Diario:
+    Diario.objects.filter(pk=d.pk).update(stato=StatoDiario.RELAZIONE_FINALE)
+    d = Diario.objects.get(pk=d.pk)
+    compila_relazione(d)
+    actions.invia(d, utenti["admin"])
+    return Diario.objects.get(pk=d.pk)
+
+
+@pytest.mark.parametrize("stato", [StatoDiario.IN_COMPILAZIONE, StatoDiario.RELAZIONE_FINALE])
+def test_durante_le_integrazioni_il_capo_reparto_rilegge_le_note(riaperto, client_di, stato):
     assert riaperto.stato == StatoDiario.IN_COMPILAZIONE
-    assert not riaperto.pubblicato
+    Diario.objects.filter(pk=riaperto.pk).update(stato=stato)
+    url = f"/api/v1/diari/{riaperto.pk}"
+    r = client_di("crp").get(f"{url}/valutazione")
+    assert r.status_code == 200
+    assert r.json()["note"] == "Servono le foto"
+    assert client_di("crp").get(url).json()["stato"] == stato
+    assert client_di("csq").get(f"{url}/valutazione").status_code == 403
+
+
+def test_il_nuovo_invio_annulla_la_pubblicazione(riaperto, utenti, client_di):
+    d = _reinvia(riaperto, utenti)
+    assert d.stato == StatoDiario.INVIATO
+    assert not d.pubblicato
+    assert client_di("crp").get(f"/api/v1/diari/{d.pk}/valutazione").status_code == 403
 
 
 @pytest.mark.parametrize("stato", [StatoDiario.IN_COMPILAZIONE, StatoDiario.INVIATO])
 def test_il_vecchio_esito_non_si_ripubblica(riaperto, utenti, client_di, stato):
     inc = utenti["incaricato_eg"]
-    Diario.objects.filter(pk=riaperto.pk).update(stato=stato)
-    d = Diario.objects.get(pk=riaperto.pk)
+    d = _reinvia(riaperto, utenti) if stato == StatoDiario.INVIATO else riaperto
     assert not actions.esiti_da_pubblicare(d.edizione).exists()
     assert actions.pubblica_tutti(d.edizione, inc) == 0
     with pytest.raises(actions.StatoNonValido):
@@ -44,8 +66,7 @@ def test_il_vecchio_esito_non_si_ripubblica(riaperto, utenti, client_di, stato):
 def test_il_nuovo_esito_resta_riservato_e_modificabile(riaperto, utenti, client_di):
     inc = utenti["incaricato_eg"]
     url = f"/api/v1/diari/{riaperto.pk}"
-    Diario.objects.filter(pk=riaperto.pk).update(stato=StatoDiario.INVIATO)
-    d = Diario.objects.get(pk=riaperto.pk)
+    d = _reinvia(riaperto, utenti)
     actions.valuta_direttamente(d, "non_approvata", "", inc)
     crp = client_di("crp")
     assert crp.get(url).json()["stato"] == "in_valutazione"

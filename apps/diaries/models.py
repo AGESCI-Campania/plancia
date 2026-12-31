@@ -291,9 +291,12 @@ class Diario(models.Model):
         self._transita(StatoDiario.RELAZIONE_FINALE, AzioneDiario.INVIO_CSQ)
 
     def invia(self) -> None:
-        """RELAZIONE_FINALE → INVIATO (CRP invia il diario allo staff)."""
+        """RELAZIONE_FINALE → INVIATO (CRP invia il diario allo staff).
+
+        Dopo una riapertura annulla la vecchia pubblicazione: il prossimo esito resta riservato
+        finché non viene pubblicato.
+        """
         self.inviato_at = timezone.now()
-        # I diari riaperti prima della 3.2 conservano la vecchia pubblicazione: qui si azzera
         self.pubblicato_at = None
         self._transita(StatoDiario.INVIATO, AzioneDiario.INVIO, "inviato_at", "pubblicato_at")
 
@@ -336,12 +339,11 @@ class Diario(models.Model):
     def riapri(self) -> None:
         """NON_APPROVATO / MAGGIORI_INFO → IN_COMPILAZIONE (con guard riapertura).
 
-        Annulla la pubblicazione: il prossimo esito resta riservato finché non viene pubblicato.
+        L'esito pubblicato resta leggibile durante le integrazioni: lo annulla `invia`.
         """
         if not self.puo_essere_riaperto():
             raise ValueError("Riapertura non ammessa per questo diario.")
-        self.pubblicato_at = None
-        self._transita(StatoDiario.IN_COMPILAZIONE, AzioneDiario.RIAPERTURA, "pubblicato_at")
+        self._transita(StatoDiario.IN_COMPILAZIONE, AzioneDiario.RIAPERTURA)
 
 
 class StoricoDiario(models.Model):

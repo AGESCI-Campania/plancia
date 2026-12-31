@@ -170,6 +170,7 @@ note.
 
 Se l'esito è *Maggiori informazioni richieste* lo staff può riaprire il diario per le
 integrazioni: torna *In compilazione* e il Capo Squadriglia può modificarlo di nuovo.
+Nel riquadro **Valutazione** rileggi l'**Esito precedente** e le note, fino al nuovo invio.
 
 ---
 

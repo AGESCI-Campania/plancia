@@ -15,8 +15,9 @@ indicate qui.
   risposta. Senza, il diario non si invia né al Capo Reparto né allo staff.
 - **Esiti riservati fino alla pubblicazione**: Capo Squadriglia e Capo Reparto vedevano nello stato
   del diario l'esito appena deciso. Ora vedono «In valutazione» finché non viene pubblicato.
-- **Riapertura di un diario pubblicato**: la pubblicazione viene annullata. Il nuovo esito resta
-  riservato e modificabile finché non lo si pubblica di nuovo.
+- **Riapertura di un diario pubblicato**: durante le integrazioni il Capo Reparto rilegge l'esito
+  precedente e le note. Al nuovo invio la vecchia pubblicazione si annulla e il nuovo esito resta
+  riservato e modificabile finché non lo si pubblica.
   Vale anche per i diari già pubblicati e riaperti con le versioni precedenti: si sistemano da soli
   al nuovo invio.
 - **Due persone sullo stesso diario**: se qualcuno cambia una proposta mentre un altro la conferma,

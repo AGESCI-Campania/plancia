@@ -240,8 +240,8 @@ I diari già inviati non vengono toccati: per quelli serve un intervento dell'Ad
 
 Un diario *Non approvato* o con *Maggiori informazioni richieste* si può riaprire con **Riapri per
 integrazioni** (riquadro Azioni), se è stato valutato sulla 1ª scadenza e la 2ª non è ancora
-passata. Il diario torna *In compilazione* e la riapertura **annulla la pubblicazione**
-dell'esito. I dettagli sono nella
+passata. Il diario torna *In compilazione*; il Capo Reparto rilegge esito e note
+fino al nuovo invio, che **annulla la pubblicazione**. I dettagli sono nella
 [guida dell'Incaricato EG](incaricato.md#riapertura-per-integrazioni).
 
 In fondo alla pagina di un diario, **Storico del diario** mostra ogni passaggio di stato e ogni

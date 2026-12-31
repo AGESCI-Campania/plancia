@@ -341,6 +341,8 @@ stateDiagram-v2
 5. **Riapertura per integrazioni.** Un diario *non accettato* (`NON_APPROVATO` o `MAGGIORI_INFO`) può
    essere **riaperto** e torna in `IN_COMPILAZIONE` **solo se**: la valutazione è relativa alla
    **prima** scadenza **e** la **seconda** non è ancora passata. Lo storico è conservato.
+   L'esito già pubblicato e le note restano leggibili al Capo Reparto durante le integrazioni; il
+   nuovo invio annulla la pubblicazione e il nuovo esito è riservato finché non viene pubblicato.
 6. **Pubblicazione.** Gate separato dal workflow: l'esito **non è visibile** a CSQ/CRP finché un
    Incaricato non lo **pubblica** (`pubblicato_at`). Granularità della pubblicazione: **tutti i diari**,
    oppure **solo quelli valutati alla data di una scadenza** (round). Modellata come timestamp,
