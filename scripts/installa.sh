@@ -74,7 +74,7 @@ fi
 # --- Avvio automatico al boot (dopo il reverse proxy) e backup notturno ---
 # Sestante non è una dipendenza d'avvio: serve solo al login.
 installa_servizio_systemd plancia "$UNIT_PROXY"
-installa_backup_systemd
+installa_timer_systemd plancia-backup "backup di Plancia" "*-*-* 02:30" scripts/backup.sh plancia.service
 installa_aggiornamenti_systemd
 
 cat <<EOF
