@@ -9,6 +9,7 @@ import { api, ErroreApi } from '@/api/http'
 import IconaBs from '@/components/IconaBs.vue'
 import StatoCaricamento from '@/components/StatoCaricamento.vue'
 import InvitiBadgeInvito from '@/components/inviti/InvitiBadgeInvito.vue'
+import { mostraEmail } from '@/components/utenti/formato'
 import type { InvitiCrp } from '@/components/utenti/tipi'
 import { conferma } from '@/composables/conferma'
 import { useRichiesta } from '@/composables/richiesta'
@@ -40,7 +41,7 @@ onMounted(inviti.esegui)
 </script>
 
 <template>
-  <h1 class="h3 mb-1">Inviti Capi Squadriglia</h1>
+  <h1 class="mb-1">Inviti Capi Squadriglia</h1>
   <p v-if="inviti.dati.value?.edizione" class="fg-2 mb-6">{{ inviti.dati.value.edizione.nome }}</p>
 
   <StatoCaricamento :in-corso="inviti.inCorso.value && !inviti.dati.value" :errore="inviti.errore.value" @riprova="inviti.esegui">
@@ -50,12 +51,13 @@ onMounted(inviti.esegui)
         Non hai squadriglie assegnate in questa edizione.
       </div>
       <template v-else>
-        <p class="fg-2 small mb-5">
+        <p class="mb-5">
           Puoi reinviare il link di accesso ai tuoi Capi Squadriglia che non lo hanno ancora ricevuto o
-          che lo hanno smarrito. Il link precedente viene invalidato.
+          che lo hanno smarrito. Il link vecchio non funziona più.
         </p>
-        <div class="table-card table-responsive">
+        <div class="table-responsive">
           <table class="table md:table-stacked align-middle">
+            <caption class="visually-hidden">Inviti dei tuoi Capi Squadriglia</caption>
             <thead>
               <tr>
                 <th scope="col">Squadriglia</th>
@@ -68,23 +70,23 @@ onMounted(inviti.esegui)
             <tbody>
               <tr v-for="r in inviti.dati.value.righe" :key="r.diario_id">
                 <td data-cell="Squadriglia">
-                  <span class="fw-semibold">{{ r.squadriglia }}</span><br />
-                  <small class="fg-2">{{ r.reparto }}</small>
+                  <span class="fw-semibold">{{ r.squadriglia }}</span>
+                  <span class="d-block fg-2 fw-normal">{{ r.reparto }}</span>
                 </td>
                 <td data-cell="Capo Squadriglia">
                   <template v-if="r.csq">{{ r.csq.cognome }} {{ r.csq.nome }}</template>
                   <span v-else class="fg-2">—</span>
                 </td>
                 <td data-cell="Email" class="text-break">
-                  <small v-if="r.csq?.email">{{ r.csq.email }}</small>
-                  <small v-else class="text-warning"><IconaBs nome="exclamation-triangle" class="me-1" />Email non disponibile</small>
+                  <template v-if="r.csq">{{ mostraEmail(r.csq.email) }}</template>
+                  <span v-else class="fg-2">—</span>
                 </td>
                 <td data-cell="Stato invito"><InvitiBadgeInvito :invito="r.ultimo_invito_csq" /></td>
-                <td class="text-end">
+                <td class="plancia-azioni-riga">
                   <button
                     v-if="r.reinviabile && r.ultimo_invito_csq"
                     type="button"
-                    class="btn btn-outline btn-sm theme-primary"
+                    class="btn btn-outline theme-primary"
                     :disabled="inCorso === r.ultimo_invito_csq.id"
                     @click="reinvia(r.ultimo_invito_csq.id, r.squadriglia)"
                   >

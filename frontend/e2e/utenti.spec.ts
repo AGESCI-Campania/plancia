@@ -95,8 +95,8 @@ test.describe('staff', () => {
     await expect(page.getByRole('button', { name: /Invia inviti ai Capi Squadriglia/ })).toBeVisible()
     await expect(page.getByRole('cell', { name: new RegExp(crpNome!) }).first()).toBeVisible()
     await page.getByLabel('Cerca Capo Reparto o Capo Squadriglia').fill('zzzz-nessuno')
-    await expect(page.getByText('Nessuna riga corrisponde ai filtri selezionati.')).toBeVisible()
-    await page.getByRole('button', { name: 'Azzera filtri' }).click()
+    await expect(page.getByText('Nessuna squadriglia trovata con questi filtri.')).toBeVisible()
+    await page.getByRole('button', { name: 'Togli i filtri' }).click()
     await expect(page.getByRole('button', { name: /Invia gli inviti mancanti di/ }).first()).toBeVisible()
   })
 
