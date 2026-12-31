@@ -8,6 +8,7 @@ import IconaBs from '@/components/IconaBs.vue'
 import PaginazioneElenco from '@/components/PaginazioneElenco.vue'
 import StatoCaricamento from '@/components/StatoCaricamento.vue'
 import type { LogExport } from '@/components/impostazioni/tipi'
+import { mostraEmail } from '@/components/utenti/formato'
 import { dataOra } from '@/composables/impostazioni-editor'
 import { useRichiesta } from '@/composables/richiesta'
 
@@ -66,7 +67,7 @@ const breve = (testo: string) => (testo.length > 80 ? `${testo.slice(0, 79)}…`
               <td data-cell="Diario / Edizione">
                 <span v-if="log.edizione" class="fg-2">{{ log.edizione }}</span><template v-if="log.edizione && log.diario"> — </template>{{ log.diario }}
               </td>
-              <td data-cell="Utente">{{ log.utente || '—' }}</td>
+              <td data-cell="Utente">{{ log.utente ? mostraEmail(log.utente) : '—' }}</td>
               <td class="text-break" data-cell="Messaggio">{{ breve(log.messaggio) || '—' }}</td>
               <td class="plancia-azioni-riga">
                 <button

@@ -11,6 +11,7 @@ import IconaBs from '@/components/IconaBs.vue'
 import PaginazioneElenco from '@/components/PaginazioneElenco.vue'
 import StatoCaricamento from '@/components/StatoCaricamento.vue'
 import type { Aggiornamenti } from '@/components/impostazioni/tipi'
+import { mostraEmail } from '@/components/utenti/formato'
 import { conferma } from '@/composables/conferma'
 import {
   attendiSpa,
@@ -288,7 +289,7 @@ async function annulla(): Promise<void> {
             <div class="d-flex flex-wrap align-items-center gap-3">
               <strong>{{ s.versione_partenza ? `v${s.versione_partenza} → ` : '' }}{{ s.versione }}</strong>
               <span class="badge" :class="`theme-${COLORI_STATO[s.stato] ?? 'warning'}`">{{ s.stato_display }}</span>
-              <span class="small fg-2 ms-auto">{{ dataOra(s.richiesta_at) }} · {{ s.richiesta_da }}</span>
+              <span class="small fg-2 ms-auto">{{ dataOra(s.richiesta_at) }} · {{ s.richiesta_da ? mostraEmail(s.richiesta_da) : '' }}</span>
             </div>
             <div v-if="s.messaggio" class="small mt-1">{{ s.messaggio }}</div>
             <div v-if="s.completato_at" class="small fg-2">Concluso il {{ dataOra(s.completato_at) }}</div>

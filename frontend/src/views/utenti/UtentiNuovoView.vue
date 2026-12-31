@@ -101,12 +101,8 @@ onMounted(opzioni.esegui)
 </script>
 
 <template>
-  <div class="d-flex align-items-center gap-3 mb-6">
-    <RouterLink to="/utenti" class="btn btn-subtle btn-sm theme-secondary" aria-label="Torna agli utenti">
-      <IconaBs nome="arrow-left" />
-    </RouterLink>
-    <h1 class="h3 mb-0">Nuovo utente</h1>
-  </div>
+  <RouterLink to="/utenti" class="plancia-indietro"><IconaBs nome="arrow-left" class="me-2" />Torna agli utenti</RouterLink>
+  <h1 class="mb-6">Nuovo utente</h1>
 
   <StatoCaricamento
     :in-corso="opzioni.inCorso.value"
@@ -144,7 +140,7 @@ onMounted(opzioni.esegui)
       <form class="card" novalidate @submit.prevent="invia">
         <div v-if="tipo === 'staff'" class="card-body">
           <h2 class="h5">Utente di staff</h2>
-          <p class="fg-2 small mb-5">
+          <p class="fg-2 mb-5">
             Per le funzioni di amministrazione (Admin, Segreteria, Incaricato EG): non serve un codice
             socio AGESCI. L'utente riceve un'email con il link per impostare la password e accedere.
           </p>
@@ -175,7 +171,7 @@ onMounted(opzioni.esegui)
             </select>
             <div v-for="e in errori.ruolo ?? []" :key="e" class="invalid-feedback">{{ e }}</div>
           </div>
-          <p class="small fg-2">
+          <p class="fg-2">
             <IconaBs nome="info-circle" class="me-1" />Se l'email non arriva, l'utente può usare
             "Password dimenticata" dalla pagina di accesso.
           </p>
@@ -186,7 +182,7 @@ onMounted(opzioni.esegui)
 
         <div v-else class="card-body">
           <h2 class="h5">Account da Socio importato</h2>
-          <p class="fg-2 small mb-5">
+          <p class="fg-2 mb-5">
             Scegli un capo importato, il ruolo, e crea l'account. Potrà ricevere l'invito dalla pagina
             <RouterLink to="/gestione/inviti">Inviti</RouterLink>.
           </p>

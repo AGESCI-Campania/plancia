@@ -1,6 +1,8 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 
+import { mostraEmail } from '@/components/utenti/formato'
+
 export type TipoAvviso = 'success' | 'danger' | 'warning' | 'info'
 
 export interface Avviso {
@@ -16,7 +18,7 @@ export const useAvvisiStore = defineStore('avvisi', () => {
 
   function mostra(testo: string, tipo: TipoAvviso = 'success', durataMs = 5000): void {
     const id = prossimo++
-    avvisi.value.push({ id, tipo, testo })
+    avvisi.value.push({ id, tipo, testo: mostraEmail(testo) })
     if (durataMs > 0) setTimeout(() => chiudi(id), durataMs)
   }
 

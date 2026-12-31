@@ -11,6 +11,7 @@ import CampoForm from '@/components/CampoForm.vue'
 import IconaBs from '@/components/IconaBs.vue'
 import ImpostazioniInterruttore from '@/components/impostazioni/ImpostazioniInterruttore.vue'
 import type { Impostazioni } from '@/components/impostazioni/tipi'
+import { mostraEmail } from '@/components/utenti/formato'
 import { conferma } from '@/composables/conferma'
 import { useSalvataggio } from '@/composables/impostazioni-salvataggio'
 import { useAvvisiStore } from '@/stores/avvisi'
@@ -222,7 +223,7 @@ async function inviaTest(backend: 'smtp' | 'transazionale'): Promise<void> {
     <div class="card-body">
       <h2 id="titolo-test-email" class="h5">Test invio mail</h2>
       <p class="small fg-2">
-        Invia una mail di test a <strong>{{ sessione.me?.email }}</strong> con il backend configurato
+        Invia una mail di test a <strong>{{ mostraEmail(sessione.me?.email) }}</strong> con il backend configurato
         (ignora la modalità simulata). Salva prima le modifiche.
       </p>
       <div class="d-flex flex-wrap gap-3">

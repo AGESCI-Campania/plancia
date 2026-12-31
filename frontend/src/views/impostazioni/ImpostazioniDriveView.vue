@@ -11,6 +11,7 @@ import { api } from '@/api/http'
 import IconaBs from '@/components/IconaBs.vue'
 import StatoCaricamento from '@/components/StatoCaricamento.vue'
 import type { StatoDrive } from '@/components/impostazioni/tipi'
+import { mostraEmail } from '@/components/utenti/formato'
 import { dataOra } from '@/composables/impostazioni-editor'
 import { useSalvataggio } from '@/composables/impostazioni-salvataggio'
 import { useRichiesta } from '@/composables/richiesta'
@@ -73,7 +74,7 @@ async function collega(): Promise<void> {
           <p v-if="!stato.dati.value.account.length" class="fg-2 mb-0">Nessun account collegato.</p>
           <ul v-else class="list-group">
             <li v-for="a in stato.dati.value.account" :key="a.email" class="list-group-item d-flex flex-wrap align-items-center gap-3">
-              <span class="fw-semibold text-break">{{ a.email }}</span>
+              <span class="fw-semibold text-break">{{ mostraEmail(a.email) }}</span>
               <span v-if="a.token_scaduto" class="badge theme-danger">Autorizzazione scaduta</span>
               <span v-else class="badge theme-success">Attivo</span>
               <span class="small fg-2 ms-auto">Aggiornato il {{ dataOra(a.aggiornato_at) }}</span>

@@ -14,7 +14,7 @@ import StatoCaricamento from '@/components/StatoCaricamento.vue'
 import UtentiBadgeRuolo from '@/components/utenti/UtentiBadgeRuolo.vue'
 import UtentiTabellaAccessi from '@/components/utenti/UtentiTabellaAccessi.vue'
 import UtentiTabellaNomine from '@/components/utenti/UtentiTabellaNomine.vue'
-import { messaggioErrore } from '@/components/utenti/formato'
+import { messaggioErrore, mostraEmail } from '@/components/utenti/formato'
 import type { EdizioneBreve, Nomina, UtenteDettaglio } from '@/components/utenti/tipi'
 import { conferma } from '@/composables/conferma'
 import { useRichiesta } from '@/composables/richiesta'
@@ -32,7 +32,7 @@ const u = computed(() => utente.dati.value)
 const sonoIo = computed(() => sessione.me?.id === props.id)
 
 watch(u, (dati) => {
-  if (dati) document.title = `${dati.nome_completo} · Plancia`
+  if (dati) document.title = `${mostraEmail(dati.nome_completo)} · Plancia`
 })
 
 // --- Assegna ruolo -------------------------------------------------------------------
@@ -173,12 +173,10 @@ onMounted(() => {
 <template>
   <StatoCaricamento :in-corso="utente.inCorso.value && !u" :errore="u ? '' : utente.errore.value" @riprova="utente.esegui">
     <template v-if="u">
+      <RouterLink to="/utenti" class="plancia-indietro"><IconaBs nome="arrow-left" class="me-2" />Torna agli utenti</RouterLink>
       <div class="d-flex flex-wrap align-items-center gap-3 mb-6">
-        <RouterLink to="/utenti" class="btn btn-subtle btn-sm theme-secondary" aria-label="Torna agli utenti">
-          <IconaBs nome="arrow-left" />
-        </RouterLink>
         <img v-if="u.avatar_url" :src="u.avatar_url" alt="" class="foto-profilo" />
-        <h1 class="h3 mb-0">{{ u.nome_completo }}</h1>
+        <h1 class="mb-0 text-break">{{ mostraEmail(u.nome_completo) }}</h1>
         <UtentiBadgeRuolo :ruolo="u.ruolo" />
         <button
           v-if="u.puo_impersonare"
@@ -196,7 +194,7 @@ onMounted(() => {
               <h2 id="titolo-dati" class="h5">Dati</h2>
               <dl class="mb-0">
                 <dt>Email</dt>
-                <dd class="text-break">{{ u.email }}</dd>
+                <dd class="text-break">{{ mostraEmail(u.email) }}</dd>
                 <template v-if="u.socio">
                   <dt>Codice socio</dt>
                   <dd><code>{{ u.socio.codice_socio }}</code></dd>
@@ -222,7 +220,7 @@ onMounted(() => {
               <button
                 v-if="u.puo_modificare_nome && !modificaNome"
                 type="button"
-                class="btn btn-outline btn-sm theme-primary mt-5"
+                class="btn btn-outline theme-primary mt-5"
                 @click="apriNome"
               >
                 <IconaBs nome="pencil" class="me-1" />Modifica nome
@@ -232,8 +230,8 @@ onMounted(() => {
                 <CampoForm v-model="nome" etichetta="Nome" obbligatorio :errori="erroriNome.first_name" />
                 <CampoForm v-model="cognome" etichetta="Cognome" :errori="erroriNome.last_name" />
                 <div class="d-flex gap-3">
-                  <button type="submit" class="btn btn-solid btn-sm theme-primary" :disabled="salvataggioNome">Salva</button>
-                  <button type="button" class="btn btn-text btn-sm theme-secondary" @click="modificaNome = false">Annulla</button>
+                  <button type="submit" class="btn btn-solid theme-primary" :disabled="salvataggioNome">Salva</button>
+                  <button type="button" class="btn btn-text theme-secondary" @click="modificaNome = false">Annulla</button>
                 </div>
               </form>
             </div>
@@ -281,8 +279,10 @@ onMounted(() => {
                   v-model="scadenza"
                   type="date"
                   class="form-control"
+                  aria-describedby="nomina-scadenza-aiuto"
                   :class="{ 'is-invalid': errori.scadenza?.length }"
                 />
+                <div id="nomina-scadenza-aiuto" class="form-text">Dopo questo giorno il ruolo non vale più. Lascia vuoto se non scade.</div>
                 <div v-for="e in errori.scadenza ?? []" :key="e" class="invalid-feedback">{{ e }}</div>
               </div>
               <button type="submit" class="btn btn-solid theme-primary" :disabled="inCorso">Conferma nomina</button>

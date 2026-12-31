@@ -3,6 +3,19 @@
  * colori dei badge (solo presentazione), descrizione breve dei browser delle sessioni.
  */
 
+export const NESSUNA_EMAIL = 'Nessuna email'
+
+/** Indirizzi segnaposto creati per chi non ha un'email: non sono indirizzi veri. */
+const EMAIL_SEGNAPOSTO = /[^\s<>()"'«»,;:]+@noemail\.internal\b/gi
+
+/**
+ * Ogni email (o testo che può contenerne) passa da qui prima di essere mostrata: al posto
+ * del segnaposto, o se manca, si legge «Nessuna email».
+ */
+export function mostraEmail(valore: string | null | undefined): string {
+  return valore?.replace(EMAIL_SEGNAPOSTO, NESSUNA_EMAIL) || NESSUNA_EMAIL
+}
+
 const FORMATO_DATA = new Intl.DateTimeFormat('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric' })
 const FORMATO_DATA_ORA = new Intl.DateTimeFormat('it-IT', {
   day: '2-digit',

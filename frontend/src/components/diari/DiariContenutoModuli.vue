@@ -15,6 +15,7 @@ import {
   formattaData,
   type DiarioDettaglio,
 } from '@/components/diari/diari'
+import { mostraEmail } from '@/components/utenti/formato'
 import { passo, percorsoPasso } from '@/domande'
 
 const props = defineProps<{ diario: DiarioDettaglio; lettura?: boolean }>()
@@ -50,8 +51,8 @@ function rispostePasso(chiave: string): { sottotitolo: string; risposte: Rispost
         { domanda: 'Specialità', testo: a.specialita },
         { domanda: 'Nuova o rinnovo', testo: d.tipo_display },
         { domanda: 'Partecipa all’evento Guidoncini Verdi', testo: a.partecipa_evento ? 'Sì' : 'No' },
-        { domanda: 'Capo Reparto', testo: unisci(`${a.crp_nome} ${a.crp_cognome}`.trim(), a.crp_email, a.crp_cell) },
-        { domanda: 'Capo Squadriglia', testo: unisci(`${a.csq_nome} ${a.csq_cognome}`.trim(), a.csq_email, a.csq_cell) },
+        { domanda: 'Capo Reparto', testo: unisci(`${a.crp_nome} ${a.crp_cognome}`.trim(), a.crp_email && mostraEmail(a.crp_email), a.crp_cell) },
+        { domanda: 'Capo Squadriglia', testo: unisci(`${a.csq_nome} ${a.csq_cognome}`.trim(), a.csq_email && mostraEmail(a.csq_email), a.csq_cell) },
         { domanda: 'All’iscrizione, prima impresa', testo: a.desc_prima_impresa },
         { domanda: 'All’iscrizione, seconda impresa', testo: a.desc_seconda_impresa },
         { domanda: 'All’iscrizione, tecniche', testo: a.tecniche },

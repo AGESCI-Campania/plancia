@@ -9,6 +9,7 @@ import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { api } from '@/api/http'
 import IconaBs from '@/components/IconaBs.vue'
 import SaltaAlContenuto from '@/components/SaltaAlContenuto.vue'
+import { mostraEmail } from '@/components/utenti/formato'
 import { useOnline } from '@/composables/online'
 import BarraInferiore from '@/layouts/BarraInferiore.vue'
 import { voceAttiva, vociMenu } from '@/layouts/menu'
@@ -264,7 +265,7 @@ async function terminaImpersonazione(): Promise<void> {
         <div class="menu shadow" data-bs-theme="dark">
           <span class="menu-text">
             <strong>{{ sessione.me.nome_completo }}</strong><br />
-            <small class="fg-2">{{ sessione.me.email }}</small>
+            <small class="fg-2">{{ mostraEmail(sessione.me.email) }}</small>
           </span>
           <template v-if="sessione.me.ruoli_attivi.length > 1">
             <hr class="menu-divider" />
