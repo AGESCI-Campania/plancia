@@ -29,7 +29,7 @@ un diario non visibile dà 403, inesistente 404.
 | GET | `/diari/{id}/missione` | visibile | Modulo 5: titolo, data, descrizione e svolgimento (la missione non ha posti d'azione) |
 | PUT | `/diari/{id}/missione` | come anagrafica | Stessi campi |
 | GET | `/diari/{id}/relazione-finale` | visibile, non Capo Squadriglia | Modulo 6 `{version, data}` |
-| PUT | `/diari/{id}/relazione-finale` | Staff; CRP del diario in RELAZIONE_FINALE (422 negli altri stati) | `{version?, data}`: con `version` 409 sui conflitti, senza (app mobile) nessun controllo. `specialita_conquistata` può essere `null` |
+| PUT | `/diari/{id}/relazione-finale` | Staff; CRP del diario in RELAZIONE_FINALE (422 negli altri stati) | `{version?, data}`: con `version` 409 sui conflitti, senza nessun controllo. `specialita_conquistata` può essere `null` |
 | GET | `/diari/{id}/allegati` | visibile | Elenco foto (`?modulo=impresa_1\|impresa_2\|missione`) con `anteprima_url`, `miniatura_url`, `download_url` |
 | POST | `/diari/{id}/allegati` | come i moduli 1–5 | Multipart `modulo`, `file` (jpeg/png/webp/heic, max 20 MB). Ridimensionata a `Impostazioni.allegati_max_px`, in coda per Drive se configurato; primo caricamento → IN_COMPILAZIONE. 201; 422 con `errori` |
 | DELETE | `/diari/{id}/allegati/{allegato_id}` | Staff; CSQ del diario fino a RELAZIONE_FINALE; CRP del diario in RELAZIONE_FINALE | 204; 404 se già eliminata |
@@ -51,7 +51,7 @@ invece di un 409 o di una foto doppia. Senza header il comportamento è quello d
 
 ## Versioni dei moduli
 
-`version` cresce a ogni salvataggio, dalla SPA come dall'app mobile: due salvataggi concorrenti
+`version` cresce a ogni salvataggio: due salvataggi concorrenti
 dello stesso modulo producono sempre un 409. Anche la relazione finale (modulo 6) ha `version`.
 
 ## Mappa PWA 2.x → v1 (gli endpoint `/api/diari/` sono stati rimossi in 3.0)

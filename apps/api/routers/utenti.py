@@ -13,7 +13,6 @@ from contextlib import contextmanager
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.shortcuts import get_object_or_404
 from ninja import Query, Router, Status
-from ninja.errors import HttpError
 from ninja.pagination import LimitOffsetPagination, paginate
 
 from apps.api.errors import ErroreSchema, ErroreValidazioneSchema
@@ -287,7 +286,7 @@ def impersona(request, utente_id: int):
     """Come `hijack:acquire` (regole `roles.can_hijack`: Admin o Segreteria, rango massimo
     del target non superiore; la Segreteria non impersona chi ha una nomina Admin).
 
-    Solo con cookie di sessione (SPA): il login ruota chiave di sessione e token CSRF.
+    Il login ruota chiave di sessione e token CSRF.
     Restituisce il profilo dell'utente impersonato.
     """
     from apps.accounts import services
@@ -295,8 +294,6 @@ def impersona(request, utente_id: int):
 
     if request.auth.ruolo not in IMPERSONATORI:
         raise PermissionDenied("Il tuo ruolo non consente di impersonare altri utenti.")
-    if "HTTP_X_SESSION_TOKEN" in request.META:
-        raise HttpError(422, "L'impersonazione è disponibile solo dal browser.")
     target = _get_utente(utente_id)
     services.avvia_impersonazione(request, target)
     return me_schema(request, target)

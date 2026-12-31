@@ -100,7 +100,6 @@ THIRD_PARTY_APPS = [
     "axes",
     "hijack",  # solo helper/segnali/middleware per l'impersonazione via API (nessun URL)
     "anymail",
-    "corsheaders",
     "ninja",  # Swagger di /api/v1/docs dai file statici locali (la CSP blocca il CDN)
 ]
 
@@ -128,9 +127,7 @@ MIDDLEWARE = [
     # Invia SECURE_CSP
     "django.middleware.csp.ContentSecurityPolicyMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
-    "corsheaders.middleware.CorsMiddleware",
     "apps.siteconfig.middleware.ApiRateLimitMiddleware",
-    "apps.siteconfig.middleware.AppVersionMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "allauth.usersessions.middleware.UserSessionsMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -289,12 +286,10 @@ MFA_PASSKEY_LOGIN_ENABLED = True
 MFA_PASSKEY_SIGNUP_ENABLED = False
 
 # --- allauth headless -------------------------------------------------------
-# HEADLESS_ONLY: nessuna pagina allauth di Django; restano /_allauth/ (browser per la SPA,
-# app per l'app mobile) e le callback dei provider social/SSO sotto /accounts/.
-# TOKEN_STRATEGY sessions: il client mobile invia il session key nell'header X-Session-Token.
+# HEADLESS_ONLY: nessuna pagina allauth di Django; restano /_allauth/browser/ (per la SPA)
+# e le callback dei provider social/SSO sotto /accounts/.
 HEADLESS_ONLY = True
-HEADLESS_TOKEN_STRATEGY = "allauth.headless.tokens.strategies.sessions.SessionTokenStrategy"
-HEADLESS_CLIENTS = ("browser", "app")
+HEADLESS_CLIENTS = ("browser",)
 # Pagine della SPA (frontend/src/router) a cui puntano i link delle email di allauth e i
 # redirect dei provider social/SSO (con HEADLESS_ONLY sono obbligatori).
 HEADLESS_FRONTEND_URLS = {
@@ -501,25 +496,3 @@ GOOGLE_GMAIL_SMTP_REDIRECT_URI = env.str(
 EXPORT_DIARI_SOGLIA_ASYNC: int = 50
 # Il CSV è sempre generato in modo sincrono (piccolo e veloce).
 EXPORT_DIARI_CSV_SEMPRE_SYNC: bool = True
-
-# --- CORS (django-cors-headers) ---------------------------------------------
-# Solo per l'app mobile: la SPA è same-origin e non ne ha bisogno. L'app usa allauth
-# headless in modalità *app* (/_allauth/app/) e l'API con X-Session-Token, mai i cookie:
-# niente credenziali cross-origin, e CORS solo su quei percorsi.
-# CORS_ALLOWED_ORIGINS nell'env (vuota = nessuna origine esterna; le app native non la usano).
-CORS_ALLOWED_ORIGINS: list[str] = env.list("CORS_ALLOWED_ORIGINS", default=[])
-CORS_URLS_REGEX = r"^/(api/v1|_allauth/app)/"
-CORS_ALLOW_CREDENTIALS = False
-# Header custom necessario per l'auth app-client di allauth headless.
-CORS_ALLOW_HEADERS = [
-    "accept",
-    "accept-encoding",
-    "authorization",
-    "content-type",
-    "dnt",
-    "origin",
-    "user-agent",
-    "x-csrftoken",
-    "x-requested-with",
-    "x-session-token",
-]

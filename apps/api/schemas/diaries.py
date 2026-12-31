@@ -137,7 +137,7 @@ class VersionedPutSchema(Schema):
 
 
 class RelazioneFinaleUpdateSchema(Schema):
-    """Payload PUT relazione finale. `version` facoltativa (compatibilità app mobile):
+    """Payload PUT relazione finale. `version` facoltativa:
     se presente si applica l'optimistic locking con 409 come per gli altri moduli."""
 
     version: int | None = None
@@ -300,7 +300,7 @@ class AllegatoSchema(Schema):
 
 
 class DiarioListaSchema(DiarioListSchema):
-    """Riga della lista: i campi di `DiarioListSchema` (app mobile) più quelli della tabella web."""
+    """Riga della lista: i campi di `DiarioListSchema` più quelli della tabella web."""
 
     zona_id: int | None = None
     gruppo_id: int | None = None
@@ -379,7 +379,7 @@ class DiarioListaSchema(DiarioListSchema):
 
 
 class DiarioDettaglioSchema(DiarioDetailSchema):
-    """Dettaglio: i campi di `DiarioDetailSchema` (app mobile) più stato moduli, scadenze,
+    """Dettaglio: i campi di `DiarioDetailSchema` più stato moduli, scadenze,
     referenti, allegati e permessi calcolati."""
 
     squadriglia_id: int | None = None

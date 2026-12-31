@@ -9,7 +9,6 @@ from typing import TYPE_CHECKING
 
 from django.utils import timezone
 from ninja import Router
-from ninja.errors import HttpError
 from ninja.pagination import LimitOffsetPagination, paginate
 
 from apps.api.errors import ErroreSchema, ErroreValidazioneSchema
@@ -312,7 +311,5 @@ def termina_impersonazione(request):
     """
     from apps.accounts import services
 
-    if "HTTP_X_SESSION_TOKEN" in request.META:
-        raise HttpError(422, "L'impersonazione è disponibile solo dal browser.")
     operatore = services.termina_impersonazione(request)
     return me_schema(request, operatore)

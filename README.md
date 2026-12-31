@@ -111,7 +111,6 @@ Prima di aggiornare il server: versione in `pyproject.toml`, sezione `## vX.Y.Z 
 `CHANGELOG.md` (al posto di `## Non rilasciato`), commit su `main`. Con la CI verde:
 `git tag vX.Y.Z && git push origin vX.Y.Z` e `gh release create vX.Y.Z` con le note del changelog.
 
-**CORS**: solo per l'app mobile (`/api/v1`, `/_allauth/app`), con `CORS_ALLOWED_ORIGINS` in `.env`.
 
 ## Struttura
 ```
@@ -183,8 +182,7 @@ Pagina `/impostazioni` (menu *Sistema*) organizzata in schede:
 | **Template email** | Elenco chiavi con stato (DB / file default) · Editor rich text |
 | **Pagine legali** | Privacy Policy · Condizioni del Servizio · Carica testo predefinito |
 
-Rate limiting dell'API e controllo della versione dell'app mobile si configurano dall'admin
-Django (*Impostazioni*), non dalla SPA.
+Il rate limiting dell'API si configura dall'admin Django (*Impostazioni*), non dalla SPA.
 
 **Cache PDF** (`/impostazioni/cache-pdf`): lista PDF in cache per edizione, invalidazione singola/massiva,
 generazione massiva con task Celery (email aggiornamento ogni 10 diari; blocca PDF singoli durante la generazione).

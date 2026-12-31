@@ -151,40 +151,12 @@ class Impostazioni(models.Model):
     api_ratelimit_per_minuto = models.PositiveIntegerField(
         default=60,
         verbose_name="max richieste al minuto (API)",
-        help_text="Richieste API consentite per minuto per token/IP. 0 = illimitato.",
+        help_text="Richieste API consentite per minuto per sessione o IP. 0 = illimitato.",
     )
     api_ratelimit_per_ora = models.PositiveIntegerField(
         default=1000,
         verbose_name="max richieste all'ora (API)",
-        help_text="Richieste API consentite per ora per token/IP. 0 = illimitato.",
-    )
-
-    # App version control
-    app_versione_minima = models.CharField(
-        max_length=20,
-        blank=True,
-        default="",
-        verbose_name="versione app minima",
-        help_text="Versioni app inferiori a questa ricevono 426 e non possono accedere. Es: 2.0.0. Vuoto = nessun blocco.",
-    )
-    app_versione_deprecata = models.CharField(
-        max_length=20,
-        blank=True,
-        default="",
-        verbose_name="versione app deprecata (warning)",
-        help_text="Versioni inferiori a questa ricevono header X-App-Upgrade-Warning ma continuano a funzionare. Es: 2.1.0.",
-    )
-    app_messaggio_aggiornamento = models.TextField(
-        blank=True,
-        default="",
-        verbose_name="messaggio aggiornamento app",
-        help_text="Messaggio mostrato in-app quando è disponibile un aggiornamento.",
-    )
-    app_funzioni_limitate = models.JSONField(
-        default=list,
-        blank=True,
-        verbose_name="funzioni limitate per versioni deprecate",
-        help_text='Lista di slug-funzione non disponibili nelle versioni deprecate. Es: ["pdf", "export_diari"].',
+        help_text="Richieste API consentite per ora per sessione o IP. 0 = illimitato.",
     )
 
     # Stato piattaforma / diagnostica

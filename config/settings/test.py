@@ -2,7 +2,7 @@
 """Test (pytest): stesso PostgreSQL dello sviluppo, nessun servizio esterno.
 
 Parte da base.py come la produzione, senza le scorciatoie di dev.py (codice MFA fisso, verifica
-email spenta, CORS aperto): un test non deve passare grazie a un'impostazione di sviluppo."""
+email spenta): un test non deve passare grazie a un'impostazione di sviluppo."""
 
 from .base import *  # noqa: F401,F403
 from .base import STORAGES

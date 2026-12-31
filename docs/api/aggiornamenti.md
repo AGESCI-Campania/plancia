@@ -49,7 +49,6 @@ Se `POST /richiesta` risponde `401 {"detail": ..., "riautenticazione_richiesta":
 
 Un Admin entrato con SSO Sestante senza password locale né MFA non ha flussi di
 riautenticazione: deve rifare il login SSO (anche un login recente vale come riautenticazione).
-L'app mobile (`X-Session-Token`) usa gli stessi endpoint sotto `/_allauth/app/v1/`.
 
 ## Contratto dei file (cartella `AGGIORNAMENTI_DIR`)
 

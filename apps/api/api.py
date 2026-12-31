@@ -18,7 +18,6 @@ from apps.api.routers.notifiche import router as notifiche_router
 from apps.api.routers.org import router as org_router
 from apps.api.routers.sito import router as sito_router
 from apps.api.routers.statistiche import router as statistiche_router
-from apps.api.routers.system import router as system_router
 from apps.api.routers.utenti import router as utenti_router
 
 api = NinjaAPI(
@@ -29,7 +28,6 @@ api = NinjaAPI(
     auth=plancia_auth,
 )
 
-api.add_router("/", system_router)
 api.add_router("/", me_router)
 api.add_router("/edizioni", edizioni_router)
 api.add_router("/org", org_router)

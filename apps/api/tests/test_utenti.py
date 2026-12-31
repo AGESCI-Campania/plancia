@@ -738,13 +738,6 @@ def test_impersona_con_csrf_come_la_spa(utenti):
     assert r.json()["impersonato_da"]["id"] == utenti["admin"].pk
 
 
-def test_impersona_rifiutata_con_session_token(client_di, utenti):
-    r = client_di("admin").post(
-        f"/api/v1/utenti/{utenti['crp'].pk}/impersona", HTTP_X_SESSION_TOKEN="qualcosa"
-    )
-    assert r.status_code in (401, 422)
-
-
 # ---------------------------------------------------------------------------
 # PATCH /utenti/{id}: nome e cognome da Admin e Segreteria
 # ---------------------------------------------------------------------------

@@ -125,7 +125,7 @@ e premi **Invia il link**: riceverai un'email con il link per scegliere una nuov
 ### Verifica in due passaggi
 
 Tutti i ruoli tranne il Capo Squadriglia devono usare la **verifica in due passaggi** (MFA): quindi
-Admin, Segreteria, Incaricati EG, Pattuglia GV e Capi Reparto. Vale anche per l'app mobile. Dopo
+Admin, Segreteria, Incaricati EG, Pattuglia GV e Capi Reparto. Dopo
 l'accesso Plancia chiede il **Codice** dell'app di autenticazione (Google Authenticator, Aegis,
 Authy…) oppure uno dei codici di recupero; in alternativa **Usa una passkey**.
 
