@@ -328,9 +328,13 @@ class Diario(models.Model):
         self._transita(StatoDiario.NON_INIZIATO, AzioneDiario.AZZERAMENTO)
 
     def riapri(self) -> None:
-        """NON_APPROVATO / MAGGIORI_INFO → IN_COMPILAZIONE (con guard riapertura)."""
+        """NON_APPROVATO / MAGGIORI_INFO → IN_COMPILAZIONE (con guard riapertura).
+
+        Annulla la pubblicazione: il prossimo esito resta riservato finché non viene pubblicato.
+        """
         if not self.puo_essere_riaperto():
             raise ValueError("Riapertura non ammessa per questo diario.")
+        self.pubblicato_at = None
         self._transita(StatoDiario.IN_COMPILAZIONE, AzioneDiario.RIAPERTURA)
 
 

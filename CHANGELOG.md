@@ -15,6 +15,8 @@ indicate qui.
   risposta. Senza, il diario non si invia né al Capo Reparto né allo staff.
 - **Esiti riservati fino alla pubblicazione**: Capo Squadriglia e Capo Reparto vedevano nello stato
   del diario l'esito appena deciso. Ora vedono «In valutazione» finché non viene pubblicato.
+- **Riapertura di un diario pubblicato**: la pubblicazione viene annullata. Il nuovo esito resta
+  riservato e modificabile finché non lo si pubblica di nuovo.
 - **Nuovo percorso per le squadriglie**: la Home dice a che punto è il diario e qual è la prossima
   cosa da fare; il diario sono cinque passi con domande semplici, suggerimenti e «Avanti». Prima
   dell'invio Plancia elenca le risposte che mancano e porta a ciascuna. Sul telefono il menu è in

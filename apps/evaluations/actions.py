@@ -18,6 +18,7 @@ from apps.accounts.models import Ruolo
 from apps.diaries import completezza
 from apps.diaries.models import AzioneDiario, Diario, StatoDiario
 from apps.diaries.storico import registra
+from apps.diaries.visibility import STATI_ESITO
 from apps.evaluations.models import AssegnazionePGV, EsitoValutazione, StatoValutazione, Valutazione
 
 
@@ -187,6 +188,7 @@ def modifica_valutazione(diario: Diario, esito: str, note: str, user) -> Valutaz
     val = _get_val(diario)
     if val.pubblicata:
         raise StatoNonValido("Non è possibile modificare un esito già pubblicato.")
+    _richiedi_esito_attuale(diario)
     with _transizione(diario, AzioneDiario.MODIFICA, user):
         val.modifica(user, esito, note)
     return val
@@ -199,6 +201,7 @@ def pubblica_esito(diario: Diario, user) -> None:
     val = _get_val(diario)
     if not val.esito:
         raise StatoNonValido("Nessun esito da pubblicare.")
+    _richiedi_esito_attuale(diario)
     from django.utils import timezone
 
     with _transizione(diario, AzioneDiario.PUBBLICAZIONE, user):
@@ -207,8 +210,12 @@ def pubblica_esito(diario: Diario, user) -> None:
 
 
 def esiti_da_pubblicare(edizione, scadenza: str | None = None) -> QuerySet[Diario]:
-    """Diari dell'edizione con l'esito confermato e non ancora pubblicato."""
+    """Diari dell'edizione con l'esito confermato e non ancora pubblicato.
+
+    Lo stato esclude i diari riaperti: la loro valutazione conserva l'esito di prima.
+    """
     qs = edizione.diari.filter(
+        stato__in=STATI_ESITO,
         pubblicato_at__isnull=True,
         valutazione__stato=StatoValutazione.CONFERMATA,
         valutazione__esito__isnull=False,
@@ -239,6 +246,12 @@ def pubblica_tutti(
                 d.save(update_fields=["pubblicato_at"])
             count += 1
     return count
+
+
+def _richiedi_esito_attuale(diario: Diario) -> None:
+    """Dopo una riapertura la valutazione conserva l'esito vecchio: non si modifica né si pubblica."""
+    if diario.stato not in STATI_ESITO:
+        raise StatoNonValido("Il diario è stato riaperto: serve una nuova valutazione.")
 
 
 def _get_val(diario: Diario) -> Valutazione:

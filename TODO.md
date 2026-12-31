@@ -4,9 +4,6 @@
 
 Trovati lavorando alla 3.2.0 e riprodotti con un test; correzione da confermare:
 
-- [ ] **Riapertura di un diario pubblicato**: `Diario.riapri` lascia `pubblicato_at`. Dopo il nuovo
-  invio il Capo Reparto vede subito il nuovo esito, prima della pubblicazione, e l'Incaricato non può
-  più modificarlo. Proposta: azzerare `pubblicato_at` alla riapertura.
 - [ ] **Ricerca in Utenti**: chi non ha un Socio (utenti di staff) non si trova per nome, solo per
   email (`accounts.services.utenti_filtrati`). Proposta: cercare anche in `first_name`/`last_name`.
 - [ ] **Proposta della Pattuglia GV su un diario riaperto dopo «Maggiori informazioni»**: il vecchio

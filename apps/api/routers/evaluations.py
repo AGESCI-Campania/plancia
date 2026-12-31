@@ -56,10 +56,13 @@ def _nome(u) -> str | None:
 def _azioni(val, user) -> AzioniValutazioneSchema:
     """Azioni proponibili all'utente (indicative: il backend ricontrolla sempre)."""
     from apps.diaries.models import StatoDiario
+    from apps.diaries.visibility import STATI_ESITO
     from apps.evaluations.models import StatoValutazione
 
     d = val.diario
     pubblicata = val.pubblicata
+    # Un diario riaperto conserva l'esito vecchio: non si modifica né si pubblica
+    esito_attuale = bool(val.esito) and d.stato in STATI_ESITO
     conferma = _ha_ruolo(user, _RUOLI_CONFERMA)
     in_revisione = val.stato == StatoValutazione.IN_REVISIONE
     return AzioniValutazioneSchema(
@@ -73,8 +76,8 @@ def _azioni(val, user) -> AzioniValutazioneSchema:
         and d.stato in (StatoDiario.IN_VALUTAZIONE, StatoDiario.IN_REVISIONE),
         puo_confermare=conferma and in_revisione,
         puo_rigettare=conferma and in_revisione,
-        puo_modificare=conferma and bool(val.esito) and not pubblicata,
-        puo_pubblicare=conferma and bool(val.esito) and not pubblicata,
+        puo_modificare=conferma and esito_attuale and not pubblicata,
+        puo_pubblicare=conferma and esito_attuale and not pubblicata,
         puo_assegnare_pgv=_ha_ruolo(user, _RUOLI_VALUTAZIONE_DIRETTA),
     )
 
