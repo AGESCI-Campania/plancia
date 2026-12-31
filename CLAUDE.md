@@ -518,3 +518,8 @@ niente `{% extends %}`, niente DB: `templates/403.html`, `404.html`, `500.html`,
 - Non duplicare logica di permessi/stato per FSM e valutazione fuori da `apps/evaluations/actions.py`.
 - Non aggiungere redirect HTML su path `/api/v1/` nei middleware — rispondere con JSON o bypass.
 - Non confondere export Esiti (`genera_excel_edizione`) con export Diari (`genera_export_diari`): sono due cose distinte.
+
+## Dati privati
+Questi percorsi contengono dati privati. Mai `git add -f`, mai committarli, mai caricarne o
+incollarne il contenuto altrove: `.env.dev`, `.claude/settings.local.json`, `logs/`, `media/`,
+`memory/`, `note/`, `tmp/`.
