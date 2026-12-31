@@ -32,7 +32,7 @@ conserva_immagini() {
 	local img
 	for img in "${IMMAGINI_LOCALI[@]}"; do
 		if docker image inspect "$img:locale" >/dev/null 2>&1; then
-			docker image tag "$img:locale" "$img:precedente"
+			docker image tag "$img:locale" "$img:precedente" || return 1
 		fi
 	done
 }

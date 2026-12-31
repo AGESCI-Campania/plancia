@@ -56,6 +56,8 @@ class ValutaBodySchema(Schema):
 
 class ConfermaBodySchema(Schema):
     note: str = ""
+    #: La proposta letta da chi conferma: se nel frattempo è cambiata, 422
+    esito: str | None = None
 
 
 class ActionErrorSchema(Schema):

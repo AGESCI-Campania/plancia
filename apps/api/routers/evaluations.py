@@ -56,13 +56,12 @@ def _nome(u) -> str | None:
 def _azioni(val, user) -> AzioniValutazioneSchema:
     """Azioni proponibili all'utente (indicative: il backend ricontrolla sempre)."""
     from apps.diaries.models import StatoDiario
-    from apps.diaries.visibility import STATI_ESITO
+    from apps.evaluations.actions import esito_attuale
     from apps.evaluations.models import StatoValutazione
 
     d = val.diario
     pubblicata = val.pubblicata
-    # Un diario riaperto conserva l'esito vecchio: non si modifica né si pubblica
-    esito_attuale = bool(val.esito) and d.stato in STATI_ESITO
+    deciso = esito_attuale(val)
     conferma = _ha_ruolo(user, _RUOLI_CONFERMA)
     in_revisione = val.stato == StatoValutazione.IN_REVISIONE
     return AzioniValutazioneSchema(
@@ -74,10 +73,10 @@ def _azioni(val, user) -> AzioniValutazioneSchema:
         puo_proporre=user.ruolo == Ruolo.PGV
         and not pubblicata
         and d.stato in (StatoDiario.IN_VALUTAZIONE, StatoDiario.IN_REVISIONE),
-        puo_confermare=conferma and in_revisione,
-        puo_rigettare=conferma and in_revisione,
-        puo_modificare=conferma and esito_attuale and not pubblicata,
-        puo_pubblicare=conferma and esito_attuale and not pubblicata,
+        puo_confermare=conferma and in_revisione and not pubblicata,
+        puo_rigettare=conferma and in_revisione and not pubblicata,
+        puo_modificare=conferma and deciso and not pubblicata,
+        puo_pubblicare=conferma and deciso and not pubblicata,
         puo_assegnare_pgv=_ha_ruolo(user, _RUOLI_VALUTAZIONE_DIRETTA),
     )
 
@@ -305,7 +304,7 @@ def conferma_api(request, diario_id: int, payload: ConfermaBodySchema):
 
     richiedi_ruolo(request.auth, *_RUOLI_CONFERMA)
     d = _get_diario(diario_id)
-    conferma_proposta(d, payload.note, request.auth)
+    conferma_proposta(d, payload.note, request.auth, payload.esito)
     return Status(200, _risposta(d.pk, request.auth))
 
 

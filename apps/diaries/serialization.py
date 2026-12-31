@@ -6,6 +6,7 @@ Nati per gli endpoint JSON della PWA 2.x (rimossi in Plancia 3).
 
 from __future__ import annotations
 
+import re
 from datetime import date
 
 from django.core.exceptions import ValidationError
@@ -41,6 +42,15 @@ def _str_field(data: dict, key: str, max_length: int = 255) -> str:
         raise ValidationError({key: ["stringa richiesta"]})
     if len(val) > max_length:
         raise ValidationError({key: [f"lunghezza massima {max_length} caratteri"]})
+    return val
+
+
+def _link_field(data: dict, key: str, max_length: int = 200) -> str:
+    """Un indirizzo web: rifiuta gli altri schemi (`javascript:`, `data:`…), che diventerebbero un
+    link eseguibile nella pagina di chi legge il diario."""
+    val = _str_field(data, key, max_length).strip()
+    if re.match(r"(?!https?://)[a-z][a-z0-9+.-]*:(?!\d)", val, re.IGNORECASE):
+        raise ValidationError({key: ["il link deve cominciare con https://"]})
     return val
 
 

@@ -309,6 +309,7 @@ stateDiagram-v2
     IN_VALUTAZIONE --> MAGGIORI_INFO : richiesta maggiori informazioni
     IN_REVISIONE --> APPROVATO : Incaricato conferma
     IN_REVISIONE --> NON_APPROVATO : Incaricato conferma
+    IN_REVISIONE --> MAGGIORI_INFO : Incaricato chiede altre informazioni invece di confermare
     IN_REVISIONE --> IN_VALUTAZIONE : Incaricato rigetta la proposta
     MAGGIORI_INFO --> IN_COMPILAZIONE : riaperto per integrazioni (1ª scadenza, 2ª non passata)
     NON_APPROVATO --> IN_COMPILAZIONE : riaperto per integrazioni (1ª scadenza, 2ª non passata)

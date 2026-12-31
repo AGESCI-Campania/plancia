@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from django.core.exceptions import PermissionDenied
 from django.utils import timezone
 from ninja import Router
 from ninja.pagination import LimitOffsetPagination, paginate
@@ -286,11 +287,14 @@ def get_sessioni(request):
 
 @router.post(
     "/me/sessioni/termina-altre",
-    response={200: TerminaSessioniRispostaSchema, 401: ErroreSchema},
+    response={200: TerminaSessioniRispostaSchema, 401: ErroreSchema, 403: ErroreSchema},
     summary="Termina tutte le altre sessioni",
 )
 def termina_altre_sessioni(request):
     from apps.accounts import services
+
+    if services.impersonato_da(request):
+        raise PermissionDenied("Le sessioni di un'altra persona non si possono terminare.")
 
     n = services.termina_altre_sessioni(request.auth, request.session.session_key)
     detail = (

@@ -92,7 +92,10 @@ class Valutazione(models.Model):
         ):
             if d.stato not in (StatoDiario.NON_APPROVATO,):
                 d.respingi()
-        elif self.esito == EsitoValutazione.MAGGIORI_INFO:
+        elif (
+            self.esito == EsitoValutazione.MAGGIORI_INFO
+            and self.stato == StatoValutazione.CONFERMATA
+        ):
             if d.stato not in (StatoDiario.MAGGIORI_INFO,):
                 d.richiedi_info()
         elif (

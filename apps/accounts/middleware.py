@@ -88,8 +88,9 @@ class OperatoreMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        # Il primo della catena: con impersonazioni annidate è chi ha fatto davvero l'accesso
         storia = request.session.get("hijack_history") or [None]
-        token = operatore_id.set(int(storia[-1]) if storia[-1] else None)
+        token = operatore_id.set(int(storia[0]) if storia[0] else None)
         try:
             return self.get_response(request)
         finally:

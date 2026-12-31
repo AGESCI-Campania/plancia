@@ -164,6 +164,8 @@ _TRANSIZIONI: dict[str, list[str]] = {
     StatoDiario.IN_REVISIONE: [
         StatoDiario.APPROVATO,
         StatoDiario.NON_APPROVATO,
+        # L'Incaricato può chiedere altre informazioni invece di confermare la proposta
+        StatoDiario.MAGGIORI_INFO,
         StatoDiario.IN_VALUTAZIONE,
     ],
     # IN_VALUTAZIONE: rettifica di un esito non ancora pubblicato (`rettifica`)
@@ -265,9 +267,12 @@ class Diario(models.Model):
 
     # --- Transizioni FSM (docs sez. 6) --------------------------------------
 
-    def _transita(self, nuovo_stato: str, azione: str) -> None:
+    def _transita(self, nuovo_stato: str, azione: str, *altri_campi: str) -> None:
         """Unico punto che cambia lo stato: ogni passaggio finisce nello storico. Autore e azione
-        più precisa li indica chi apre `storico.registra` (di norma `evaluations.actions`)."""
+        più precisa li indica chi apre `storico.registra` (di norma `evaluations.actions`).
+
+        Salva solo lo stato e gli `altri_campi` indicati: un salvataggio completo riporterebbe
+        indietro ciò che un'altra richiesta ha appena scritto."""
         from apps.diaries.storico import registra
 
         ammessi = _TRANSIZIONI.get(self.stato, [])
@@ -275,7 +280,7 @@ class Diario(models.Model):
             raise ValueError(f"Transizione {self.stato!r} → {nuovo_stato!r} non ammessa.")
         with registra(self, azione, None):
             self.stato = nuovo_stato
-            self.save()
+            self.save(update_fields=["stato", "aggiornato_at", *altri_campi])
 
     def inizia(self) -> None:
         """NON_INIZIATO → IN_COMPILAZIONE: il CSQ ha avviato la compilazione."""
@@ -287,9 +292,10 @@ class Diario(models.Model):
 
     def invia(self) -> None:
         """RELAZIONE_FINALE → INVIATO (CRP invia il diario allo staff)."""
-        self._transita(StatoDiario.INVIATO, AzioneDiario.INVIO)
         self.inviato_at = timezone.now()
-        self.save(update_fields=["inviato_at"])
+        # I diari riaperti prima della 3.2 conservano la vecchia pubblicazione: qui si azzera
+        self.pubblicato_at = None
+        self._transita(StatoDiario.INVIATO, AzioneDiario.INVIO, "inviato_at", "pubblicato_at")
 
     def avvia_valutazione(self) -> None:
         """INVIATO → IN_VALUTAZIONE."""
@@ -310,7 +316,7 @@ class Diario(models.Model):
         self._transita(StatoDiario.NON_APPROVATO, AzioneDiario.VALUTAZIONE)
 
     def richiedi_info(self) -> None:
-        """IN_VALUTAZIONE → MAGGIORI_INFO."""
+        """IN_VALUTAZIONE o IN_REVISIONE → MAGGIORI_INFO."""
         self._transita(StatoDiario.MAGGIORI_INFO, AzioneDiario.VALUTAZIONE)
 
     def rigetta_proposta(self) -> None:
@@ -335,7 +341,7 @@ class Diario(models.Model):
         if not self.puo_essere_riaperto():
             raise ValueError("Riapertura non ammessa per questo diario.")
         self.pubblicato_at = None
-        self._transita(StatoDiario.IN_COMPILAZIONE, AzioneDiario.RIAPERTURA)
+        self._transita(StatoDiario.IN_COMPILAZIONE, AzioneDiario.RIAPERTURA, "pubblicato_at")
 
 
 class StoricoDiario(models.Model):

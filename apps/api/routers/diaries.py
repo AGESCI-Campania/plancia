@@ -974,6 +974,7 @@ def _put_impresa(request, diario_id: int, numero: int, payload: VersionedPutSche
         _apply_esito,
         _apply_posto_azione,
         _date_field,
+        _link_field,
         _str_field,
         _sync_nested,
         _validate_esito,
@@ -1004,7 +1005,7 @@ def _put_impresa(request, diario_id: int, numero: int, payload: VersionedPutSche
     perche = collect("perche", _str_field, 10000) or ""
     come = collect("come", _str_field, 10000) or ""
     cosa = collect("cosa", _str_field, 10000) or ""
-    link_esterno = collect("link_esterno", _str_field, 200) or ""
+    link_esterno = collect("link_esterno", _link_field, 200) or ""
 
     for key in ("posti_azione", "specialita", "brevetti"):
         if not isinstance(data.get(key, []), list):

@@ -61,6 +61,8 @@ STATI_ESITO = (
     StatoDiario.NON_APPROVATO,
     StatoDiario.MAGGIORI_INFO,
 )
+# Esito deciso: si può cambiare o pubblicare. Con una proposta `IN_REVISIONE` non lo è ancora
+STATI_DECISI = (StatoDiario.APPROVATO, StatoDiario.NON_APPROVATO, StatoDiario.MAGGIORI_INFO)
 
 
 def vede_esiti_riservati(user: User) -> bool:
