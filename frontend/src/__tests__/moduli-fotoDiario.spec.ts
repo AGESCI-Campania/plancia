@@ -10,6 +10,7 @@ const allegato = (id: number, nome = `foto${id}.jpg`): Allegato => ({
   id,
   modulo: 'impresa_1',
   nome,
+  didascalia: '',
   mime: 'image/jpeg',
   dimensione: 1000,
   stato_sync: 'locale',
