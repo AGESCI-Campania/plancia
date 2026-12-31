@@ -2,16 +2,7 @@
 
 ## Errori preesistenti / Bug noti
 
-- [ ] **Import dal pannello admin** (`apps/siteconfig/admin.py`, `lancia_import_view`): accoda
-  `task_lancia_import` senza il file, quindi il task risponde sempre "File non trovato" mentre
-  l'admin mostra "Import accodato". L'import dalla SPA funziona. Deciso per la 3.2.0: togliere
-  la vista e il pulsante.
-- [ ] **Impersonazione e password**: chi impersona un utente senza password può impostargliene una
-  (`/_allauth/…/account/password/change` non chiede riconferma). Proposta: vietare durante
-  l'impersonazione le modifiche su `/_allauth/…/account/`. Approvata per la 3.2.0.
-- [ ] **`scripts/aggiorna.sh`**: se fallisce il `git checkout` del tag (o la lettura delle migrazioni
-  subito dopo il backup) lo script si chiude con la manutenzione ancora attiva. Deciso per la
-  3.2.0: toglierla e tornare alla versione precedente.
+Nessuno noto.
 
 ## Entro la 3.2.0 (deroga a termine alle linee guida, § 6.3 e § 8)
 

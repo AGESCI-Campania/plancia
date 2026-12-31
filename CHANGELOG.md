@@ -6,6 +6,15 @@ Una sezione per release, dalla più recente. Dalle prossime versioni il formato 
 nuova; le note della GitHub Release si copiano da qui. Le variabili nuove di `.env.template` vanno
 indicate qui.
 
+## Non rilasciato
+
+- **Impersonazione**: chi impersona un utente non può più vedere o modificare le sue credenziali
+  (password, email di accesso, MFA, passkey, account social, sessioni).
+- **Aggiornamento del server**: se non si riesce a passare al codice nuovo, a conservare le immagini
+  o a leggere le migrazioni, `scripts/aggiorna.sh` resta alla versione precedente e toglie la
+  manutenzione.
+- **Pannello admin**: tolto l'avvio degli import, che non funzionava. Si importa da Gestione → Import.
+
 ## v3.1.1 — 2026-12-31
 
 - **Accesso dal dashboard SSO**: il nuovo indirizzo `/accesso/sso` avvia subito l'accesso con SSO
