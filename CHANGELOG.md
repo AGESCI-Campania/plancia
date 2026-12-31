@@ -6,7 +6,7 @@ Una sezione per release, dalla più recente. Dalle prossime versioni il formato 
 nuova; le note della GitHub Release si copiano da qui. Le variabili nuove di `.env.template` vanno
 indicate qui.
 
-## Non rilasciato
+## v3.1.0 — 2026-12-31
 
 ### Per chi usa Plancia
 
