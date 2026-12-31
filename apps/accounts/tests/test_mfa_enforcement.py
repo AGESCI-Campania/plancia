@@ -234,3 +234,43 @@ class TestCanDeleteAuthenticator:
 
         auth = self._crea_authenticator(utente_csq, Authenticator.Type.TOTP)
         assert PlanciaMFAAdapter().can_delete_authenticator(auth) is True
+
+
+@pytest.mark.django_db
+class TestRiconfermaPerConfigurareLaMfa:
+    """La riconferma dell'identità si salta solo a chi non ha ancora nessuna credenziale."""
+
+    URL = "/_allauth/browser/v1/account/authenticators"
+
+    def _attiva_totp_via_api(self, client):
+        """Con un codice valido: allauth controlla prima il codice, poi l'identità."""
+        from allauth.mfa.totp.internal import auth as totp
+
+        segreto = client.get(f"{self.URL}/totp").json()["meta"]["secret"]
+        codice = totp.format_hotp_value(
+            totp.hotp_value(segreto, next(totp.yield_hotp_counters_from_time()))
+        )
+        return client.post(
+            f"{self.URL}/totp", data={"code": codice}, content_type="application/json"
+        )
+
+    def test_senza_credenziali_non_chiesta(self, client, utente_crp):
+        utente_crp.set_unusable_password()
+        utente_crp.save()
+        client.force_login(utente_crp)
+        assert self._attiva_totp_via_api(client).status_code == 200
+
+    def test_con_password_resta_obbligatoria(self, client, utente_crp):
+        client.force_login(utente_crp)
+        r = self._attiva_totp_via_api(client)
+        assert r.status_code == 401
+        assert "reauthenticate" in {f["id"] for f in r.json()["data"]["flows"]}
+
+    def test_con_mfa_gia_attiva_resta_obbligatoria(self, client, utente_crp):
+        utente_crp.set_unusable_password()
+        utente_crp.save()
+        _attiva_totp(utente_crp)
+        client.force_login(utente_crp)
+        r = client.post(f"{self.URL}/recovery-codes", data={}, content_type="application/json")
+        assert r.status_code == 401
+        assert "mfa_reauthenticate" in {f["id"] for f in r.json()["data"]["flows"]}

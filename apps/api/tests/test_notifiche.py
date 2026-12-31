@@ -1,5 +1,8 @@
 """API notifiche: gestione inviti, inviti del Capo Reparto, reinvio, attivazione account."""
 
+import re
+from urllib.parse import unquote
+
 import pytest
 from allauth.mfa.models import Authenticator
 from django.test import Client
@@ -362,6 +365,59 @@ def test_attiva_standard(invito_crp, utenti):
     assert me["email"] == utenti["crp"].email
     assert me["mfa_da_configurare"] is True
     assert c.get("/api/v1/diari").status_code == 403
+
+
+def test_capo_reparto_invitato_senza_password_percorso_completo(invito_crp, utenti, mailoutbox):
+    """Entra dal link, configura la MFA, sceglie una password e rientra: non resta chiuso fuori."""
+    from allauth.mfa.totp.internal import auth as totp
+
+    H = "/_allauth/browser/v1"
+    utente = utenti["crp"]
+    Authenticator.objects.filter(user=utente).delete()
+    utente.set_unusable_password()
+    utente.save()
+    c = Client()
+    c.post(f"{BASE}/inviti/{invito_crp.token}/attiva", **json_body({}))
+    r = c.get(f"{H}/account/authenticators/totp")
+    assert r.status_code == 404  # non ancora configurato: la risposta contiene il segreto
+    segreto = r.json()["meta"]["secret"]
+
+    def codice():
+        return totp.format_hotp_value(
+            totp.hotp_value(segreto, next(totp.yield_hotp_counters_from_time()))
+        )
+
+    r = c.post(f"{H}/account/authenticators/totp", **json_body({"code": codice()}))
+    assert r.status_code == 200, r.content
+    assert c.get("/api/v1/diari").status_code == 200
+
+    # Da un altro dispositivo: "Password dimenticata?" funziona anche senza una password
+    mailoutbox.clear()
+    altro = Client()
+    r = altro.post(f"{H}/auth/password/request", **json_body({"email": utente.email}))
+    assert r.status_code == 200, r.content
+    chiave = re.search(r"/password/reset/([^\s/?\"<]+)", mailoutbox[0].body)
+    assert chiave, mailoutbox[0].body
+    r = altro.post(
+        f"{H}/auth/password/reset",
+        **json_body({"key": chiave.group(1), "password": "Squadriglia-Volpi-2027"}),
+    )
+    assert r.status_code in (200, 401), r.content
+    credenziali = json_body({"email": utente.email, "password": "Squadriglia-Volpi-2027"})
+
+    def passi_dopo_il_login():
+        r = Client().post(f"{H}/auth/login", **credenziali)
+        assert r.status_code == 401
+        return {f["id"] for f in r.json()["data"]["flows"] if f.get("is_pending")}
+
+    # Primo accesso con password: conferma dell'email, poi il codice MFA
+    mailoutbox.clear()
+    assert passi_dopo_il_login() == {"verify_email"}
+    chiave = re.search(r"/email/verifica/([^\s\"<]+)", mailoutbox[0].body)
+    assert chiave, mailoutbox[0].body
+    r = Client().post(f"{H}/auth/email/verify", **json_body({"key": unquote(chiave.group(1))}))
+    assert r.status_code in (200, 401), r.content
+    assert passi_dopo_il_login() == {"mfa_authenticate"}
 
 
 @pytest.mark.parametrize("caso", ["con_password", "staff", "con_mfa"])

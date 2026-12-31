@@ -133,6 +133,23 @@ class PlanciaAccountAdapter(DefaultAccountAdapter):
         "account/email/email_confirmation": "email_confirmation",
     }
 
+    def is_reauthentication_required(self, *, app: str) -> bool:
+        """Prima configurazione della MFA per chi non ha ancora credenziali (es. Capo Reparto
+        entrato dal link dell'invito, senza password): allauth chiederebbe di riconfermare
+        l'identità, ma non c'è niente con cui farlo e la MFA obbligatoria lo lascerebbe chiuso
+        fuori. Appena ha una password o la MFA vale di nuovo la regola di allauth."""
+        from allauth.mfa.models import Authenticator
+
+        user = self.request.user
+        if (
+            app == "allauth.mfa"
+            and user.is_authenticated
+            and not user.has_usable_password()
+            and not Authenticator.objects.filter(user=user).exists()
+        ):
+            return False
+        return super().is_reauthentication_required(app=app)
+
     def format_email_subject(self, subject):
         from apps.siteconfig.models import Impostazioni
 
