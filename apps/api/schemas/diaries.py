@@ -137,10 +137,9 @@ class VersionedPutSchema(Schema):
 
 
 class RelazioneFinaleUpdateSchema(Schema):
-    """Payload PUT relazione finale. `version` facoltativa:
-    se presente si applica l'optimistic locking con 409 come per gli altri moduli."""
+    """Payload PUT relazione finale (optimistic locking con 409 come per gli altri moduli)."""
 
-    version: int | None = None
+    version: int
     data: dict[str, Any]
 
 
@@ -170,7 +169,7 @@ class MissioneResponseSchema(Schema):
 
 
 class RelazioneFinaleResponseSchema(Schema):
-    version: int | None = None
+    version: int
     data: RelazioneFinaleSchema
 
 

@@ -49,7 +49,10 @@ indicate qui.
 - **Pannello admin**: le valutazioni sono in sola lettura; esito e stato si cambiano da Plancia.
 - **Tema AGESCI 3.0.0a9** con testi più leggibili; caratteri serviti da Plancia e non più da Google.
 - **Impersonazione**: chi impersona un utente non può più vedere o modificare le sue credenziali
-  (password, email di accesso, MFA, passkey, account social, sessioni).
+  (password, email di accesso, MFA, passkey, account social, sessioni), né cambiare l'email di un
+  Capo Squadriglia dal suo profilo.
+- **Relazione finale**: se due persone la modificano insieme, Plancia avvisa sempre e non sovrascrive
+  il testo dell'altra (nell'API `version` ora è obbligatoria, come negli altri moduli).
 - **Aggiornamento del server**: se non si riesce a passare al codice nuovo, a conservare le immagini
   o a leggere le migrazioni, `scripts/aggiorna.sh` resta alla versione precedente e toglie la
   manutenzione.

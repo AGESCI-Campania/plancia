@@ -1183,7 +1183,7 @@ def get_relazione_finale(request, diario_id: int):
 )
 def put_relazione_finale(request, diario_id: int, payload: RelazioneFinaleUpdateSchema):
     """Capo Reparto del diario in RELAZIONE_FINALE (422 se il Capo Squadriglia non ha ancora
-    inviato) o staff. `version` facoltativa: se inviata, 409 sui conflitti."""
+    inviato) o staff. `version` obbligatoria come negli altri moduli: 409 sui conflitti."""
     return _idempotente(request, lambda: _put_relazione_finale(request, diario_id, payload))
 
 
@@ -1207,7 +1207,7 @@ def _put_relazione_finale(request, diario_id: int, payload: RelazioneFinaleUpdat
     with transaction.atomic():
         rf = RelazioneFinale.objects.select_for_update().filter(diario=d).first()
         server_version = rf.version if rf else 0
-        if payload.version is not None and payload.version != server_version:
+        if payload.version != server_version:
             return Status(409, ConflictResponseSchema(server_version=server_version))
         if rf is None:
             rf = RelazioneFinale(diario=d)

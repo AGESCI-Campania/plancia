@@ -549,7 +549,7 @@ export interface paths {
         /**
          * Aggiorna relazione finale (solo Capo Reparto)
          * @description Capo Reparto del diario in RELAZIONE_FINALE (422 se il Capo Squadriglia non ha ancora
-         *     inviato) o staff. `version` facoltativa: se inviata, 409 sui conflitti.
+         *     inviato) o staff. `version` obbligatoria come negli altri moduli: 409 sui conflitti.
          */
         put: operations["apps_api_routers_diaries_put_relazione_finale"];
         post?: never;
@@ -1892,7 +1892,8 @@ export interface paths {
         head?: never;
         /**
          * Modifica il proprio profilo
-         * @description Email (solo Capo Squadriglia, aggiorna anche il Socio); nome e cognome (solo senza Socio).
+         * @description Email (solo Capo Squadriglia e mai durante un'impersonazione: 403; aggiorna anche il
+         *     Socio); nome e cognome (solo senza Socio).
          */
         patch: operations["apps_api_routers_me_patch_me"];
         trace?: never;
@@ -4363,7 +4364,7 @@ export interface components {
         RelazioneFinaleResponseSchema: {
             data: components["schemas"]["RelazioneFinaleSchema"];
             /** Version */
-            version?: number | null;
+            version: number;
         };
         /** RelazioneFinaleSchema */
         RelazioneFinaleSchema: {
@@ -4380,8 +4381,7 @@ export interface components {
         };
         /**
          * RelazioneFinaleUpdateSchema
-         * @description Payload PUT relazione finale. `version` facoltativa:
-         *     se presente si applica l'optimistic locking con 409 come per gli altri moduli.
+         * @description Payload PUT relazione finale (optimistic locking con 409 come per gli altri moduli).
          */
         RelazioneFinaleUpdateSchema: {
             /** Data */
@@ -4389,7 +4389,7 @@ export interface components {
                 [key: string]: unknown;
             };
             /** Version */
-            version?: number | null;
+            version: number;
         };
         /** ReleaseSchema */
         ReleaseSchema: {

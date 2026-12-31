@@ -32,7 +32,7 @@ un diario non visibile dà 403, inesistente 404.
 | GET | `/diari/{id}/missione` | visibile | Modulo 5: titolo, data, descrizione e svolgimento (la missione non ha posti d'azione) |
 | PUT | `/diari/{id}/missione` | come anagrafica | Stessi campi |
 | GET | `/diari/{id}/relazione-finale` | visibile, non Capo Squadriglia | Modulo 6 `{version, data}` |
-| PUT | `/diari/{id}/relazione-finale` | Staff; CRP del diario in RELAZIONE_FINALE (422 negli altri stati) | `{version?, data}`: con `version` 409 sui conflitti, senza nessun controllo. `specialita_conquistata` può essere `null` |
+| PUT | `/diari/{id}/relazione-finale` | Staff; CRP del diario in RELAZIONE_FINALE (422 negli altri stati) | `{version, data}`: `version` obbligatoria (422 se manca), 409 sui conflitti. `specialita_conquistata` può essere `null` |
 | GET | `/diari/{id}/allegati` | visibile | Elenco foto (`?modulo=impresa_1\|impresa_2\|missione`) con `anteprima_url`, `miniatura_url`, `download_url` |
 | POST | `/diari/{id}/allegati` | come i moduli 1–5 | Multipart `modulo`, `file` (jpeg/png/webp/heic, max 20 MB). Ridimensionata a `Impostazioni.allegati_max_px`, in coda per Drive se configurato; primo caricamento → IN_COMPILAZIONE. 201; 422 con `errori` |
 | PATCH | `/diari/{id}/allegati/{allegato_id}` | come il caricamento | `{didascalia}` (max 200 caratteri, vuota = nessuna) |

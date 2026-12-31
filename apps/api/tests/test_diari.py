@@ -459,7 +459,9 @@ def test_relazione_mai_al_csq(client_di, diario):
     RelazioneFinale.objects.create(diario=diario)
     assert client_di("csq").get(_url(diario, "/relazione-finale")).status_code == 403
     _stato(diario, StatoDiario.RELAZIONE_FINALE)
-    r = client_di("csq").put(_url(diario, "/relazione-finale"), **json_body({"data": RELAZIONE}))
+    r = client_di("csq").put(
+        _url(diario, "/relazione-finale"), **json_body({"version": 0, "data": RELAZIONE})
+    )
     assert r.status_code == 403
 
 
@@ -474,17 +476,20 @@ def test_relazione_crp_solo_in_relazione_finale(client_di, diario):
     assert r.status_code == 200 and r.json()["version"] == 1
     r = c.put(_url(diario, "/relazione-finale"), **json_body({"version": 0, "data": RELAZIONE}))
     assert r.status_code == 409 and r.json()["server_version"] == 1
-    # `version` è facoltativa: senza nessun controllo
-    r = c.put(
-        _url(diario, "/relazione-finale"),
-        **json_body({"data": {**RELAZIONE, "specialita_conquistata": None}}),
-    )
+    # `version` è obbligatoria come negli altri moduli: senza, non si salva niente
+    altra = {**RELAZIONE, "specialita_conquistata": None}
+    r = c.put(_url(diario, "/relazione-finale"), **json_body({"data": altra}))
+    assert r.status_code == 422
+    assert c.get(_url(diario, "/relazione-finale")).json()["version"] == 1
+    r = c.put(_url(diario, "/relazione-finale"), **json_body({"version": 1, "data": altra}))
     assert r.status_code == 200 and r.json()["data"]["specialita_conquistata"] is None
     assert client_di("crp").get(_url(diario)).json()["relazione_finale"]["sintesi_impresa_1"] == "a"
 
 
 def test_relazione_staff_e_estraneo(client_di, diario):
-    r = client_di("admin").put(_url(diario, "/relazione-finale"), **json_body({"data": RELAZIONE}))
+    r = client_di("admin").put(
+        _url(diario, "/relazione-finale"), **json_body({"version": 0, "data": RELAZIONE})
+    )
     assert r.status_code == 200
     assert client_di("estraneo").get(_url(diario, "/relazione-finale")).status_code == 403
 
