@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any
 from django.conf import settings
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import Q, QuerySet
+from guardian.conf import settings as guardian_settings
 
 from apps.accounts.models import Ruolo, User
 from apps.accounts.roles import ROLE_CREATABLE_BY, ROLE_REQUIRES_CATEGORY, nomina, puo_nominare
@@ -68,8 +69,11 @@ def ruoli_staff_creabili(attore: User) -> list[tuple[str, str]]:
 
 def utenti_filtrati(ruolo: str | None = None, q: str | None = None) -> QuerySet[User]:
     """Utenti per la pagina Utenti: filtro per ruolo attivo e ricerca su email/nome/cognome."""
-    qs = User.objects.select_related("socio", "socio__gruppo", "socio__zona").order_by(
-        "ruolo", "email"
+    # L'utente anonimo di django-guardian è tecnico: non è una persona
+    qs = (
+        User.objects.exclude(email=guardian_settings.ANONYMOUS_USER_NAME)
+        .select_related("socio", "socio__gruppo", "socio__zona")
+        .order_by("ruolo", "email")
     )
     if ruolo in Ruolo.values:
         qs = qs.filter(ruolo=ruolo)

@@ -353,7 +353,7 @@ def test_termina_impersonazione_senza_impersonazione(client_di):
 def test_lista_utenti_staff(client_di, ruolo):
     r = client_di(ruolo).get("/api/v1/utenti")
     assert r.status_code == 200
-    assert r.json()["count"] == User.objects.count()
+    assert r.json()["count"] == User.objects.count() - 1  # senza l'utente anonimo di guardian
 
 
 @pytest.mark.parametrize("ruolo", NON_STAFF)
@@ -368,7 +368,7 @@ def test_lista_utenti_anonimo(client_di):
 def test_lista_utenti_filtri(client_di):
     c = client_di("segreteria")
     d = c.get("/api/v1/utenti?ruolo=csq").json()
-    assert d["count"] == User.objects.filter(ruolo="csq").count()
+    assert d["count"] == User.objects.filter(ruolo="csq").count() - 1  # come sopra
     assert {u["ruolo"]["chiave"] for u in d["items"]} == {"csq"}
     d = c.get("/api/v1/utenti?q=Incaricato").json()  # nome del socio
     assert [u["email"] for u in d["items"]] == ["incaricato_eg@test.it"]
@@ -787,3 +787,14 @@ def test_modifica_nome_utente_con_socio(client_di, utenti):
         f"/api/v1/utenti/{utenti['crp'].pk}", **json_body({"first_name": "X"})
     )
     assert r.status_code == 403
+
+
+@pytest.mark.django_db
+def test_elenco_senza_utente_anonimo(client_di):
+    """L'utente tecnico di django-guardian non compare fra le persone."""
+    from guardian.utils import get_anonymous_user
+
+    anonimo = get_anonymous_user()
+    righe = client_di("admin").get("/api/v1/utenti?limit=100").json()["items"]
+    assert righe
+    assert anonimo.pk not in {u["id"] for u in righe}
