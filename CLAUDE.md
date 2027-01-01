@@ -13,7 +13,7 @@ prima di avviare il lavoro e ogni volta che si toccano struttura, stack, autenti
 rilascio (versione sempre aggiornata):
 <https://raw.githubusercontent.com/AGESCI-Campania/agesci-campania-linee-guida/main/docs/LINEE-GUIDA.md>
 
-- **Linee guida: v1.4** — se la versione pubblicata è più recente, leggere le «Azioni per i
+- **Linee guida: v2.0** — se la versione pubblicata è più recente, leggere le «Azioni per i
   progetti» nel suo `CHANGELOG.md` e segnalarle all'utente; non applicarle senza conferma.
 - **Archetipo**: **B** (Django solo API + SPA Vue, § 5.3).
 - Contratti vincolanti, senza deroghe (leggerli prima di toccare compose, nginx, impostazioni
@@ -470,9 +470,19 @@ In `apps.accounts.roles`: `ROLE_REQUIRES_CATEGORY`, `ROLE_CREATABLE_BY`, `ROLE_R
 - **CI** (`.github/workflows/ci.yml`): Python, SPA, script e immagini, manuale in modalità strict,
   confronto di `_comune.sh` con quello del frontend. Un controllo che fallisce si corregge, non si toglie.
 - Niente segreti nel repo: tutto via `.env*`.
-- Le issue si aprono con `gh issue create --project "Segnalazioni AGESCI Campania"` e un'etichetta
-  tra `bug`, `richiesta` e `sicurezza`. I repo sono pubblici: mai dati personali nelle issue; le
-  vulnerabilità si segnalano solo in privato dalla scheda Security.
+
+## Issue (linee guida § 16)
+
+Obbligatorio dalla messa in produzione, facoltativo prima.
+
+- Una issue per ogni richiesta di modifica o correzione, anche fatta in chat, **prima** di scrivere
+  codice e senza chiedere conferma; se esiste già, usa quella:
+  `gh issue create --project "Segnalazioni AGESCI Campania" --label <bug|richiesta>`, più
+  `sicurezza` se serve.
+- Le issue sono pubbliche: mai dati personali. Vulnerabilità solo in privato, dalla scheda Security.
+- Nei commit `Refs #n`, mai `Fixes #n` o `Closes #n`.
+- Si chiude dopo il rilascio e la verifica di chi l'ha chiesta, con un commento: cosa è cambiato e
+  in quale versione.
 
 ## Deploy e backup
 
