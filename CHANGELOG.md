@@ -6,7 +6,7 @@ Una sezione per release, dalla più recente. Dalle prossime versioni il formato 
 nuova; le note della GitHub Release si copiano da qui. Le variabili nuove di `.env.template` vanno
 indicate qui.
 
-## Non rilasciato
+## v3.4.0 — 2027-01-01
 
 - **L'app si aggiorna da sola**: quando la apri installa la versione nuova prima di mostrare le pagine,
   con una barra di avanzamento. Mentre la usi non si ricarica mai: resta la finestra con «Aggiorna ora».
@@ -15,6 +15,7 @@ indicate qui.
 - **Valutazione**: chi chiude o ricarica la pagina con note non inviate riceve prima un avviso.
 - **Telefono e tablet**: nelle pagine corte il piè di pagina resta in fondo allo schermo.
 - Gli stili del tema AGESCI arrivano dal pacchetto npm `@agesci-campania/theme`, non più da copie.
+- **Per chi amministra**: il database non cambia e non ci sono variabili nuove.
 
 ## v3.3.0 — 2027-01-01
 
