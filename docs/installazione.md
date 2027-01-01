@@ -157,7 +157,7 @@ due passaggi. Poi completa le **Impostazioni** (email, Drive).
 ```bash
 sudo -iu agesci
 cd /opt/plancia && scripts/aggiorna.sh            # ultima release
-cd /opt/plancia && scripts/aggiorna.sh v3.2.1     # una release precisa
+cd /opt/plancia && scripts/aggiorna.sh v3.3.0     # una release precisa
 ```
 
 Lo script:
@@ -216,7 +216,7 @@ Per attivarlo:
 1. genera il token con `openssl rand -hex 32` e scrivilo in `.env`;
 2. lancia `docker compose up -d`;
 3. consegna il token a chi configura Timone, su un canale riservato;
-4. controlla che l'informativa pubblicata parli di Timone (Impostazioni → pagine).
+4. se hai modificato l'informativa da Impostazioni, controlla che parli di Timone.
 
 Dettagli e prova: [Ruoli comunicati a Timone](guide/ruoli_timone.md).
 

@@ -6,13 +6,15 @@ Una sezione per release, dalla più recente. Dalle prossime versioni il formato 
 nuova; le note della GitHub Release si copiano da qui. Le variabili nuove di `.env.template` vanno
 indicate qui.
 
-## Non rilasciato
+## v3.3.0 — 2027-01-01
 
 - **Ruoli comunicati a Timone** (facoltativo): chi gestisce gli account di Sestante può vedere in
   Timone i ruoli che gli adulti hanno in Plancia. Mai dati dei ragazzi. È spento finché non si
   configura il token.
-- **Informativa sulla privacy**: il testo predefinito parla di Timone. Chi l'ha già pubblicata deve
-  aggiornarla da Impostazioni.
+- **Informativa sulla privacy e Condizioni del Servizio**: testi nuovi, con una parte in breve per
+  chi è in squadriglia. Si leggono subito, anche se nessuno li ha mai salvati: prima compariva
+  «Contenuto non ancora disponibile». Si modificano da Impostazioni; chi li aveva già salvati
+  tiene i propri.
 - **Per chi amministra**: variabile nuova `TIMONE_RUOLI_TOKEN` in `.env` (può restare vuota). Il
   database non cambia.
 
