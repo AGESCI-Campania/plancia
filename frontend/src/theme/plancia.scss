@@ -1,17 +1,17 @@
 // =============================================================
 //  Tema della SPA: Bootstrap 6 + partial del tema AGESCI Campania
-//  (copiati da django-agesci-campania-theme 3.0.0a9, commit 1d6cc6c: aggiornarli
-//  ricopiandoli, non modificarli qui) + gli stili propri di Plancia in fondo.
+//  (pacchetto npm @agesci-campania/theme, versione esatta in package.json: non
+//  ricopiarli qui) + gli stili propri di Plancia in fondo.
 // =============================================================
-@use "palette";
-@use "branche";
-@use "layout";
-@use "bootstrap-overrides";
-@use "forms";
-@use "header";
-@use "sidebar";
-@use "footer";
-@use "components";
+@use "@agesci-campania/theme/scss/palette";
+@use "@agesci-campania/theme/scss/branche";
+@use "@agesci-campania/theme/scss/layout";
+@use "@agesci-campania/theme/scss/bootstrap-overrides";
+@use "@agesci-campania/theme/scss/forms";
+@use "@agesci-campania/theme/scss/header";
+@use "@agesci-campania/theme/scss/sidebar";
+@use "@agesci-campania/theme/scss/footer";
+@use "@agesci-campania/theme/scss/components";
 
 // --- Plancia -------------------------------------------------------------------
 .plancia-badge-versione {
@@ -74,13 +74,6 @@
   font-size: 0;
   padding: .25rem .5rem;
   &::after { content: ""; display: block; height: 1px; background: rgb(255 255 255 / 20%); }
-}
-
-// Il footer resta in fondo anche con poco contenuto
-.ag-scroll-area {
-  display: flex;
-  flex-direction: column;
-  > main { flex: 1 0 auto; }
 }
 
 // Tra body e il layout c'è #app: senza min-height 0 i contenitori flex crescono quanto il

@@ -9,7 +9,7 @@ import { RouterLink } from 'vue-router'
 import IconaBs from '@/components/IconaBs.vue'
 import { aggiornaOra, needRefresh, versioneInferiore } from '@/pwa/aggiornamento'
 import { useSitoStore } from '@/stores/sito'
-import emblema from '@/assets/EMBLEMA_CAMPANIA_WHITE.svg'
+import emblema from '@agesci-campania/theme/img/EMBLEMA_CAMPANIA_WHITE.svg'
 
 const sito = useSitoStore()
 const versioneApp = __VERSIONE_APP__

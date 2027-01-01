@@ -6,6 +6,11 @@ Una sezione per release, dalla più recente. Dalle prossime versioni il formato 
 nuova; le note della GitHub Release si copiano da qui. Le variabili nuove di `.env.template` vanno
 indicate qui.
 
+## Non rilasciato
+
+- **Telefono e tablet**: nelle pagine corte il piè di pagina resta in fondo allo schermo.
+- Gli stili del tema AGESCI arrivano dal pacchetto npm `@agesci-campania/theme`, non più da copie.
+
 ## v3.3.0 — 2027-01-01
 
 - **Ruoli comunicati a Timone** (facoltativo): chi gestisce gli account di Sestante può vedere in

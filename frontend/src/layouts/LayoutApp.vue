@@ -18,7 +18,7 @@ import { inAttesa, sincronizzaCoda, sincronizzazioneInCorso } from '@/offline/co
 import { useDiarioSquadrigliaStore } from '@/stores/diarioSquadriglia'
 import { useSessioneStore } from '@/stores/sessione'
 import { useSitoStore } from '@/stores/sito'
-import emblema from '@/assets/EMBLEMA_CAMPANIA_WHITE.svg'
+import emblema from '@agesci-campania/theme/img/EMBLEMA_CAMPANIA_WHITE.svg'
 
 const sessione = useSessioneStore()
 const sito = useSitoStore()

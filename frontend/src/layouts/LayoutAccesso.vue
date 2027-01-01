@@ -5,7 +5,7 @@ import { RouterView } from 'vue-router'
 import PiePagina from '@/components/PiePagina.vue'
 import SaltaAlContenuto from '@/components/SaltaAlContenuto.vue'
 import { useSitoStore } from '@/stores/sito'
-import emblema from '@/assets/EMBLEMA_CAMPANIA_WHITE.svg'
+import emblema from '@agesci-campania/theme/img/EMBLEMA_CAMPANIA_WHITE.svg'
 
 const sito = useSitoStore()
 </script>

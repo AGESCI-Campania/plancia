@@ -13,7 +13,7 @@ prima di avviare il lavoro e ogni volta che si toccano struttura, stack, autenti
 rilascio (versione sempre aggiornata):
 <https://raw.githubusercontent.com/AGESCI-Campania/agesci-campania-linee-guida/main/docs/LINEE-GUIDA.md>
 
-- **Linee guida: v2.3** — se la versione pubblicata è più recente, leggere le «Azioni per i
+- **Linee guida: v2.4** — se la versione pubblicata è più recente, leggere le «Azioni per i
   progetti» nel suo `CHANGELOG.md` e segnalarle all'utente; non applicarle senza conferma.
 - **Archetipo**: **B** (Django solo API + SPA Vue, § 5.3).
 - Contratti vincolanti, senza deroghe (leggerli prima di toccare compose, nginx, impostazioni
@@ -147,8 +147,9 @@ Documentazione API: `docs/api/overview.md` (auth, ruoli, rate limiting, errori) 
 
 ## Frontend (SPA, Plancia 3 — `frontend/`)
 Vue 3.5 + TypeScript 6 + Vite 8 + vue-router 5 + Pinia 4 + Dexie 4 + vite-plugin-pwa 2,
-**Bootstrap 6.0.0-alpha.2** (pin esatto) con i partial SCSS del tema AGESCI 3.0.0a9 copiati in
-`frontend/src/theme/` (non modificarli: ricopiarli; stili propri in `plancia.scss`).
+**Bootstrap 6.0.0-alpha.2** (pin esatto) con gli stili e gli emblemi del tema AGESCI dal pacchetto npm
+`@agesci-campania/theme` 3.0.0-alpha.11 (versione esatta, mai copiare i partial; Bootstrap è quello
+che il pacchetto richiede). Stili propri in `src/theme/plancia.scss`.
 ```bash
 cd frontend && npm install
 npm run dev            # :5173, proxy verso Django :8000 (vite.config.ts → PERCORSI_BACKEND)

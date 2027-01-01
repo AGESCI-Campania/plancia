@@ -10,7 +10,7 @@
 [![Vue](https://img.shields.io/badge/Vue-3.5-42b883.svg?logo=vuedotjs&logoColor=white)](https://vuejs.org/)
 [![Bootstrap](https://img.shields.io/badge/Bootstrap-6%20alpha-7952B3.svg?logo=bootstrap&logoColor=white)](https://getbootstrap.com/)
 [![django-ninja](https://img.shields.io/badge/API-django--ninja-009688.svg)](https://django-ninja.dev/)
-[![Linee guida](https://img.shields.io/badge/linee%20guida-v2.3-6F2C91.svg)](https://github.com/AGESCI-Campania/agesci-campania-linee-guida)
+[![Linee guida](https://img.shields.io/badge/linee%20guida-v2.4-6F2C91.svg)](https://github.com/AGESCI-Campania/agesci-campania-linee-guida)
 
 Piattaforma di gestione dei **Guidoncini Verdi** — AGESCI Campania, Branca E/G.
 Le squadriglie compilano il *Diario di Bordo*, i capi lo integrano, gli Incaricati EG valutano e

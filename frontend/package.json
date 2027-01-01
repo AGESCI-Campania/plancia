@@ -22,6 +22,7 @@
     "manuale:schermate": "node scripts/schermate-manuale.ts"
   },
   "dependencies": {
+    "@agesci-campania/theme": "3.0.0-alpha.11",
     "@floating-ui/dom": "1.8.0",
     "@fontsource/montserrat": "6.0.2",
     "@fontsource/open-sans": "6.0.2",
