@@ -126,7 +126,7 @@ def assegna_pgv(diario: Diario, pgv_user, user) -> tuple[bool, Valutazione]:
     """
     if not (user.is_superuser or user.is_staff_plancia):
         raise PermessoNegato("Accesso non consentito.")
-    if pgv_user.ruolo != Ruolo.PGV:
+    if pgv_user.ruolo != Ruolo.PGV or Ruolo.PGV not in pgv_user.ruoli_attivi:
         raise StatoNonValido("L'utente indicato non è un membro della Pattuglia GV.")
     with transaction.atomic():
         # L'assegnazione ha già autore e data propri: nello storico va solo il cambio di stato

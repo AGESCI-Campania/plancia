@@ -9,6 +9,11 @@ Regole: `apps/accounts/services.py` (profilo, ruolo attivo, sessioni, creazione 
 impersonazione, menu), `apps/accounts/roles.py` (nomina, `ROLE_CREATABLE_BY`, categoria,
 esclusività Capo Squadriglia, `can_hijack`), `apps/org/services.py` (ricerca soci).
 
+**Ruolo in uso**: vale solo con una nomina valida (non revocata e non scaduta), ricontrollata a ogni
+richiesta. Senza, passa al ruolo valido di rango più alto; se non ne resta nessuno `ruolo` è
+`{"chiave": "", "etichetta": "Nessun ruolo"}` e restano solo il profilo e i messaggi alla Segreteria.
+I superutenti sono Admin anche senza nomina. Se chi impersona perde il ruolo, la sessione finisce.
+
 ## Utente corrente (`/me`)
 
 | Metodo | Percorso | Ruoli | Descrizione |
@@ -43,7 +48,7 @@ profilo compose `flower`/`mailpit` è attivo: `COMPOSE_PROFILES` nel `.env` →
 | POST | `/utenti/da-socio` | staff | `{"socio_id", "ruolo"}`: account per un Socio capo + nomina; `201` |
 | PATCH | `/utenti/{id}` | Admin, Segreteria (`roles.puo_modificare_nome_di`) | `{"first_name", "last_name"?}`: nome e cognome di un utente senza Socio; la Segreteria non modifica chi ha una nomina Admin. Risponde come `GET /utenti/{id}` (che espone `puo_modificare_nome`) |
 | POST | `/utenti/{id}/nomine` | staff, secondo `ROLE_CREATABLE_BY` | `{"ruolo", "edizione_id"?, "scadenza"?}` (`roles.nomina`); `201` |
-| POST | `/utenti/{id}/nomine/{nomina_id}/revoca` | staff, secondo `ROLE_CREATABLE_BY` | `attiva=False` (resta nello storico). Non si revocano nomine proprie né derivate da Sestante; se era il ruolo attivo l'utente passa al ruolo rimasto di rango più alto |
+| POST | `/utenti/{id}/nomine/{nomina_id}/revoca` | staff, secondo `ROLE_CREATABLE_BY` | `attiva=False` (resta nello storico). Non si revocano nomine proprie né derivate da Sestante; se era il ruolo attivo l'utente passa al ruolo rimasto di rango più alto, o a nessuno |
 | POST | `/utenti/{id}/impersona` | Admin, Segreteria (`can_hijack`) | Come `hijack:acquire` (segnale `hijack_started`, `hijack_history` in sessione); risponde come `/me` dell'utente impersonato. Il login ruota sessione e token CSRF, la SPA deve rileggere il cookie `csrftoken` |
 
 ## Anagrafica (`/org`)

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from apps.accounts.models import Ruolo
+from apps.accounts.models import NESSUN_RUOLO, Ruolo
 from apps.diaries.completezza import passo_relazione
 from apps.diaries.models import StatoDiario
 
@@ -60,7 +60,7 @@ def puo_modificare_moduli(user: User, diario: Diario) -> bool:
 
 def puo_vedere_relazione(user: User) -> bool:
     """La relazione finale (modulo 6) non è mai visibile al Capo Squadriglia."""
-    return user.ruolo != Ruolo.CSQ
+    return user.ruolo not in (Ruolo.CSQ, NESSUN_RUOLO)
 
 
 def puo_modificare_relazione(user: User, diario: Diario) -> bool:
@@ -133,7 +133,7 @@ def puo_eliminare_allegati(user: User, diario: Diario) -> bool:
 
 def puo_scaricare_pdf(user: User) -> bool:
     """Il PDF (moduli 1–6) non è mai disponibile al Capo Squadriglia."""
-    return user.ruolo != Ruolo.CSQ
+    return user.ruolo not in (Ruolo.CSQ, NESSUN_RUOLO)
 
 
 def pdf_disponibile_nello_stato(diario: Diario) -> bool:

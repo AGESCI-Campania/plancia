@@ -110,7 +110,8 @@ def _notifica_errore_pdf(utente_pk: int | None, diario, errore: str, traceback_s
         from django.conf import settings
         from django.core.mail import EmailMultiAlternatives
 
-        from apps.accounts.models import Ruolo, User
+        from apps.accounts.models import User
+        from apps.accounts.services import email_amministratori
         from apps.siteconfig.models import Impostazioni
 
         imp = Impostazioni.get()
@@ -134,9 +135,7 @@ def _notifica_errore_pdf(utente_pk: int | None, diario, errore: str, traceback_s
                 )
                 msg.send(using="standard")
 
-        admin_emails = list(
-            User.objects.filter(ruolo=Ruolo.ADMIN).exclude(email="").values_list("email", flat=True)
-        )
+        admin_emails = email_amministratori()
         if admin_emails:
             corpo_admin = (
                 f"Errore nella generazione del PDF\n\n"
@@ -266,7 +265,8 @@ def task_genera_pdf_massivo(self, edizione_pk: int, utente_pk: int | None = None
     from django.core.cache import cache
     from django.core.mail import EmailMultiAlternatives
 
-    from apps.accounts.models import Ruolo, User
+    from apps.accounts.models import User
+    from apps.accounts.services import email_amministratori
     from apps.editions.models import Edizione
     from apps.exports.models import LogTaskExport
     from apps.exports.service import genera_pdf_diario
@@ -444,9 +444,7 @@ def task_genera_pdf_massivo(self, edizione_pk: int, utente_pk: int | None = None
 
     # Notifica admin in caso di errori
     if errori:
-        admin_emails = list(
-            User.objects.filter(ruolo=Ruolo.ADMIN).exclude(email="").values_list("email", flat=True)
-        )
+        admin_emails = email_amministratori()
         if admin_emails:
             _mail(
                 f"[Plancia] Errori generazione massiva PDF — {edizione_str}",
@@ -476,6 +474,10 @@ def task_export_diari(edizione_pk: int, utente_pk: int, formato: str) -> dict:
 
         edizione = Edizione.objects.get(pk=edizione_pk)
         utente = User.objects.get(pk=utente_pk)
+        # Il ruolo può essere caduto mentre l'export era in coda
+        utente.allinea_ruolo()
+        if not (utente.is_superuser or utente.is_staff_plancia):
+            return {"ok": False, "errore": "Il richiedente non ha più il ruolo per questo export."}
         imp = Impostazioni.get()
 
         qs = Diario.objects.filter(edizione=edizione)

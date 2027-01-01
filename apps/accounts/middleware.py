@@ -7,6 +7,7 @@ L'interfaccia è la SPA: la configurazione della MFA si fa lì (Profilo → Sicu
 chi deve configurare la MFA riceve 403 con una pagina statica che spiega cosa fare.
 """
 
+from django.contrib.auth import logout
 from django.http import HttpResponse, JsonResponse
 from django.template.loader import get_template
 
@@ -24,6 +25,38 @@ _PERCORSI_ESCLUSI = (
     "/healthz/",
     "/anymail/",
 )
+
+
+class RuoloValidoMiddleware:
+    """A ogni richiesta il ruolo in uso deve avere una nomina valida (`User.allinea_ruolo`).
+
+    È l'unico punto che lo controlla: copre revoca, scadenza e sessioni già aperte per tutto ciò
+    che viene dopo (API, MFA, manutenzione, admin, proxy). Va dopo `HijackUserMiddleware` e prima
+    di ogni controllo sul ruolo. Se a perdere il ruolo è chi sta impersonando, la sessione finisce.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if request.user.is_authenticated:
+            if self._impersonazione_non_piu_ammessa(request):
+                logout(request)
+            else:
+                request.user.allinea_ruolo()
+        return self.get_response(request)
+
+    def _impersonazione_non_piu_ammessa(self, request) -> bool:
+        from apps.accounts.models import User
+        from apps.accounts.roles import IMPERSONATORI
+
+        storia = request.session.get("hijack_history")
+        if not storia:
+            return False
+        operatore = User.objects.filter(pk=storia[0], is_active=True).first()
+        if operatore is None:
+            return True
+        return not (operatore.is_superuser or IMPERSONATORI & set(operatore.ruoli_attivi))
 
 
 class MFAEnforcementMiddleware:

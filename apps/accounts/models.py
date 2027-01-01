@@ -14,6 +14,11 @@ class Ruolo(models.TextChoices):
     CSQ = "csq", "Capo Squadriglia"
 
 
+# `User.ruolo` di chi non ha nomine valide: non dà alcun permesso. Non è tra le scelte di `Ruolo`
+# perché non si assegna: ci si arriva solo perdendo (o non avendo mai avuto) una nomina.
+NESSUN_RUOLO = ""
+
+
 def _percorso_avatar(instance, filename: str) -> str:
     """File con nome casuale: l'URL pubblico non esiste (si serve dall'API), ma il nome non
     deve dire di chi è."""
@@ -31,6 +36,8 @@ class User(AbstractUser):
 
     `ruolo` = ruolo attivo corrente (quello con cui l'utente sta operando adesso).
     L'insieme completo dei ruoli assegnati si legge da `Nomina` (vedi `ruoli_attivi`).
+    Vale solo finché c'è una nomina valida: `allinea_ruolo` lo riporta alle nomine a ogni
+    richiesta (`RuoloValidoMiddleware`), perciò chi controlla i permessi può leggere `ruolo`.
     """
 
     email = models.EmailField("indirizzo email", unique=True)
@@ -74,18 +81,41 @@ class User(AbstractUser):
     @property
     def ruoli_attivi(self) -> list[str]:
         """Chiavi di tutti i ruoli attivi e non scaduti (da Nomina)."""
-        oggi = timezone.now().date()
-        return list(
-            self.nomine.filter(attiva=True)
-            .filter(Q(scadenza__isnull=True) | Q(scadenza__gte=oggi))
-            .values_list("ruolo", flat=True)
-            .distinct()
-        )
+        return list(self.nomine.filter(nomina_valida()).values_list("ruolo", flat=True).distinct())
+
+    @property
+    def ruolo_valido(self) -> str:
+        """Il ruolo in uso se una nomina valida lo conferma; altrimenti quello di rango più alto
+        rimasto, o `NESSUN_RUOLO`. I superutenti sono Admin anche senza nomina."""
+        from apps.accounts.roles import ROLE_RANK
+
+        validi = {str(r) for r in self.ruoli_attivi}
+        if self.is_superuser:
+            validi.add(Ruolo.ADMIN.value)
+        if self.ruolo in validi:
+            return self.ruolo
+        return max(validi, key=lambda r: ROLE_RANK.get(r, 0), default=NESSUN_RUOLO)
+
+    def allinea_ruolo(self) -> bool:
+        """Riporta `ruolo` a `ruolo_valido`, anche sul database. True se è cambiato."""
+        valido = self.ruolo_valido
+        if valido == self.ruolo:
+            return False
+        # Solo se nel frattempo un'altra richiesta non lo ha già cambiato
+        User.objects.filter(pk=self.pk, ruolo=self.ruolo).update(ruolo=valido)
+        self.ruolo = valido
+        return True
 
     @property
     def ruoli_attivi_choices(self) -> list[tuple[str, str]]:
         """Lista (chiave, etichetta) dei ruoli attivi non scaduti, per i template."""
         return [(r, Ruolo(r).label) for r in self.ruoli_attivi]
+
+
+def nomina_valida() -> Q:
+    """Filtro delle nomine valide oggi: non revocate e non scadute."""
+    oggi = timezone.localdate()
+    return Q(attiva=True) & (Q(scadenza__isnull=True) | Q(scadenza__gte=oggi))
 
 
 class Nomina(models.Model):

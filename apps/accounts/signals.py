@@ -48,6 +48,7 @@ def on_login(sender, request, user, **kwargs):
         esito=EsitoLogin.OK,
     )
 
+    user.allinea_ruolo()
     # Sessione più lunga per il CSQ: tipicamente in campo con connessione intermittente.
     # Il CSQ non ha MFA obbligatoria, quindi il profilo di rischio è diverso da Admin/Incaricati.
     if user.ruolo == Ruolo.CSQ:

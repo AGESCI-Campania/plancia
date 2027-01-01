@@ -65,8 +65,8 @@ abbiano fatto almeno un login SSO riuscito. Non disattivarlo autonomamente.
   Authentik sono ignorati.
 - Le Nomine locali (`da_sso=False`), comprese quelle di Admin/Segreteria create in Plancia, e
   i ruoli PGV/CRP/CSQ/Incaricato EG non vengono mai toccati.
-- Ruolo attivo: passa al nuovo ruolo globale se di rango maggiore; se era un ruolo globale
-  revocato torna al ruolo attivo di rango più alto, altrimenti CSQ. Un superutente resta Admin.
+- Ruolo attivo: passa al nuovo ruolo globale se di rango maggiore; se non ha più una nomina valida
+  torna al ruolo attivo di rango più alto, altrimenti a nessuno. Un superutente resta Admin.
 - Claim letti da `extra_data["userinfo"]` (fallback `id_token`) con `_sestante_groups()`: in
   allauth ≥ 65.11 `extra_data` è `{"userinfo": {...}, "id_token": {...}}`.
 

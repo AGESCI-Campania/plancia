@@ -12,7 +12,7 @@ from apps.accounts.adapters import (
     _sync_ruoli_globali,
     sessione_da_sestante,
 )
-from apps.accounts.models import Nomina, Ruolo, User
+from apps.accounts.models import NESSUN_RUOLO, Nomina, Ruolo, User
 
 METODO_SESTANTE = {"method": "socialaccount", "provider": "sestante", "uid": "abc"}
 METODO_PASSWORD = {"method": "password", "email": "x@test.it"}
@@ -92,6 +92,7 @@ class TestMiddlewareMFAConSSO:
 
     def test_admin_entrato_via_sso_non_deve_configurare_mfa(self, client):
         admin = _crea_utente("admin@test.it", Ruolo.ADMIN)
+        Nomina.objects.create(utente=admin, ruolo=Ruolo.ADMIN)
         admin.is_staff = True
         admin.save()
         client.force_login(admin)
@@ -102,6 +103,7 @@ class TestMiddlewareMFAConSSO:
     def test_admin_collegato_a_sestante_ma_entrato_con_password(self, client):
         """L'account collegato non basta: conta il metodo di login della sessione."""
         admin = _crea_utente("admin@test.it", Ruolo.ADMIN)
+        Nomina.objects.create(utente=admin, ruolo=Ruolo.ADMIN)
         SocialAccount.objects.create(user=admin, provider="sestante", uid="sub-admin")
         client.force_login(admin)
         self._imposta_metodi(client, [METODO_PASSWORD])
@@ -158,12 +160,12 @@ class TestSyncRuoliGlobali:
         _sync_ruoli_globali(u, ["segreteria"])
         assert Nomina.objects.filter(utente=u, da_sso=True).count() == 1
 
-    def test_revoca_riporta_al_default(self):
+    def test_revoca_lascia_senza_ruolo(self):
         u = _crea_utente("a@test.it")
         _sync_ruoli_globali(u, ["segreteria"])
         _sync_ruoli_globali(u, [])
         u.refresh_from_db()
-        assert u.ruolo == Ruolo.CSQ
+        assert u.ruolo == NESSUN_RUOLO
         assert _ruoli_sso_attivi(u) == set()
         # La nomina revocata resta per l'audit trail
         assert Nomina.objects.filter(utente=u, da_sso=True, attiva=False).count() == 1
@@ -277,7 +279,7 @@ class TestAdapterSestante:
         sl = _sociallogin("nuovo@test.it", ["gruppo-interno-authentik"])
         user = self.adapter.save_user(_richiesta(), sl)
         user.refresh_from_db()
-        assert user.ruolo == Ruolo.CSQ
+        assert user.ruolo == NESSUN_RUOLO
         assert user.ruoli_attivi == []
 
 

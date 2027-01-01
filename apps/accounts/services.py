@@ -18,13 +18,11 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import Q, QuerySet
 from guardian.conf import settings as guardian_settings
 
-from apps.accounts.models import Ruolo, User
+from apps.accounts.models import Nomina, Ruolo, User, nomina_valida
 from apps.accounts.roles import ROLE_CREATABLE_BY, ROLE_REQUIRES_CATEGORY, nomina, puo_nominare
 
 if TYPE_CHECKING:
     from django.http import HttpRequest
-
-    from apps.accounts.models import Nomina
 
 
 # ---------------------------------------------------------------------------
@@ -264,10 +262,8 @@ def revoca_nomina(attore: User, nomina_obj: Nomina) -> Nomina:
 
     Regole: stesso permesso della nomina (`ROLE_CREATABLE_BY`); le nomine derivate da Sestante
     si gestiscono solo dal login SSO; non si revocano le proprie nomine. Se il ruolo revocato
-    era quello attivo dell'utente, passa al ruolo attivo di rango più alto rimasto.
+    era quello attivo dell'utente, passa al ruolo attivo di rango più alto rimasto, o a nessuno.
     """
-    from apps.accounts.roles import ROLE_RANK
-
     if not puo_nominare(attore.ruolo, nomina_obj.ruolo):
         raise PermissionDenied(
             f"Non sei autorizzato a revocare il ruolo {Ruolo(nomina_obj.ruolo).label}."
@@ -283,13 +279,20 @@ def revoca_nomina(attore: User, nomina_obj: Nomina) -> Nomina:
     nomina_obj.attiva = False
     nomina_obj.save(update_fields=["attiva"])
 
-    utente = nomina_obj.utente
-    if utente is not None:
-        disponibili = set(utente.ruoli_attivi) | ({Ruolo.ADMIN} if utente.is_superuser else set())
-        if utente.ruolo not in disponibili and disponibili:
-            utente.ruolo = max(disponibili, key=lambda r: ROLE_RANK.get(r, 0))
-            utente.save(update_fields=["ruolo"])
+    if nomina_obj.utente is not None:
+        nomina_obj.utente.allinea_ruolo()
     return nomina_obj
+
+
+def email_amministratori() -> list[str]:
+    """Indirizzi di chi è Admin adesso (nomina valida o superutente), per gli avvisi tecnici."""
+    admin_validi = Nomina.objects.filter(nomina_valida(), ruolo=Ruolo.ADMIN).values("utente_id")
+    return list(
+        User.objects.filter(ruolo=Ruolo.ADMIN)
+        .filter(Q(is_superuser=True) | Q(pk__in=admin_validi))
+        .exclude(email="")
+        .values_list("email", flat=True)
+    )
 
 
 # ---------------------------------------------------------------------------

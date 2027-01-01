@@ -236,6 +236,11 @@ PLANCIA_DEMO_PASSWORD=… npm run manuale:schermate [-- gruppo…]   # screensho
   corrisponde; codice socio `tmpNNNNN`. Vengono sostituiti dalla riconciliazione import.
 
 ### Auth e ruoli
+- **Ruolo in uso** (`User.ruolo`): vale solo con una nomina valida. Lo garantisce a ogni richiesta un
+  solo punto, `RuoloValidoMiddleware` → `User.allinea_ruolo()`; senza nomine diventa
+  `NESSUN_RUOLO` (`""`), che non dà permessi: nei controlli elencare i ruoli ammessi, mai
+  `ruolo != csq`. Fuori da una richiesta (task Celery) chiamare `allinea_ruolo()` prima di usare il
+  ruolo. Nei test un utente con permessi ha bisogno della sua `Nomina`. Filtro: `nomina_valida()`.
 - **Impersonazione**: solo via API (`services.avvia_impersonazione`/`termina_impersonazione`,
   che riusano helper e segnali di django-hijack; gli URL di hijack non sono montati). Usa il
   *rango massimo* tra tutti i ruoli attivi del target. La Segreteria non può impersonare chi ha

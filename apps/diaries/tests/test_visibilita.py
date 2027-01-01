@@ -4,7 +4,7 @@
 import pytest
 from django.utils import timezone
 
-from apps.accounts.models import Ruolo, User
+from apps.accounts.models import Nomina, Ruolo, User
 from apps.diaries.models import (
     Diario,
     ScadenzaRiferimento,
@@ -59,6 +59,7 @@ def user_csq(db, socio_csq):
     )
     u.socio = socio_csq
     u.save()
+    Nomina.objects.create(utente=u, socio=socio_csq, ruolo=Ruolo.CSQ)
     return u
 
 
@@ -69,6 +70,7 @@ def user_crp(db, socio_crp):
     )
     u.socio = socio_crp
     u.save()
+    Nomina.objects.create(utente=u, socio=socio_crp, ruolo=Ruolo.CRP)
     return u
 
 

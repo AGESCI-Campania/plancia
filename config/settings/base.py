@@ -139,6 +139,8 @@ MIDDLEWARE = [
     "apps.siteconfig.middleware.AxesSettingsSyncMiddleware",
     "axes.middleware.AxesMiddleware",
     "hijack.middleware.HijackUserMiddleware",
+    # Prima di ogni controllo sul ruolo: lo riporta alle nomine valide
+    "apps.accounts.middleware.RuoloValidoMiddleware",
     "apps.accounts.middleware.CredenzialiInImpersonazioneMiddleware",
     "apps.accounts.middleware.OperatoreMiddleware",
     "apps.accounts.middleware.MFAEnforcementMiddleware",

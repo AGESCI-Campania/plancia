@@ -121,6 +121,10 @@ La scheda mostra i **Dati** (email, codice socio, categoria, gruppo, zona, ruoli
 In **Assegna ruolo** scegli *Ruolo*, se serve *Edizione* (solo per Capo Reparto e Capo
 Squadriglia) e *Scadenza*, poi **Conferma nomina**. **Torna agli utenti** riporta all'elenco.
 
+Un ruolo revocato o scaduto smette di valere subito, anche per chi è già dentro Plancia. Chi non ha
+altri ruoli può ancora entrare, ma vede solo il profilo e i messaggi alla Segreteria. Con una nuova
+nomina ritrova tutto.
+
 Per chi non è collegato a un socio AGESCI (lo staff creato a mano o entrato con l'SSO) Admin e
 Segreteria trovano **Modifica nome**, con Nome e Cognome. La Segreteria non può modificare il nome
 di chi ha il ruolo Admin.

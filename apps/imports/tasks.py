@@ -31,15 +31,13 @@ def task_import_risposte_eg(
     from django.core.mail import EmailMultiAlternatives
     from django.core.management import call_command
 
-    from apps.accounts.models import Ruolo, User
+    from apps.accounts.services import email_amministratori
     from apps.siteconfig.models import Impostazioni
 
     imp = Impostazioni.get()
     nome_file = os.path.basename(file_path)
 
-    admin_emails = list(
-        User.objects.filter(ruolo=Ruolo.ADMIN).exclude(email="").values_list("email", flat=True)
-    )
+    admin_emails = email_amministratori()
 
     def _mail(soggetto: str, corpo: str) -> None:
         if not admin_emails:

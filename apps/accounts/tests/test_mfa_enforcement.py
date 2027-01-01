@@ -4,7 +4,7 @@
 import pytest
 
 from apps.accounts.adapters import PlanciaMFAAdapter, ruolo_richiede_mfa
-from apps.accounts.models import Ruolo, User
+from apps.accounts.models import Nomina, Ruolo, User
 
 # ---------------------------------------------------------------------------
 # Fixture
@@ -16,6 +16,7 @@ def _crea_utente(ruolo: str, **kwargs) -> User:
     u = User.objects.create_user(username=email, email=email, password="Pass123!")
     u.ruolo = ruolo
     u.save()
+    Nomina.objects.create(utente=u, ruolo=ruolo)
     return u
 
 

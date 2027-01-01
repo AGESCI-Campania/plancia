@@ -6,6 +6,11 @@ Una sezione per release, dalla più recente. Dalle prossime versioni il formato 
 nuova; le note della GitHub Release si copiano da qui. Le variabili nuove di `.env.template` vanno
 indicate qui.
 
+## Non rilasciato
+
+- **Ruoli**: il ruolo in uso vale solo finché c'è una nomina valida, controllata a ogni richiesta.
+  Chi non ha nessun ruolo valido vede una pagina che lo spiega e può scrivere alla Segreteria.
+
 ## v3.2.0 — 2026-12-31
 
 - **Storico dei diari**: ogni passaggio di stato e ogni decisione sull'esito restano registrati con

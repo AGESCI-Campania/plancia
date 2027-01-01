@@ -8,7 +8,7 @@ from django.conf import settings
 from django.test import override_settings
 from django.urls import NoReverseMatch, resolve, reverse
 
-from apps.accounts.models import Ruolo, User
+from apps.accounts.models import Nomina, Ruolo, User
 
 TEMPLATES = Path(settings.BASE_DIR) / "templates"
 
@@ -73,9 +73,11 @@ class TestManutenzione:
         imposta_manutenzione(False)
 
     def _utente(self, ruolo=Ruolo.CSQ, **extra) -> User:
-        return User.objects.create_user(
+        u = User.objects.create_user(
             username=f"{ruolo}@t.it", email=f"{ruolo}@t.it", password="x", ruolo=ruolo, **extra
         )
+        Nomina.objects.create(utente=u, ruolo=ruolo)
+        return u
 
     def test_percorso_django_pagina_statica(self, client):
         client.force_login(self._utente())

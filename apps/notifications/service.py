@@ -621,15 +621,17 @@ def completa_attivazione_invito(invito: Invito):
 
     Restituisce l'utente da autenticare (il login resta a carico del chiamante).
     """
-    from apps.accounts.models import Nomina
+    from apps.accounts.models import Nomina, nomina_valida
 
     invito.attiva()
     utente = invito.utente
     # Serve quando l'utente esisteva già con un ruolo diverso (es. Admin che è anche
     # Capo Reparto): questo è l'unico punto di attivazione.
     edizione = invito.diario.edizione if invito.diario else None
-    if not Nomina.objects.filter(utente=utente, ruolo=invito.ruolo_target, attiva=True).exists():
-        aveva_ruoli = Nomina.objects.filter(utente=utente, attiva=True).exists()
+    # Una nomina scaduta non conta: l'invito ne dà una nuova
+    valide = Nomina.objects.filter(nomina_valida(), utente=utente)
+    if not valide.filter(ruolo=invito.ruolo_target).exists():
+        aveva_ruoli = valide.exists()
         Nomina.objects.create(
             utente=utente,
             socio=getattr(utente, "socio", None),

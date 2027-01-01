@@ -17,7 +17,6 @@ _SESTANTE_CLAIM_TO_RUOLO: dict[str, str] = {
     "admin-multipiattaforma": "admin",
     "segreteria": "segreteria",
 }
-_RUOLI_GLOBALI: set[str] = set(_SESTANTE_CLAIM_TO_RUOLO.values())
 
 
 def sessione_da_sestante(request) -> bool:
@@ -51,9 +50,9 @@ def _sync_ruoli_globali(user, groups: list[str]) -> None:
     non c'è più. Le Nomine locali, anche di Admin/Segreteria, non vengono mai toccate.
     Il ruolo attivo passa al nuovo ruolo globale se di rango maggiore; se il ruolo
     attivo era un ruolo globale revocato, torna al ruolo attivo di rango più alto
-    (o a CSQ, il default della piattaforma).
+    (o a nessun ruolo).
     """
-    from apps.accounts.models import Nomina, Ruolo
+    from apps.accounts.models import Nomina
     from apps.accounts.roles import ROLE_RANK
 
     attesi = {_SESTANTE_CLAIM_TO_RUOLO[g] for g in groups if g in _SESTANTE_CLAIM_TO_RUOLO}
@@ -64,18 +63,12 @@ def _sync_ruoli_globali(user, groups: list[str]) -> None:
     for ruolo in nuovi:
         Nomina.objects.create(utente=user, socio=user.socio, ruolo=ruolo, da_sso=True)
 
-    # Un superutente è Admin anche senza Nomina (signal ensure_superuser_ruolo)
-    disponibili = set(user.ruoli_attivi) | ({Ruolo.ADMIN} if user.is_superuser else set())
-    ruolo = user.ruolo
+    user.allinea_ruolo()
     if nuovi:
         migliore = max(nuovi, key=lambda r: ROLE_RANK.get(r, 0))
-        if ROLE_RANK.get(migliore, 0) > ROLE_RANK.get(ruolo, 0):
-            ruolo = migliore
-    if ruolo in _RUOLI_GLOBALI and ruolo not in disponibili:
-        ruolo = max(disponibili, key=lambda r: ROLE_RANK.get(r, 0), default=Ruolo.CSQ)
-    if ruolo != user.ruolo:
-        User.objects.filter(pk=user.pk).update(ruolo=ruolo)
-        user.ruolo = ruolo
+        if ROLE_RANK.get(migliore, 0) > ROLE_RANK.get(user.ruolo, 0):
+            User.objects.filter(pk=user.pk).update(ruolo=migliore)
+            user.ruolo = migliore
 
 
 # Pagina di accesso della SPA: mostra il parametro `errore` (frontend/src/views/auth/AccessoView.vue).

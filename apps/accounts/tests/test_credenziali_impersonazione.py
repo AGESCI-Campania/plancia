@@ -3,7 +3,7 @@
 import pytest
 from django.test import Client
 
-from apps.accounts.models import Ruolo, User
+from apps.accounts.models import Nomina, Ruolo, User
 
 pytestmark = pytest.mark.django_db
 
@@ -16,6 +16,7 @@ def capo(db):
     u = User.objects.create_user(username="capo", email="capo@example.org", ruolo=Ruolo.CRP)
     u.set_unusable_password()
     u.save()
+    Nomina.objects.create(utente=u, ruolo=Ruolo.CRP)
     return u
 
 
@@ -24,7 +25,7 @@ def client_impersonato(capo):
     admin = User.objects.create_user(
         username="admin", email="admin@example.org", password="Pass123!", ruolo=Ruolo.ADMIN
     )
-    admin.refresh_from_db()
+    Nomina.objects.create(utente=admin, ruolo=Ruolo.ADMIN)
     # L'operatore vero ha la MFA: senza, l'API lo fermerebbe prima di impersonare
     from allauth.mfa.models import Authenticator
 

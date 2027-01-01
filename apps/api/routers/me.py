@@ -46,6 +46,8 @@ _ERRORI = {401: ErroreSchema, 403: ErroreSchema, 422: ErroreValidazioneSchema}
 def ruolo_schema(chiave: str) -> RuoloSchema:
     from apps.accounts.models import Ruolo
 
+    if not chiave:
+        return RuoloSchema(chiave="", etichetta="Nessun ruolo")
     return RuoloSchema(
         chiave=chiave, etichetta=Ruolo(chiave).label if chiave in Ruolo.values else chiave
     )
@@ -73,7 +75,7 @@ def socio_schema(s: Socio | None) -> SocioBreveSchema | None:
 
 
 def nomina_schema(n: Nomina) -> NominaSchema:
-    oggi = timezone.now().date()
+    oggi = timezone.localdate()
     return NominaSchema(
         id=n.pk,
         ruolo=ruolo_schema(n.ruolo),
@@ -139,7 +141,7 @@ def me_schema(request, user: User) -> MeEstesoSchema:
         id=user.pk,
         email=user.email,
         nome_completo=user.nome_completo,
-        ruolo=RuoloSchema(chiave=user.ruolo, etichetta=user.get_ruolo_display()),
+        ruolo=ruolo_schema(user.ruolo),
         ruoli_attivi=[
             RuoloSchema(chiave=chiave, etichetta=etichetta)
             for chiave, etichetta in user.ruoli_attivi_choices
