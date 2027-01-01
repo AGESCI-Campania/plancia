@@ -17,6 +17,7 @@ from django.urls import include, path
 
 from apps.accounts.models import Ruolo
 from apps.api.api import api
+from apps.api.integrazioni import ruoli_per_timone
 from apps.notifications.webhooks import AnymailWebhookDispatchView
 from apps.siteconfig.views import FlowerProxyView, GmailSMTPOAuthCallbackView, MailpitProxyView
 from config.error_views import page_not_found, permission_denied, server_error
@@ -56,6 +57,8 @@ urlpatterns = [
     path("accounts/", include("allauth.urls")),
     path("_allauth/", include("allauth.headless.urls")),
     path("api/v1/", api.urls),
+    # Solo per Timone, con token (contratto INTEGRAZIONE-RUOLI.md): senza barra finale
+    path("api/integrazioni/v1/ruoli", ruoli_per_timone, name="ruoli_per_timone"),
     path("drive/", include("apps.storage_drive.urls", namespace="storage_drive")),
     path(
         "impostazioni/gmail-smtp/oauth/callback/",

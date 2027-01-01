@@ -269,6 +269,9 @@ SESTANTE_APP = {
         "scope": ["openid", "profile", "email", "avatar"],
     },
 }
+# Ruoli locali comunicati a Timone (apps/api/integrazioni.py). Vuoto = endpoint spento (404)
+TIMONE_RUOLI_TOKEN = env.str("TIMONE_RUOLI_TOKEN", default="").strip()
+
 if _SESTANTE_CLIENT_ID:
     SOCIALACCOUNT_PROVIDERS["openid_connect"] = {"APPS": [SESTANTE_APP]}
 

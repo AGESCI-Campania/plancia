@@ -21,5 +21,8 @@ Il riferimento completo e sempre aggiornato è lo schema **OpenAPI** generato da
 | Aggiornamenti del server (solo Admin) | [aggiornamenti.md](aggiornamenti.md) | `/aggiornamenti` |
 | Export riassuntivo dei diari | [export.md](export.md) | `/edizioni/{id}/export-diari` |
 
+Fuori da `/api/v1` c'è `POST /api/integrazioni/v1/ruoli`, riservato a Timone e protetto da un token:
+vedi [Ruoli comunicati a Timone](../guide/ruoli_timone.md).
+
 Autenticazione: allauth headless sotto `/_allauth/browser/v1/` (cookie di sessione + CSRF). Gli endpoint PWA 2.x `/api/diari/…`
 e `/api/soci/` sono stati rimossi in 3.0 (mappa in [diari.md](diari.md)).

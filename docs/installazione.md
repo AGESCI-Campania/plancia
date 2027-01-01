@@ -208,6 +208,18 @@ docker compose exec -T web uv run python manage.py manutenzione disattiva
 Il backup è stato fatto con la manutenzione già attiva: l'ultimo comando serve sempre. Poi
 segnala il problema, con il log dell'aggiornamento.
 
+### Ruoli comunicati a Timone (facoltativo)
+
+La variabile `TIMONE_RUOLI_TOKEN` va aggiunta a `.env` anche vuota: vuota, l'indirizzo resta spento.
+Per attivarlo:
+
+1. genera il token con `openssl rand -hex 32` e scrivilo in `.env`;
+2. lancia `docker compose up -d`;
+3. consegna il token a chi configura Timone, su un canale riservato;
+4. controlla che l'informativa pubblicata parli di Timone (Impostazioni → pagine).
+
+Dettagli e prova: [Ruoli comunicati a Timone](guide/ruoli_timone.md).
+
 ### Dalla 3.1.x alla 3.2.0
 
 !!! warning "La 3.2.0 modifica il database"

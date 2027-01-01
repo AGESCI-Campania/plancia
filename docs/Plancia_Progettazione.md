@@ -678,9 +678,8 @@ archivio con dump del database, `.env` e media, retention configurabile (`BACKUP
 - **D-07** — **Storico dei diari** (3.2.0): una riga per transizione o decisione, mai i testi dei moduli;
   visibile a Admin, Segreteria e Incaricati EG; si conserva quanto il diario (§6).
 - **D-08** — **Completezza dei moduli** (3.2.0): tutte le domande non facoltative con una risposta (§5).
-- **D-09** — **Ruoli comunicati a Timone** (approvata il 01/01/2027, da realizzare quando il § 5 del
-  contratto escluderà anche chi non è riconoscibile come adulto): adesione a `INTEGRAZIONE-RUOLI.md`
-  delle linee guida, in sola lettura.
+- **D-09** — **Ruoli comunicati a Timone** (approvata il 01/01/2027): adesione a
+  `INTEGRAZIONE-RUOLI.md` delle linee guida (v1.4), in sola lettura.
   - *Ruoli*: Admin, Segreteria, Incaricato EG, Pattuglia GV, Capo Reparto; tutte le nomine valide, non
     solo il ruolo in uso. Mai Capo Squadriglia. `origine` `sestante` per le nomine arrivate dal login.
   - *Ambito*: gruppo ed edizione per il Capo Reparto, se presenti; nessuno per gli altri ruoli.
@@ -689,7 +688,8 @@ archivio con dump del database, `.env` e media, retention configurabile (`BACKUP
   - *Adulti*: è adulto chi è collegato a un socio capo o ha avuto almeno una nomina diversa da Capo
     Squadriglia, anche revocata o scaduta. Gli altri sono `non_trovata`.
   - *Esclusi sempre, con precedenza*: chi è registrato come ragazzo o ha avuto solo nomine da Capo
-    Squadriglia (anche con l'account disattivato), superutenti e account tecnici.
+    Squadriglia (anche con l'account disattivato), superutenti e account tecnici. Le esclusioni
+    vengono prima anche di `ambigua`.
   - *Limite*: 60 richieste al minuto con il token giusto; i tentativi con token errato si contano a
     parte, per indirizzo IP.
 

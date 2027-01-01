@@ -13,13 +13,14 @@ prima di avviare il lavoro e ogni volta che si toccano struttura, stack, autenti
 rilascio (versione sempre aggiornata):
 <https://raw.githubusercontent.com/AGESCI-Campania/agesci-campania-linee-guida/main/docs/LINEE-GUIDA.md>
 
-- **Linee guida: v1.2** — se la versione pubblicata è più recente, leggere le «Azioni per i
+- **Linee guida: v1.4** — se la versione pubblicata è più recente, leggere le «Azioni per i
   progetti» nel suo `CHANGELOG.md` e segnalarle all'utente; non applicarle senza conferma.
 - **Archetipo**: **B** (Django solo API + SPA Vue, § 5.3).
 - Contratti vincolanti, senza deroghe (leggerli prima di toccare compose, nginx, impostazioni
   HTTP, script, login):
   - frontend (adottato: v1.2.0): <https://raw.githubusercontent.com/AGESCI-Campania/agesci-campania-web-frontend/main/docs/INTEGRAZIONE.md>
   - SSO: <https://raw.githubusercontent.com/AGESCI-Campania/sestante/main/docs/INTEGRAZIONE-SSO.md>
+  - ruoli comunicati a Timone: <https://raw.githubusercontent.com/AGESCI-Campania/agesci-campania-linee-guida/main/docs/INTEGRAZIONE-RUOLI.md>
   - interfaccia: <https://django-agesci-campania-theme.readthedocs.io/it/latest/llms.txt>
 
 ### Deroghe alle linee guida
@@ -108,6 +109,7 @@ cd frontend && npm install && npm run dev   # SPA su :5173 (vedi "Frontend")
 
 ### URL serviti da Django (`config/urls.py`)
 Tutto il resto è la SPA (nginx, fallback `index.html`). Restano: `/api/v1/` (ninja),
+`/api/integrazioni/v1/ruoli` (solo Timone, vedi "Ruoli comunicati a Timone"),
 `/_allauth/` (headless), `/accounts/<provider>/login/callback/` (con `HEADLESS_ONLY` allauth
 monta solo le callback dei provider; Sestante: `/accounts/oidc/sestante/login/callback/`, c'è un
 test), `/admin/`, `/healthz/`, `/drive/oauth/callback/` e `/impostazioni/gmail-smtp/oauth/callback/`
@@ -384,6 +386,15 @@ Ordine in `MIDDLEWARE`: **prima** di `SessionMiddleware`.
   `/.well-known/openid-configuration` e con la doppia barra authentik dà 404 (500 al login SSO).
 - Login rifiutato (senza email, email duplicata): `_rifiuta_login` torna a
   `/accesso?errore=<messaggio>` della SPA.
+
+### Ruoli comunicati a Timone
+- `POST /api/integrazioni/v1/ruoli` (`apps/api/integrazioni.py`, logica in
+  `apps/accounts/ruoli_timone.py`): contratto `INTEGRAZIONE-RUOLI.md`, decisione D-09, guida
+  `docs/guide/ruoli_timone.md`. Vista Django fuori da ninja: vale solo il token `TIMONE_RUOLI_TOKEN`
+  (vuoto o sotto i 32 caratteri = 404), niente sessione né CSRF.
+- Mai ragazzi, superutenti, account tecnici né chi non è riconoscibile come adulto: `non_trovata`,
+  prima ancora di `ambigua`. Un ruolo nuovo o un cambio alle nomine va riverificato qui.
+- Numero di query costante (c'è un test); nei log quante persone, mai chi.
 
 ### allauth headless
 - `HEADLESS_ONLY = True`: nessuna pagina allauth di Django. I link delle email e i redirect

@@ -7,7 +7,7 @@ from django.core.cache import cache
 from django.http import HttpResponse
 from django.template.loader import render_to_string
 
-_API_PREFIXES = ("/api/v1/", "/_allauth/")
+_API_PREFIXES = ("/api/v1/", "/api/integrazioni/", "/_allauth/")
 _API_V1 = "/api/v1/"
 _BYPASS_MANUTENZIONE_API = ("/api/v1/sito", "/api/v1/aggiornamenti")
 
