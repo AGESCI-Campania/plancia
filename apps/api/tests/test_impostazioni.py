@@ -255,9 +255,8 @@ def test_pagina_modifica_e_importa(client_di):
     assert client_di("anonimo").get(f"{BASE}/pagine/termini").json()["contenuto"] == "<p>T</p>"
     assert c.put(f"{BASE}/pagine/termini", **json_body({"titolo": ""})).status_code == 422
     r = c.post(f"{BASE}/pagine/privacy/importa")
-    assert r.status_code in (200, 422)  # 422 se manca il file predefinito
-    if r.status_code == 200:
-        assert PaginaStatica.objects.get(slug="privacy").contenuto
+    assert r.status_code == 200
+    assert PaginaStatica.objects.get(slug="privacy").contenuto
     assert len(c.get(f"{BASE}/pagine").json()) == 2
 
 

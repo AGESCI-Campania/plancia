@@ -38,7 +38,7 @@ Logica nei servizi: `apps/notifications/service.py` e `apps/siteconfig/services.
 | PATCH / DELETE | `/impostazioni/footer/link/{link_id}` | Staff | Modifica / elimina |
 | POST | `/impostazioni/footer/link/ordina` | Staff | `{"ids": [...]}`: tutti gli id nel nuovo ordine |
 | GET | `/impostazioni/pagine` | Staff | Pagine statiche (privacy, termini) |
-| GET | `/impostazioni/pagine/{slug}` | **Pubblico** | Titolo e contenuto (pagina vuota di default se non ancora scritta) |
+| GET | `/impostazioni/pagine/{slug}` | **Pubblico** | Titolo e contenuto (testo predefinito se non ancora scritta) |
 | PUT | `/impostazioni/pagine/{slug}` | Staff | `titolo`, `contenuto` |
 | POST | `/impostazioni/pagine/{slug}/importa` | Staff | Carica il contenuto predefinito (`templates/siteconfig/default_pages/`) |
 | GET | `/impostazioni/mail` | Staff | Tutte le chiavi dei template email, tag disponibili, se personalizzate |

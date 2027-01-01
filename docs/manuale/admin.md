@@ -126,7 +126,7 @@ template**). Nell'editor trovi anche **Crea nuovo da attuale**, che lo copia su 
 ### Pagine legali
 
 **Privacy Policy** e **Condizioni del Servizio**, pubblicate su `/pagine/<nome>` e linkate in
-fondo a ogni pagina; le può leggere chiunque. **Visualizza**, **Carica predefinito** (sostituisce
+fondo a ogni pagina; le può leggere chiunque. Finché non le modifichi si legge il testo predefinito. **Visualizza**, **Carica predefinito** (sostituisce
 il testo attuale con quello di partenza: **personalizzalo**) e **Modifica** (*Titolo*,
 *Contenuto*, **Salva**).
 

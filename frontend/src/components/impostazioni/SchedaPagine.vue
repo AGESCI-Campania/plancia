@@ -34,7 +34,7 @@ async function predefinito(p: PaginaStatica): Promise<void> {
               <strong>{{ p.slug_display }}</strong>
               <span class="fg-2 ms-2">/pagine/{{ p.slug }}</span>
               <div>
-                {{ p.aggiornato_at ? `Aggiornata il ${dataOra(p.aggiornato_at)}` : 'Mai salvata: viene mostrato un segnaposto.' }}
+                {{ p.aggiornato_at ? `Aggiornata il ${dataOra(p.aggiornato_at)}` : 'Mai modificata: si legge il testo predefinito.' }}
               </div>
             </div>
             <div class="d-flex flex-wrap gap-2">

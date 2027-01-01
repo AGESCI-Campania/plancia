@@ -85,8 +85,13 @@ def test_pagina_statica(client_di):
     assert r.status_code == 200
     assert r.json()["titolo"] == "Privacy Policy"
     assert r.json()["aggiornato_at"] is None
+    assert "Titolare" in r.json()["contenuto"] or "titolare" in r.json()["contenuto"]
+    assert not PaginaStatica.objects.exists()  # leggere non salva niente
 
     PaginaStatica.objects.create(slug="termini", titolo="Termini", contenuto="<p>Ok</p>")
     r = client_di("anonimo").get("/api/v1/sito/pagine/termini")
     assert r.json()["contenuto"] == "<p>Ok</p>"
+    PaginaStatica.objects.update(contenuto="")  # una pagina legale vuota non si pubblica
+    r = client_di("anonimo").get("/api/v1/sito/pagine/termini")
+    assert "/pagine/privacy" in r.json()["contenuto"]
     assert client_di("anonimo").get("/api/v1/sito/pagine/boh").status_code == 404

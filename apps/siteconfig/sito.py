@@ -60,21 +60,10 @@ def pagine_statiche() -> list[dict[str, str]]:
 
 
 def pagina_statica(slug: str) -> dict[str, Any]:
-    """Contenuto della pagina (privacy/termini); se mai salvata, un segnaposto. 404 se slug ignoto."""
-    from django.core.exceptions import ObjectDoesNotExist
+    """Contenuto della pagina (privacy/termini), predefinito se mai salvata. 404 se slug ignoto."""
+    from apps.siteconfig.services import pagina_pubblica
 
-    from apps.siteconfig.models import PaginaStatica, SlugPagina
-
-    if slug not in SlugPagina.values:
-        raise ObjectDoesNotExist(slug)
-    pagina = PaginaStatica.objects.filter(slug=slug).first()
-    if pagina is None:
-        return {
-            "slug": slug,
-            "titolo": SlugPagina(slug).label,
-            "contenuto": "<p>Contenuto non ancora disponibile.</p>",
-            "aggiornato_at": None,
-        }
+    pagina = pagina_pubblica(slug)
     return {
         "slug": pagina.slug,
         "titolo": pagina.titolo,

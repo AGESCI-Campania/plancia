@@ -7,7 +7,7 @@ login e **anche con la manutenzione attiva** (bypass in `MaintenanceModeMiddlewa
 | Metodo | Percorso | Ruoli | Descrizione |
 |---|---|---|---|
 | GET | `/api/v1/sito` | pubblico | Titolo, sottotitolo, `versione`, `commit`, `footer`, `pagine`, `manutenzione`, `login` |
-| GET | `/api/v1/sito/pagine/{slug}` | pubblico | Pagina statica `privacy` o `termini` (`titolo`, `contenuto` HTML, `aggiornato_at`; segnaposto se mai salvata); 404 per altri slug |
+| GET | `/api/v1/sito/pagine/{slug}` | pubblico | Pagina statica `privacy` o `termini` (`titolo`, `contenuto` HTML, `aggiornato_at`; testo predefinito se mai salvata); 404 per altri slug |
 
 Risposta di `GET /sito`:
 

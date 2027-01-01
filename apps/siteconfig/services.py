@@ -134,35 +134,32 @@ def _slug_valido(slug: str) -> SlugPagina:
         raise Http404 from None
 
 
+def _contenuto_predefinito(slug: str) -> str:
+    """Testo di templates/siteconfig/default_pages/<slug>.html."""
+    return _sorgente_template(f"siteconfig/default_pages/{slug}.html")
+
+
 def pagina_pubblica(slug: str) -> PaginaStatica:
-    """Pagina per la lettura pubblica; se non esiste, una pagina vuota non salvata."""
-    etichetta = _slug_valido(slug).label
-    return PaginaStatica.objects.filter(slug=slug).first() or PaginaStatica(
-        slug=slug,
-        titolo=etichetta,
-        contenuto="<p>Contenuto non ancora disponibile.</p>",
-    )
+    """Pagina per la lettura pubblica. Se non è mai stata scritta, o è vuota, vale il testo
+    predefinito: informativa e condizioni non devono mai mancare."""
+    pagina = pagina_per_modifica(slug)
+    if not pagina.contenuto.strip():
+        pagina.contenuto = _contenuto_predefinito(slug)
+    return pagina
 
 
 def pagina_per_modifica(slug: str) -> PaginaStatica:
+    """Pagina salvata, oppure una nuova (non salvata) con il testo predefinito."""
     etichetta = _slug_valido(slug).label
-    return PaginaStatica.objects.get_or_create(
-        slug=slug,
-        defaults={"titolo": etichetta, "contenuto": ""},
-    )[0]
+    return PaginaStatica.objects.filter(slug=slug).first() or PaginaStatica(
+        slug=slug, titolo=etichetta, contenuto=_contenuto_predefinito(slug)
+    )
 
 
 def importa_pagina_predefinita(slug: str) -> PaginaStatica:
-    """Carica il contenuto da templates/siteconfig/default_pages/<slug>.html."""
-    from django.template import TemplateDoesNotExist
-
-    _slug_valido(slug)
-    try:
-        contenuto = _sorgente_template(f"siteconfig/default_pages/{slug}.html")
-    except TemplateDoesNotExist:
-        raise ValidationError(f"Nessun template predefinito trovato per «{slug}».") from None
+    """Sostituisce il contenuto salvato con il testo predefinito."""
     pagina = pagina_per_modifica(slug)
-    pagina.contenuto = contenuto
+    pagina.contenuto = _contenuto_predefinito(slug)
     pagina.save()
     return pagina
 
