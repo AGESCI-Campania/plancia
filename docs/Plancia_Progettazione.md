@@ -692,6 +692,18 @@ archivio con dump del database, `.env` e media, retention configurabile (`BACKUP
     vengono prima anche di `ambigua`.
   - *Limite*: 60 richieste al minuto con il token giusto; i tentativi con token errato si contano a
     parte, per indirizzo IP.
+- **D-10** — **Aggiornamento automatico dell'app** (approvata il 01/01/2027, 3.4.0), dal sistema di
+  Quaderno di Caccia 2.39.0.
+  - *Quando*: all'apertura, prima di mostrare le pagine, e quando ci si torna mentre è ferma sulla pagina
+    di accesso senza niente di scritto. Mai durante l'uso, nemmeno in un'altra scheda: lì resta la finestra
+    «Aggiornamento disponibile».
+  - *Modifiche non inviate*: se ce ne sono non si aggiorna da sola; prima partono.
+  - *Rete*: senza rete, o se qualcosa non riesce, si apre la versione che c'è. Dopo 10 secondi si può
+    continuare senza aggiornare. Dopo un aggiornamento il successivo aspetta almeno un minuto.
+  - *Versione minima*: la dichiara il server (`/api/v1/sito`) e si alza a mano in una release, solo se una
+    versione vecchia non va più d'accordo con l'API. Sotto la minima c'è un avviso fisso, che lascia finire
+    quello che si sta facendo; le modifiche in coda le invia la versione nuova, perché il server potrebbe
+    rifiutare il formato vecchio. All'apertura si continua solo se lo scaricamento è fermo.
 
 **Ancora aperte**
 - **V-01** — **Drive OAuth**: quale account Workspace regionale ospita il consenso e se usare **Shared Drive**

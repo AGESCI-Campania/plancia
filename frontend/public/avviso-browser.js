@@ -30,6 +30,9 @@
     // Senza @layer il layout a viewport fisso renderebbe irraggiungibile il contenuto
     document.body.style.height = 'auto'
     document.body.style.overflow = 'auto'
+    // «Sto aprendo Plancia…» (index.html): qui l'app può non partire mai
+    var avvio = document.querySelector('.avvio')
+    if (avvio) avvio.parentNode.removeChild(avvio)
 
     try {
       if (sessionStorage.getItem(CHIAVE)) return

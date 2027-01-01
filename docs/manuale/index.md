@@ -221,7 +221,12 @@ tuo dispositivo) e **Server** (la versione installata sul server).
 
 ![Piè di pagina con le versioni di App e Server e il pulsante Aggiorna](screenshots/footer_versioni.png)
 
-Quando esce una nuova versione compare la finestra **Aggiornamento disponibile**:
+**L'app si aggiorna da sola quando la apri**: per qualche secondo vedi «Sto aggiornando Plancia…», poi
+si apre la versione nuova. Quello che hai scritto resta al sicuro. Se la connessione è lenta, dopo
+10 secondi puoi toccare **Continua senza aggiornare**; senza connessione si apre la versione che hai già.
+
+Mentre usi Plancia l'app non si ricarica mai da sola. Se nel frattempo esce una nuova versione compare
+la finestra **Aggiornamento disponibile**:
 
 - **Aggiorna ora** invia prima le eventuali modifiche fatte offline e poi ricarica l'app alla
   nuova versione;
@@ -232,6 +237,9 @@ Quando esce una nuova versione compare la finestra **Aggiornamento disponibile**
 
 Senza connessione la finestra non compare (non si potrebbe scaricare la nuova versione). Se
 restano modifiche non ancora inviate, l'aggiornamento aspetta che la connessione sia stabile.
+
+Di rado può comparire in alto l'avviso «Questa versione di Plancia non va più bene»: finisci quello che
+stai facendo e tocca **Aggiorna**.
 
 ---
 

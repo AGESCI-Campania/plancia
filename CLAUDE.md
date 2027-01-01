@@ -172,6 +172,11 @@ PLANCIA_DEMO_PASSWORD=… npm run manuale:schermate [-- gruppo…]   # screensho
 - **Permessi in UI**: solo i flag di `me.menu` e i `puo_*` calcolati dal backend.
 - **Versioni**: `__VERSIONE_APP__` da `pyproject.toml`; footer con App/Server
   (`/api/v1/sito.versione`); modale `AggiornamentoApp.vue` se diverse (SW in modalità prompt).
+- **Aggiornamento automatico** (D-10, `src/pwa/aggiornamentoAutomatico.ts`): `main.ts` chiama
+  `aggiornaDaSola()` prima di montare l'app; non deve mai impedirne l'apertura né ricaricare una
+  scheda in uso (Web Lock `plancia-in-uso`, preso ovunque tranne sulla pagina di accesso vuota) o con
+  modifiche in coda. `VERSIONE_MINIMA_APP` (`apps/siteconfig/versione.py`) si alza solo nella release in cui le
+  versioni più vecchie non vanno più d'accordo con l'API, e solo con il sì dell'utente.
 - **Browser minimi**: iOS/Safari 18, Chrome 130, Firefox 132 (`build.target`), anche se Bootstrap
   alpha.2 dichiara Safari 26: aggiornando Bootstrap riverificare su iOS 18. `public/avviso-browser.js`
   (dal `browser-check.js` del tema, ES5, fuori dal bundle) avvisa i browser più vecchi.

@@ -9,6 +9,7 @@ import IconaBs from '@/components/IconaBs.vue'
 import { firmaConPasskey, passkeySupportate } from '@/composables/webauthn'
 import { vaiDopoAccesso } from '@/composables/destinazione'
 import { focusPrimoErrore } from '@/composables/focusErrore'
+import { duranteAccesso } from '@/pwa/aggiornamentoAutomatico'
 import { useSessioneStore } from '@/stores/sessione'
 import { useSitoStore } from '@/stores/sito'
 
@@ -84,7 +85,7 @@ async function accediConPasskey(): Promise<void> {
     </button>
   </div>
 
-  <form ref="modulo" novalidate @submit.prevent="accedi">
+  <form ref="modulo" novalidate @submit.prevent="duranteAccesso(accedi)">
     <CampoForm
       v-model="email"
       etichetta="Email o codice socio"
@@ -105,7 +106,7 @@ async function accediConPasskey(): Promise<void> {
       <button type="submit" class="btn btn-solid theme-primary" :disabled="inCorso">
         <span v-if="inCorso" class="spinner-border spinner-sm me-2" aria-hidden="true" />Accedi
       </button>
-      <button v-if="passkeySupportate()" type="button" class="btn btn-outline theme-secondary" @click="accediConPasskey">
+      <button v-if="passkeySupportate()" type="button" class="btn btn-outline theme-secondary" @click="duranteAccesso(accediConPasskey)">
         <IconaBs nome="fingerprint" class="me-2" />Accedi con una passkey
       </button>
     </div>

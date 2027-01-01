@@ -4715,6 +4715,8 @@ export interface components {
             titolo: string;
             /** Versione */
             versione: string;
+            /** Versione Minima */
+            versione_minima: string;
         };
         /** SocialAccountSchema */
         SocialAccountSchema: {

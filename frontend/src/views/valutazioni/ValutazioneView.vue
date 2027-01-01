@@ -4,7 +4,7 @@
  * Deciso l'esito si passa al diario successivo da leggere. Che cosa si può fare lo dicono le
  * `azioni` dell'API; mai al Capo Squadriglia (403: la pagina mostra solo il messaggio).
  */
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, RouterLink, useRouter } from 'vue-router'
 
 import { api, ErroreApi } from '@/api/http'
@@ -121,6 +121,12 @@ const guardia = async (): Promise<boolean> =>
   })
 onBeforeRouteLeave(guardia)
 onBeforeRouteUpdate(guardia)
+// Anche per le ricariche della pagina, compresa quella di «Aggiorna»
+const primaDiChiudere = (e: BeforeUnloadEvent): void => {
+  if (notaSporca.value) e.preventDefault()
+}
+window.addEventListener('beforeunload', primaDiChiudere)
+onBeforeUnmount(() => window.removeEventListener('beforeunload', primaDiChiudere))
 
 type Scelta = { esito: string; note: string }
 const etichetta = (esito: string) => ESITI.find((e) => e.valore === esito)?.etichetta.toLowerCase() ?? esito

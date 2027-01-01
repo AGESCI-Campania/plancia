@@ -18,6 +18,7 @@ import { ErroreApi } from '@/api/http'
 import type { Allegato } from '@/composables/diarioCompilazione'
 import { inviaFotoRete, type InviaFoto } from '@/composables/fotoDiario'
 import { trasportoRete, type ModuloVersionato, type TrasportoModulo } from '@/composables/moduloDiario'
+import { useSitoStore } from '@/stores/sito'
 
 import { db, type VoceCoda } from './db'
 import { aggiornaCopia, leggiConCopia } from './letture'
@@ -242,6 +243,8 @@ export function avviaSincronizzazione(): void {
   if (avviata || typeof window === 'undefined') return
   avviata = true
   const prova = () => {
+    // Sotto la versione minima la coda la invia la versione nuova (D-10, AvvisoVersione.vue)
+    if (useSitoStore().troppoVecchia) return
     if (navigator.onLine && voci.value.some((v) => v.stato === 'attesa')) void sincronizzaCoda()
   }
   window.addEventListener('online', prova)

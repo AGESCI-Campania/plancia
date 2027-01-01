@@ -2,6 +2,7 @@
 // Layout delle pagine pubbliche (accesso, recupero password, attivazione): niente sidebar.
 import { RouterView } from 'vue-router'
 
+import AvvisoVersione from '@/components/AvvisoVersione.vue'
 import PiePagina from '@/components/PiePagina.vue'
 import SaltaAlContenuto from '@/components/SaltaAlContenuto.vue'
 import { useSitoStore } from '@/stores/sito'
@@ -18,6 +19,7 @@ const sito = useSitoStore()
       <span>{{ sito.sito?.titolo ?? 'Plancia' }}</span>
     </span>
   </header>
+  <AvvisoVersione />
   <div class="ag-scroll-area flex-grow-1">
     <main id="contenuto" class="container py-7" style="max-width: 32rem" tabindex="-1">
       <div

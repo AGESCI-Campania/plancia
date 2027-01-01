@@ -8,6 +8,11 @@ indicate qui.
 
 ## Non rilasciato
 
+- **L'app si aggiorna da sola**: quando la apri installa la versione nuova prima di mostrare le pagine,
+  con una barra di avanzamento. Mentre la usi non si ricarica mai: resta la finestra con «Aggiorna ora».
+  Senza connessione, o con modifiche ancora da inviare, si apre la versione che c'è. Chi ha la 3.3.0
+  o una versione precedente vede ancora la finestra: da questa versione in poi l'app fa da sé.
+- **Valutazione**: chi chiude o ricarica la pagina con note non inviate riceve prima un avviso.
 - **Telefono e tablet**: nelle pagine corte il piè di pagina resta in fondo allo schermo.
 - Gli stili del tema AGESCI arrivano dal pacchetto npm `@agesci-campania/theme`, non più da copie.
 

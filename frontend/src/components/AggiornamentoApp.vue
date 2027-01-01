@@ -3,6 +3,8 @@
  * Modale "È disponibile la versione X.Y.Z" (decisione 2 del piano 3.0): rimandabile, si
  * ripresenta a ogni avvio finché la PWA non è aggiornata; prima di aggiornare invia le
  * modifiche offline in coda; offline non compare (non si potrebbe scaricare la versione).
+ * All'apertura l'app si aggiorna da sola (`pwa/aggiornamentoAutomatico.ts`, D-10): la finestra
+ * serve durante l'uso. Sotto la versione minima c'è l'avviso fisso (`AvvisoVersione.vue`).
  */
 import { computed, ref, watch } from 'vue'
 
@@ -10,19 +12,23 @@ import FinestraDialogo from '@/components/FinestraDialogo.vue'
 import { useOnline } from '@/composables/online'
 import { sincronizzaCoda } from '@/offline/coda'
 import { aggiornaOra, needRefresh, versioneInferiore } from '@/pwa/aggiornamento'
+import { rinunciaRecente, schermataAperta } from '@/pwa/aggiornamentoAutomatico'
 import { useSitoStore } from '@/stores/sito'
 
 const sito = useSitoStore()
 const versioneApp = __VERSIONE_APP__
 const online = useOnline()
-const rimandata = ref(false)
+// Chi ha appena scelto «Continua senza aggiornare» non se lo sente richiedere subito
+const rimandata = ref(rinunciaRecente())
 const inCorso = ref(false)
 const errore = ref('')
 
 const versioneNuova = computed(() =>
   versioneInferiore(versioneApp, sito.versioneServer) ? sito.versioneServer : '',
 )
-const daAggiornare = computed(() => needRefresh.value || versioneNuova.value !== '')
+const daAggiornare = computed(
+  () => (needRefresh.value || versioneNuova.value !== '') && !sito.troppoVecchia && !schermataAperta.value,
+)
 const aperta = ref(false)
 
 watch(

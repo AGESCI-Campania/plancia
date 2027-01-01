@@ -27,6 +27,14 @@ def _versione_pyproject() -> str:
         return tomllib.load(f)["project"]["version"]
 
 
+def test_versione_minima_app(client_di):
+    """X.Y.Z come la SPA sa confrontare, e mai più recente di quella installata."""
+    minima = client_di("anonimo").get("/api/v1/sito").json()["versione_minima"]
+    numeri = [tuple(int(n) for n in v.split(".")) for v in (minima, _versione_pyproject())]
+    assert all(len(n) == 3 for n in numeri)
+    assert numeri[0] <= numeri[1]
+
+
 def test_sito_anonimo(client_di):
     imp, _ = Impostazioni.objects.get_or_create(pk=1)
     imp.titolo = "Plancia Test"

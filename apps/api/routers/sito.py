@@ -18,13 +18,14 @@ def sito(request):
     from apps.siteconfig import sito as dati
     from apps.siteconfig.manutenzione import messaggio_manutenzione
     from apps.siteconfig.models import Impostazioni
-    from apps.siteconfig.versione import versione_installata
+    from apps.siteconfig.versione import VERSIONE_MINIMA_APP, versione_installata
 
     imp = Impostazioni.get()
     return {
         "titolo": imp.titolo,
         "sottotitolo": imp.sottotitolo,
         "versione": versione_installata(),
+        "versione_minima": VERSIONE_MINIMA_APP,
         "commit": getattr(settings, "APP_COMMIT", "") or "",
         "footer": {
             "testo": dati.footer_renderizzato(imp),

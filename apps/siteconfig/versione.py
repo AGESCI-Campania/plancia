@@ -7,6 +7,11 @@ import tomllib
 
 from django.conf import settings
 
+# Sotto questa versione l'app sui dispositivi DEVE aggiornarsi (D-10): si alza a mano, in una
+# release, solo se una versione vecchia non va più d'accordo con l'API. Mai oltre quella installata.
+# L'app la riconosce dalla 3.4.0.
+VERSIONE_MINIMA_APP = "3.0.0"
+
 
 @functools.cache
 def versione_installata() -> str:

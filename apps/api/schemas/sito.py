@@ -48,6 +48,7 @@ class SitoSchema(Schema):
     titolo: str
     sottotitolo: str
     versione: str
+    versione_minima: str
     commit: str
     footer: SitoFooterSchema
     pagine: list[PaginaBreveSchema]

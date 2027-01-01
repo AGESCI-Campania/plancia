@@ -274,8 +274,9 @@ Quando c'è una versione nuova:
 Finché il server non ha preso in carico la richiesta, **Annulla la richiesta** la ritira. Lo
 **Storico degli aggiornamenti** elenca le richieste fatte dal web con esito e log.
 
-Dopo l'aggiornamento del server gli utenti vedono la finestra **Aggiornamento disponibile** per
-aggiornare l'app sul proprio dispositivo (vedi la [panoramica](index.md#aggiornamenti-dellapp)).
+Dopo l'aggiornamento del server l'app si aggiorna da sola, su ogni dispositivo, la prima volta che si
+riapre; chi la sta usando vede la finestra **Aggiornamento disponibile** (vedi la
+[panoramica](index.md#aggiornamenti-dellapp)).
 
 ---
 

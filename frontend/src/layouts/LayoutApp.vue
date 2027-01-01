@@ -11,6 +11,7 @@ import IconaBs from '@/components/IconaBs.vue'
 import SaltaAlContenuto from '@/components/SaltaAlContenuto.vue'
 import { mostraEmail } from '@/components/utenti/formato'
 import { useOnline } from '@/composables/online'
+import AvvisoVersione from '@/components/AvvisoVersione.vue'
 import BarraInferiore from '@/layouts/BarraInferiore.vue'
 import { voceAttiva, vociMenu } from '@/layouts/menu'
 import PiePagina from '@/components/PiePagina.vue'
@@ -185,6 +186,7 @@ async function terminaImpersonazione(): Promise<void> {
       </nav>
     </div>
   </header>
+  <AvvisoVersione />
 
   <div class="plancia-corpo d-flex flex-grow-1" :class="{ 'plancia-corpo--barra': csq }">
     <dialog

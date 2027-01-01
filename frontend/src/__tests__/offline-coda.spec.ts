@@ -1,3 +1,4 @@
+import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ErroreApi } from '@/api/http'
@@ -19,6 +20,7 @@ function rispondi(r: Risposta): Response {
 }
 
 beforeEach(async () => {
+  setActivePinia(createPinia())
   await Promise.all([db.coda.clear(), db.letture.clear(), db.meta.clear()])
   rete = 'on'
   risposte = []
