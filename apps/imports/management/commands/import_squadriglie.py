@@ -28,6 +28,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from apps.imports.models import LogImportazione, RigaImportazione, StatoMatch, TipoImport
+from apps.imports.services import stesso_nome
 from apps.org.models import Categoria, Reparto, Socio, Squadriglia
 
 from .import_coca import _clean, _get_or_create_zona_gruppo, leggi_csv
@@ -52,28 +53,21 @@ def trova_crp(email: str, cognome: str, nome: str):
     """Cerca Socio(capo) per email, poi per nome/cognome univoco.
 
     Restituisce (socio, trovato). L'import capi va eseguito prima.
-    Se l'email è duplicata nel DB, prova a raffinare per nome/cognome;
-    altrimenti prende il primo record trovato.
+    Un'email può essere di più persone (famiglia, gruppo): se il CSV ha anche il nome, vale solo un
+    Socio con quel nome.
     """
     if email:
-        qs_email = Socio.objects.filter(email__iexact=email, categoria=Categoria.CAPO)
-        if qs_email.filter(provvisorio=False).exists():
-            qs_email = qs_email.filter(provvisorio=False)
-        count = qs_email.count()
-        if count == 1:
-            return qs_email.first(), True
-        if count > 1:
-            # Email duplicata: prova a restringere per nome/cognome
-            narrowed = qs_email
-            if cognome:
-                narrowed = narrowed.filter(cognome__iexact=cognome)
-            if nome:
-                narrowed = narrowed.filter(nome__iexact=nome)
-            match = narrowed.first() or qs_email.first()
-            logger.warning(
-                "Email CRP duplicata (%s): trovati %d Socio, usato %s", email, count, match
+        capi = list(
+            Socio.objects.filter(email__iexact=email, categoria=Categoria.CAPO).order_by(
+                "provvisorio", "pk"
             )
-            return match, True
+        )
+        if cognome or nome:
+            capi = [c for c in capi if stesso_nome(f"{cognome} {nome}", f"{c.cognome} {c.nome}")]
+        if len(capi) > 1:
+            logger.warning("Email CRP duplicata: trovati %d Socio, usato %s", len(capi), capi[0].pk)
+        if capi:
+            return capi[0], True
     if cognome:
         qs = Socio.objects.filter(cognome__iexact=cognome, categoria=Categoria.CAPO)
         if nome:
@@ -91,13 +85,7 @@ def _get_or_create_squadriglia(zona_nome, gruppo_nome, reparto_nome, sq_nome):
 
 
 def _crea_crp_provvisorio(email: str, cognome: str, nome: str, zona, gruppo):
-    """Crea un Socio(capo, provvisorio) con codice tmp quando il CRP non è in DB."""
-    if email:
-        existing = Socio.objects.filter(
-            email__iexact=email, provvisorio=True, categoria=Categoria.CAPO
-        ).first()
-        if existing:
-            return existing
+    """Crea un Socio(capo, provvisorio) con codice tmp quando `trova_crp` non trova il CRP in DB."""
     codice_tmp = Socio.genera_codice_tmp()
     return Socio.objects.create(
         codice_socio=codice_tmp,
@@ -306,6 +294,15 @@ class Command(BaseCommand):
                                     f"CRP provvisorio creato — email: {crp_email or '—'}, "
                                     f"nome: {crp_raw or '—'}. Codice socio da riconciliare."
                                 )
+                                if (
+                                    crp_email
+                                    and Socio.objects.filter(
+                                        email__iexact=crp_email, categoria=Categoria.CAPO
+                                    )
+                                    .exclude(pk=crp_socio.pk)
+                                    .exists()
+                                ):
+                                    note_riga += " L'email è anche di un capo con un altro nome."
                                 da_riconciliare += 1
                             else:
                                 stato_riga = StatoMatch.DA_RICONCILIARE

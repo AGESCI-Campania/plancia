@@ -269,19 +269,21 @@ def stessa_persona(a: Socio, b: Socio) -> bool:
 def trasferisci_utente_provvisorio(provvisorio: Socio, reale: Socio) -> None:
     """Passa account, nomine e diari dal Socio provvisorio a quello reale, poi elimina il provvisorio.
 
-    Un account già usato passa solo a chi ha lo stesso nome: l'email può essere di due persone, e
-    chi lo usa riceverebbe i ruoli dell'altra. Negli altri casi solleva `ValidationError`.
+    L'account passa solo a chi ha lo stesso nome: l'email può essere di due persone, e chi la legge (o
+    ha già il link dell'invito) entrerebbe come l'altra. Con un nome diverso, un account già usato è un
+    errore (`ValidationError`); uno mai usato si elimina con i suoi inviti, e il Socio reale riceverà il
+    suo con la propria email.
     """
-    from apps.accounts.models import Nomina
+    from apps.accounts.models import Nomina, User
     from apps.diaries.models import Diario
-    from apps.notifications.models import Invito, StatoInvito
     from apps.notifications.service import account_usato
 
     utente = getattr(provvisorio, "utente", None)
     altro = getattr(reale, "utente", None)
     if utente is not None:
         usato = account_usato(utente)
-        if usato and not stessa_persona(provvisorio, reale):
+        stessa = stessa_persona(provvisorio, reale)
+        if usato and not stessa:
             raise ValidationError(
                 {
                     "__all__": [
@@ -291,8 +293,14 @@ def trasferisci_utente_provvisorio(provvisorio: Socio, reale: Socio) -> None:
                     ]
                 }
             )
-        if altro is not None and altro.pk != utente.pk:
-            if usato:
+        if stessa and altro is None:
+            utente.socio = reale
+            # Il codice tmp verrà riusato; con quello vero si può anche entrare
+            if not User.objects.filter(username=reale.codice_socio).exists():
+                utente.username = reale.codice_socio
+            utente.save(update_fields=["socio", "username"])
+        else:
+            if usato and altro is not None:
                 raise ValidationError(
                     {
                         "__all__": [
@@ -301,15 +309,7 @@ def trasferisci_utente_provvisorio(provvisorio: Socio, reale: Socio) -> None:
                         ]
                     }
                 )
-            # Mai usato: resta quello del Socio reale
-            Invito.objects.filter(utente=utente, stato=StatoInvito.INVIATO).update(
-                stato=StatoInvito.SCADUTO
-            )
-            utente.socio, utente.is_active = None, False
-            utente.save(update_fields=["socio", "is_active"])
-        else:
-            utente.socio = reale
-            utente.save(update_fields=["socio"])
+            utente.delete()
     # Prima di eliminarlo: le nomine andrebbero via con lui
     Nomina.objects.filter(socio=provvisorio).update(socio=reale)
     Diario.objects.filter(crp=provvisorio).update(crp=reale)

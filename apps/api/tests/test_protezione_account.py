@@ -519,10 +519,9 @@ def test_provvisorio_e_reale_con_due_account(client_di, org, diario, usato):
         f"/api/v1/importazioni/righe/{riga.pk}/riconcilia", **json_body({"socio_pk": reale.pk})
     )
     assert r.status_code == (422 if usato else 200), r.content
-    primo.refresh_from_db()
     secondo.refresh_from_db()
     diario.refresh_from_db()
-    assert secondo.socio == reale and primo.is_active is usato
+    assert secondo.socio == reale and User.objects.filter(pk=primo.pk).exists() is usato
     assert diario.crp == (provvisorio if usato else reale)
 
 
@@ -578,3 +577,83 @@ def test_un_invito_impossibile_non_ferma_l_altro(client_di, org, diario, coda_fi
     assert r.status_code == 202 and "Capo Reparto" in r.json()["detail"]
     assert coda_finta == [(diario.pk, ["csq"])]
     assert c.post(url, **json_body({"ruoli": ["crp"]})).status_code == 422
+
+
+# ── Ultimo controllo: un'altra persona non eredita link, email né diari ─────
+
+
+def test_riconciliando_con_un_altro_il_link_gia_spedito_non_vale(client_di, org, diario):
+    riga, provvisorio = _riga_da_riconciliare(org, diario)
+    mario = crea_o_ottieni_utente_per_socio(provvisorio, "crp")
+    invito = Invito.objects.create(
+        diario=diario, utente=mario, ruolo_target=Ruolo.CRP, tipo=TipoInvito.STANDARD
+    )
+    anna = _socio(org, "anna@test.it", "710050", "capo")
+    r = client_di("admin").post(
+        f"/api/v1/importazioni/righe/{riga.pk}/riconcilia", **json_body({"socio_pk": anna.pk})
+    )
+    assert r.status_code == 200, r.content
+    diario.refresh_from_db()
+    assert diario.crp == anna
+    url = f"/api/v1/notifiche/inviti/{invito.token}/attiva"
+    assert Client().post(url, **json_body({})).status_code == 404
+    nuovo = crea_o_ottieni_utente_per_socio(anna, "crp")
+    assert nuovo.pk != mario.pk and nuovo.email == "anna@test.it"
+    # L'email di Mario torna libera
+    assert not User.objects.filter(email="casa@test.it").exists()
+
+
+def _importa(tmp_path, edizione, referenti):
+    from django.core.management import call_command
+
+    from apps.diaries.models import Diario
+    from apps.imports.models import RigaImportazione
+
+    testa = (
+        "Codice;Nome;Cognome;NomeReferente;EmailReferente;Zona;Gruppo;Nome reparto;Nome squadriglia"
+    )
+    righe = [
+        f"72000{i};Ragazzo{i};Rossi;{nome};{email};Zona API;Gruppo API;Reparto API;Sq{i}"
+        for i, (nome, email) in enumerate(referenti)
+    ]
+    csv = tmp_path / "sq.csv"
+    csv.write_text("\n".join([testa, *righe]), encoding="utf-8")
+    call_command("import_squadriglie", str(csv), edizione=edizione.pk)
+    crp = [
+        Diario.objects.get(edizione=edizione, squadriglia__nome=f"Sq{i}").crp
+        for i in range(len(referenti))
+    ]
+    return crp, list(RigaImportazione.objects.order_by("-log", "numero")[: len(referenti)])
+
+
+def test_due_capi_assenti_con_la_stessa_email(org, edizione, tmp_path):
+    casa = "casa@test.it"
+    referenti = [("BIANCHI, MARIO", casa), ("BIANCHI, ANNA", casa), ("Bianchi, Mario", casa)]
+    (mario, anna, ancora), righe = _importa(tmp_path, edizione, referenti)
+    assert mario != anna and mario == ancora
+    assert anna.nome == "Anna" and anna.provvisorio
+    assert [r.stato_match for r in righe[:2]] == ["da_riconciliare"] * 2
+    assert "altro nome" in righe[1].note
+
+
+def test_email_di_un_capo_reale_con_un_altro_nome(org, edizione, tmp_path):
+    reale = _socio(org, "casa@test.it", "710051", "capo")
+    referenti = [("BIANCHI, ANNA", "casa@test.it"), ("SOCIO, NUOVO", "casa@test.it")]
+    (anna, giusto), righe = _importa(tmp_path, edizione, referenti)
+    assert anna != reale and anna.provvisorio and giusto == reale
+    assert righe[0].stato_match == "da_riconciliare" and righe[1].stato_match == "ok"
+    (senza_nome,), _ = _importa(tmp_path, edizione, [("", "casa@test.it")])
+    assert senza_nome == anna  # il diario c'era già: un nuovo import non cambia il referente
+
+
+def test_il_codice_provvisorio_non_si_riusa(org):
+    from apps.org.models import Socio
+
+    provvisorio = _provvisorio(org, "capo", "Mario")
+    u = crea_o_ottieni_utente_per_socio(provvisorio, "crp")
+    reale = _socio(org, "casa@test.it", "710052", "capo")
+    reale.nome = "Mario"
+    reale.save()
+    assert crea_o_ottieni_utente_per_socio(reale, "crp").username == "710052"
+    User.objects.filter(pk=u.pk).update(username="tmp00001")  # com'era prima della correzione
+    assert Socio.genera_codice_tmp() == "tmp00002"

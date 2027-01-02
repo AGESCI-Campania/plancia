@@ -184,7 +184,7 @@ def _ha_credenziali(utente) -> bool:
 
 def account_usato(utente) -> bool:
     return bool(
-        utente.ruoli_assegnati
+        utente.nomine.exists()  # anche revocate: lo storico non si perde
         or utente.last_login
         or utente.is_superuser
         or utente.tecnico

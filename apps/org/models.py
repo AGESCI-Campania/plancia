@@ -103,14 +103,19 @@ class Socio(models.Model):
 
         Adatto all'uso sequenziale nei management command di import.
         """
-        last = (
-            cls.objects.filter(codice_socio__startswith="tmp")
-            .order_by("-codice_socio")
-            .values_list("codice_socio", flat=True)
-            .first()
-        )
-        n = (int(last[3:]) + 1) if last else 1
-        return f"tmp{n:05d}"
+        from django.contrib.auth import get_user_model
+
+        # Anche i nomi utente: un account può conservare il codice di un provvisorio eliminato
+        codici = [
+            *cls.objects.filter(codice_socio__startswith="tmp").values_list(
+                "codice_socio", flat=True
+            ),
+            *get_user_model()
+            .objects.filter(username__startswith="tmp")
+            .values_list("username", flat=True),
+        ]
+        numeri = [int(c[3:]) for c in codici if c[3:].isdecimal()]
+        return f"tmp{max(numeri, default=0) + 1:05d}"
 
     # TODO (Claude Code): Zona/Gruppo/Reparto/Squadriglia vanno completati con i campi
     # accessori; il legame Socio<->User (OneToOne) si crea all'attivazione account.
