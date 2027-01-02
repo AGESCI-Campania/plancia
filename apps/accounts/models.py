@@ -43,6 +43,13 @@ class User(AbstractUser):
     email = models.EmailField("indirizzo email", unique=True)
     ruolo = models.CharField(max_length=20, choices=Ruolo.choices, default=Ruolo.CSQ)
     mfa_obbligatoria = models.BooleanField(default=False)
+    # Ruolo globale tecnico (gruppo `tecnici` di Sestante, D-11): apre solo gli Aggiornamenti. È un
+    # permesso a parte e non un `Ruolo`: si somma a quello in uso e non entra nei suoi controlli.
+    tecnico = models.BooleanField(
+        default=False,
+        editable=False,
+        help_text="Dal gruppo `tecnici` di Sestante: dato e tolto solo dal login SSO.",
+    )
     socio = models.OneToOneField(
         "org.Socio",
         on_delete=models.SET_NULL,
@@ -77,6 +84,20 @@ class User(AbstractUser):
     def is_staff_plancia(self) -> bool:
         """Admin, Segreteria e Incaricati EG: gestiscono la piattaforma."""
         return self.ruolo in (Ruolo.ADMIN, Ruolo.SEGRETERIA, Ruolo.INCARICATO_EG)
+
+    @property
+    def puo_aggiornare_server(self) -> bool:
+        """Pagina Aggiornamenti: Admin e tecnici. Il permesso tecnico non vale per chi impersona."""
+        return (
+            self.is_superuser
+            or self.ruolo == Ruolo.ADMIN
+            or (self.tecnico and not getattr(self, "is_hijacked", False))
+        )
+
+    @property
+    def solo_tecnico(self) -> bool:
+        """Ha il permesso tecnico e nessun ruolo: vede solo Aggiornamenti, messaggi e profilo."""
+        return self.tecnico and self.ruolo == NESSUN_RUOLO and not self.is_superuser
 
     @property
     def ruoli_attivi(self) -> list[str]:

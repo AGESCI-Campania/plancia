@@ -18,6 +18,9 @@ _SESTANTE_CLAIM_TO_RUOLO: dict[str, str] = {
     "segreteria": "segreteria",
 }
 
+# Gruppo del ruolo globale tecnico: non è un `Ruolo`, diventa `User.tecnico` (D-11).
+_GRUPPO_TECNICI = "tecnici"
+
 
 def sessione_da_sestante(request) -> bool:
     """True se nella sessione corrente l'utente si è autenticato tramite Sestante.
@@ -36,10 +39,9 @@ def sessione_da_sestante(request) -> bool:
 
 
 def _sestante_groups(extra_data: dict) -> list[str]:
-    # In allauth ≥65.11, extra_data è {"userinfo": {...}, "id_token": {...}}.
-    # I claim come `groups` si trovano dentro "userinfo" (o "id_token" come fallback).
-    data = extra_data.get("userinfo") or extra_data.get("id_token") or extra_data
-    return data.get("groups", [])
+    # extra_data è {"userinfo": {...}, "id_token": {...}}: valgono solo i gruppi di `userinfo`, chiesti
+    # a Sestante in quel momento. Un id_token può essere stato emesso prima di una revoca.
+    return (extra_data.get("userinfo") or {}).get("groups") or []
 
 
 def _sync_ruoli_globali(user, groups: list[str]) -> None:
@@ -50,7 +52,7 @@ def _sync_ruoli_globali(user, groups: list[str]) -> None:
     non c'è più. Le Nomine locali, anche di Admin/Segreteria, non vengono mai toccate.
     Il ruolo attivo passa al nuovo ruolo globale se di rango maggiore; se il ruolo
     attivo era un ruolo globale revocato, torna al ruolo attivo di rango più alto
-    (o a nessun ruolo).
+    (o a nessun ruolo). Il gruppo `tecnici` dà e toglie `User.tecnico`.
     """
     from apps.accounts.models import Nomina
     from apps.accounts.roles import ROLE_RANK
@@ -62,6 +64,11 @@ def _sync_ruoli_globali(user, groups: list[str]) -> None:
     nuovi = attesi - gia_attivi
     for ruolo in nuovi:
         Nomina.objects.create(utente=user, socio=user.socio, ruolo=ruolo, da_sso=True)
+
+    tecnico = _GRUPPO_TECNICI in groups
+    if user.tecnico != tecnico:
+        User.objects.filter(pk=user.pk).update(tecnico=tecnico)
+        user.tecnico = tecnico
 
     user.allinea_ruolo()
     if nuovi:
@@ -108,11 +115,12 @@ def mfa_da_configurare(request, user) -> bool:
 
 
 def ruolo_richiede_mfa(user) -> bool:
-    """True se la MFA è obbligatoria: per il ruolo attivo (`RUOLI_CON_MFA`), per i superuser o
-    per il flag `mfa_obbligatoria` del singolo utente. Non si può disattivare da Impostazioni."""
+    """True se la MFA è obbligatoria: per il ruolo attivo (`RUOLI_CON_MFA`), per i superuser, per
+    chi ha il permesso tecnico o per il flag `mfa_obbligatoria` del singolo utente. Non si può disattivare da Impostazioni."""
     return (
         getattr(user, "ruolo", None) in RUOLI_CON_MFA
         or getattr(user, "is_superuser", False)
+        or getattr(user, "tecnico", False)
         or getattr(user, "mfa_obbligatoria", False)
     )
 
@@ -259,6 +267,9 @@ class PlanciaSocialAccountAdapter(DefaultSocialAccountAdapter):
         if da_sestante:
             # Prima di ogni salvataggio dell'account: il data-URI non va in extra_data
             sociallogin.picture_sestante = estrai_picture(sociallogin.account.extra_data)
+            if not sociallogin.account.extra_data.get("userinfo"):
+                # Login con un token presentato dal browser: la SPA usa solo il redirect
+                _rifiuta_login(request, "Accesso con Sestante non riuscito: riprova.")
             if not email:
                 _rifiuta_login(
                     request,

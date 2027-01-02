@@ -379,6 +379,7 @@ def flag_menu(user: User) -> dict[str, bool]:
         "puo_importare": staff,
         "puo_vedere_statistiche": staff,
         "puo_vedere_impostazioni": admin,
+        "puo_aggiornare_server": user.puo_aggiornare_server,
         "puo_vedere_helpdesk": True,
         "puo_gestire_helpdesk": staff,
         "puo_usare_admin_django": admin,

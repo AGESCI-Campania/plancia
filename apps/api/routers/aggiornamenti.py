@@ -1,4 +1,4 @@
-"""Aggiornamento del server dal web: solo Admin. Logica in `apps.aggiornamenti.services`.
+"""Aggiornamento del server dal web: Admin e permesso tecnico di Sestante (D-11). Logica in `apps.aggiornamenti.services`.
 
 Contratto dei file con il runner sull'host e flusso di riautenticazione della SPA:
 `docs/api/aggiornamenti.md`.
@@ -6,6 +6,7 @@ Contratto dei file con il runner sull'host e flusso di riautenticazione della SP
 
 from __future__ import annotations
 
+from django.core.exceptions import PermissionDenied
 from ninja import Router, Status
 from ninja.errors import HttpError
 from ninja.pagination import LimitOffsetPagination, paginate
@@ -13,9 +14,10 @@ from ninja.pagination import LimitOffsetPagination, paginate
 from apps.aggiornamenti import services
 from apps.aggiornamenti.models import ReleaseGitHub, RichiestaAggiornamento
 from apps.api.errors import ErroreSchema, ErroreValidazioneSchema
-from apps.api.permissions import richiedi_admin
+from apps.api.permissions import richiedi_aggiornamenti
 from apps.api.schemas.aggiornamenti import (
     AggiornamentiSchema,
+    ConfermaSestanteSchema,
     RiautenticazioneSchema,
     RichiestaIn,
     RichiestaSchema,
@@ -39,13 +41,24 @@ def _riepilogo() -> dict:
     }
 
 
+def _conferma_richiesta() -> Status:
+    return Status(
+        401,
+        {
+            "detail": "Conferma la tua identità con Sestante.",
+            "riautenticazione_richiesta": True,
+            "flussi": [{"id": "sestante"}],
+        },
+    )
+
+
 @router.get(
     "",
     response={200: AggiornamentiSchema, **_ERRORI},
     summary="Versione installata, ultima release disponibile e richiesta in corso",
 )
 def riepilogo(request):
-    richiedi_admin(request.auth)
+    richiedi_aggiornamenti(request.auth)
     return _riepilogo()
 
 
@@ -57,7 +70,7 @@ def riepilogo(request):
 def controlla(request):
     """Esegue in modo sincrono lo stesso controllo del task giornaliero (timeout 10 s);
     un errore di GitHub non è un errore HTTP: finisce in `ultima.errore`."""
-    richiedi_admin(request.auth)
+    richiedi_aggiornamenti(request.auth)
     services.controlla_ultima_release()
     return _riepilogo()
 
@@ -75,10 +88,14 @@ def controlla(request):
     summary="Richiedi l'aggiornamento del server all'ultima release",
 )
 def richiedi(request, dati: RichiestaIn):
-    """Richiede una riautenticazione recente (allauth headless): altrimenti 401 con
-    `riautenticazione_richiesta: true`. Scrive `richiesta.json` per il runner sull'host."""
-    richiedi_admin(request.auth)
-    if not services.autenticazione_recente(request, request.auth):
+    """Richiede una riautenticazione recente: altrimenti 401 con `riautenticazione_richiesta: true`.
+    A chi ha il permesso da Sestante si chiede con Sestante (`flussi: [{"id": "sestante"}]`), che
+    rilegge i gruppi; agli altri con allauth headless. Scrive `richiesta.json` per il runner sull'host."""
+    richiedi_aggiornamenti(request.auth)
+    if services.conferma_con_sestante(request.auth):
+        if not services.conferma_sestante_recente(request, request.auth):
+            return _conferma_richiesta()
+    elif not services.autenticazione_recente(request, request.auth):
         return Status(
             401,
             {
@@ -97,12 +114,34 @@ def richiedi(request, dati: RichiestaIn):
 
 
 @router.post(
+    "/conferma-sestante",
+    response={200: ConfermaSestanteSchema, 503: ErroreSchema, **_ERRORI},
+    summary="Indirizzo di Sestante per confermare l'identità",
+)
+def conferma_sestante(request):
+    """La SPA ci porta il browser; al ritorno si riapre la pagina Aggiornamenti."""
+    richiedi_aggiornamenti(request.auth)
+    if not services.conferma_con_sestante(request.auth):
+        raise PermissionDenied("Conferma la tua identità con password o codice.")
+    try:
+        return {"url": services.url_conferma_sestante(request)}
+    except services.SestanteNonRisponde as exc:
+        raise HttpError(503, str(exc)) from None
+
+
+@router.post(
     "/richiesta/annulla",
-    response={200: RichiestaSchema, 409: ErroreSchema, **_ERRORI},
+    response={200: RichiestaSchema, 409: ErroreSchema, **_ERRORI, 401: RiautenticazioneSchema},
     summary="Annulla la richiesta non ancora presa in carico dal server",
 )
 def annulla(request):
-    richiedi_admin(request.auth)
+    """Chi ha il permesso solo da Sestante conferma l'identità come per l'avvio: così chi ha perso il
+    gruppo, ma non è ancora rientrato con Sestante, non ferma gli aggiornamenti degli altri."""
+    richiedi_aggiornamenti(request.auth)
+    if services.conferma_con_sestante(request.auth) and not services.conferma_sestante_recente(
+        request, request.auth
+    ):
+        return _conferma_richiesta()
     try:
         return services.annulla_richiesta(request.auth)
     except services.RichiestaInCorso as exc:
@@ -117,7 +156,7 @@ def annulla(request):
 def stato(request):
     """Da interrogare a intervalli durante l'aggiornamento: resta raggiungibile anche in
     manutenzione. Quando i container ripartono, `installata` diventa la nuova versione."""
-    richiedi_admin(request.auth)
+    richiedi_aggiornamenti(request.auth)
     stato_file = services.leggi_stato()
     richiesta = services.sincronizza_storico(stato_file)
     return {
@@ -135,5 +174,5 @@ def stato(request):
 )
 @paginate(LimitOffsetPagination)
 def storico(request):
-    richiedi_admin(request.auth)
+    richiedi_aggiornamenti(request.auth)
     return RichiestaAggiornamento.objects.all()

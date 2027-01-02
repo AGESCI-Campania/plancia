@@ -155,6 +155,7 @@ def me_schema(request, user: User) -> MeEstesoSchema:
         mfa_richiesta=mfa_richiesta,
         # Stesse esenzioni di MFAEnforcementMiddleware (impersonazione, sessione Sestante)
         mfa_da_configurare=mfa_da_configurare(request, user),
+        solo_tecnico=user.solo_tecnico,
         menu=MenuSchema(**services.flag_menu(user)),
         impersonato_da=utente_breve(operatore),
         puo_modificare_email=operatore is None and services.puo_modificare_email(user),

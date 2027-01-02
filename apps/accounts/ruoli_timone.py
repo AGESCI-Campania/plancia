@@ -38,7 +38,8 @@ def _escluso(u: User, nomine: list[Nomina]) -> bool:
     if nomine:
         # Anche revocate o scadute: con sole nomine da Capo Squadriglia è un ragazzo
         return all(n.ruolo == Ruolo.CSQ for n in nomine)
-    return u.socio is None
+    # Il gruppo `tecnici` di Sestante è di soli adulti (D-11)
+    return u.socio is None and not u.tecnico
 
 
 def _ambito(u: User, n: Nomina) -> str | None:
@@ -52,7 +53,7 @@ def _ambito(u: User, n: Nomina) -> str | None:
 
 def _ruoli(u: User, nomine: list[Nomina]) -> list[dict[str, Any]]:
     valide = [n for n in nomine if n.valida and n.ruolo != Ruolo.CSQ]  # type: ignore[attr-defined]
-    return [
+    ruoli = [
         {
             "codice": n.ruolo,
             "etichetta": n.get_ruolo_display(),
@@ -64,6 +65,18 @@ def _ruoli(u: User, nomine: list[Nomina]) -> list[dict[str, Any]]:
         }
         for n in sorted(valide, key=lambda n: (-ROLE_RANK.get(n.ruolo, 0), n.pk))
     ]
+    if u.tecnico:
+        ruoli.append(
+            {
+                "codice": "TECNICO",
+                "etichetta": "Tecnico",
+                "origine": "sestante",
+                "ambito": None,
+                "dal": None,
+                "al": None,
+            }
+        )
+    return ruoli
 
 
 def ruoli_di(persone: Iterable[PersonaChiesta]) -> list[dict[str, Any]]:

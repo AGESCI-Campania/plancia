@@ -51,7 +51,7 @@ class TestUltimoRuoloPerso:
         for c in (aperta, client_di(ruolo)):
             assert c.get(url).status_code == 403
             assert c.get("/api/v1/utenti").status_code == 403
-            assert c.get("/api/v1/diari").json()["items"] == []
+            assert c.get("/api/v1/diari").status_code == 403
             me = c.get("/api/v1/me").json()
             assert me["ruolo"] == {"chiave": "", "etichetta": "Nessun ruolo"}
             assert not me["menu"]["puo_vedere_diari"]

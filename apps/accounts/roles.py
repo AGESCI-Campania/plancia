@@ -64,6 +64,8 @@ def nomina(attore: User, utente: User, ruolo: str, edizione=None, scadenza=None)
 
     if not puo_nominare(attore.ruolo, ruolo):
         raise PermissionError(f"{attore.ruolo} non può nominare al ruolo {ruolo}.")
+    if ruolo == Ruolo.ADMIN and attore.pk == utente.pk:
+        raise PermissionError("Non puoi nominare Admin te stesso: chiedilo a un altro Admin.")
 
     # Esclusività CSQ nella stessa edizione (prima del check categoria per messaggio chiaro)
     if edizione is not None:

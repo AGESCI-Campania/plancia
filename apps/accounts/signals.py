@@ -33,6 +33,25 @@ def ensure_superuser_ruolo(sender, instance, **kwargs):
         sender.objects.filter(pk=instance.pk).update(ruolo=Ruolo.ADMIN)
 
 
+SESSIONE_AUTH_TIME_SESTANTE = "sestante_auth_time"
+
+
+@receiver(user_logged_in)
+def ricorda_auth_time_sestante(sender, request, user, **kwargs):
+    """Salva nella sessione quando sono state date le credenziali a Sestante (`auth_time`): vale per
+    questa sessione sola, mentre `SocialAccount.extra_data` è comune a tutte quelle della persona."""
+    from apps.accounts.adapters import PROVIDER_SESTANTE
+
+    sociallogin = kwargs.get("sociallogin")
+    request.session.pop(SESSIONE_AUTH_TIME_SESTANTE, None)
+    if sociallogin is None or sociallogin.account.provider != PROVIDER_SESTANTE:
+        return
+    id_token = (sociallogin.account.extra_data or {}).get("id_token")
+    auth_time = id_token.get("auth_time") if isinstance(id_token, dict) else None
+    if isinstance(auth_time, int | float):
+        request.session[SESSIONE_AUTH_TIME_SESTANTE] = auth_time
+
+
 _CSQ_SESSION_SECONDS = 30 * 24 * 60 * 60  # 30 giorni
 
 

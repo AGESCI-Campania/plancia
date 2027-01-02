@@ -52,6 +52,7 @@ class MenuSchema(Schema):
     puo_importare: bool
     puo_vedere_statistiche: bool
     puo_vedere_impostazioni: bool
+    puo_aggiornare_server: bool
     puo_vedere_helpdesk: bool
     puo_gestire_helpdesk: bool
     puo_usare_admin_django: bool
@@ -69,6 +70,7 @@ class MeEstesoSchema(Schema):
     ruoli_attivi: list[RuoloSchema]
     is_staff_plancia: bool
     is_superuser: bool
+    solo_tecnico: bool = False  # nessun ruolo, solo gli Aggiornamenti (D-11)
     # nuovi (Fase 2)
     first_name: str = ""
     last_name: str = ""

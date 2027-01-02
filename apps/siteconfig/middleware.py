@@ -142,8 +142,9 @@ class MaintenanceModeMiddleware:
         is_api = any(path.startswith(p) for p in _API_PREFIXES)
         # admin, login e healthcheck bypassano in silenzio; API ricevono 503 JSON invece di HTML
         # /api/v1/sito (pubblico: dice alla SPA che c'è manutenzione e con quale messaggio) e
-        # /api/v1/aggiornamenti/ (solo Admin, controllato dal router: la pagina di aggiornamento
+        # /api/v1/aggiornamenti/ (Admin e tecnici, controllato dal router: la pagina di aggiornamento
         # fa polling dello stato mentre aggiorna.sh tiene attiva la manutenzione) restano raggiungibili.
+        # Chi ha il permesso tecnico legge anche `/me`: senza, ricaricando la pagina la perderebbe.
         bypass = (
             is_admin
             or path.startswith("/_allauth/")
@@ -151,6 +152,11 @@ class MaintenanceModeMiddleware:
             or path.startswith("/accounts")
             or path == "/healthz/"
             or any(path.startswith(p) for p in _BYPASS_MANUTENZIONE_API)
+            or (
+                path == "/api/v1/me"
+                and request.method == "GET"
+                and bool(user and user.is_authenticated and user.puo_aggiornare_server)
+            )
         )
         if imp.manutenzione and not bypass:
             from apps.siteconfig.manutenzione import messaggio_manutenzione

@@ -41,6 +41,14 @@ def richiedi_admin(user: User) -> None:
     richiedi_ruolo(user, Ruolo.ADMIN)
 
 
+def richiedi_aggiornamenti(user: User) -> None:
+    """403 se l'utente non è Admin né ha il permesso tecnico di Sestante (D-11)."""
+    from django.core.exceptions import PermissionDenied
+
+    if not user.puo_aggiornare_server:
+        raise PermissionDenied("Il tuo ruolo non consente questa operazione.")
+
+
 def puo_vedere_diario(user: User, diario: Diario) -> bool:
     """Il diario è tra quelli di `diari_visibili` (unica fonte di verità della visibilità)."""
     from apps.diaries.visibility import diari_visibili

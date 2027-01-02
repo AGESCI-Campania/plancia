@@ -57,6 +57,10 @@ class RichiestaInCorso(Exception):
     """C'è già una richiesta di aggiornamento aperta (→ 409)."""
 
 
+class SestanteNonRisponde(Exception):
+    """Non si può portare l'utente a Sestante per confermare l'identità → 503."""
+
+
 class CartellaNonScrivibile(Exception):
     """`AGGIORNAMENTI_DIR` manca o non è scrivibile (→ 503)."""
 
@@ -184,6 +188,70 @@ def flussi_riautenticazione(user: User) -> list[dict[str, Any]]:
         return []
 
 
+# Secondi: se l'accesso a Sestante è più vecchio, Sestante richiede le credenziali. Meno di
+# `REAUTHENTICATION_TIMEOUT`, così al ritorno resta il tempo per premere «Aggiorna».
+SESTANTE_MAX_AGE = 120
+
+
+def conferma_con_sestante(user: User) -> bool:
+    """True se il permesso di aggiornare viene solo da Sestante (D-11): l'identità si conferma lì,
+    perché solo un login SSO rilegge i gruppi. Chi è Admin per Plancia usa password o codice."""
+    from apps.accounts.models import Ruolo, nomina_valida
+
+    if user.is_superuser:
+        return False
+    locale = user.nomine.filter(nomina_valida(), ruolo=Ruolo.ADMIN, da_sso=False).exists()
+    return not (locale and user.ruolo == Ruolo.ADMIN)
+
+
+def conferma_sestante_recente(request: HttpRequest, user: User) -> bool:
+    """True se in questa sessione c'è un login con Sestante recente (i gruppi sono stati riletti) e
+    le credenziali sono state date a Sestante da poco (`auth_time`), non in un accesso vecchio."""
+    from allauth.account import app_settings as account_settings
+    from allauth.account.internal.flows.login import get_authentication_records
+
+    from apps.accounts.adapters import PROVIDER_SESTANTE
+    from apps.accounts.signals import SESSIONE_AUTH_TIME_SESTANTE
+
+    limite = time.time() - account_settings.REAUTHENTICATION_TIMEOUT
+    auth_time = request.session.get(SESSIONE_AUTH_TIME_SESTANTE)
+    if not isinstance(auth_time, int | float) or auth_time <= limite:
+        return False
+    return any(
+        isinstance(r, dict)
+        and r.get("method") == "socialaccount"
+        and r.get("provider") == PROVIDER_SESTANTE
+        and float(r.get("at") or 0) > limite
+        for r in get_authentication_records(request, user)
+    )
+
+
+def url_conferma_sestante(request: HttpRequest) -> str:
+    """Indirizzo di Sestante per confermare l'identità; al ritorno si riapre la pagina Aggiornamenti.
+
+    `max_age` e non `prompt=login`: authentik ricorda l'ultimo `prompt=login` nella sessione e
+    dalla seconda volta può non richiedere le credenziali."""
+    import requests
+    from allauth.socialaccount.adapter import get_adapter
+    from allauth.socialaccount.models import SocialApp
+
+    from apps.accounts.adapters import PROVIDER_SESTANTE
+
+    try:
+        provider = get_adapter().get_provider(request, PROVIDER_SESTANTE)
+        risposta = provider.redirect(
+            request,
+            "login",
+            next_url="/impostazioni/aggiornamenti?confermata=1",
+            headless=True,
+            auth_params={"max_age": str(SESTANTE_MAX_AGE)},
+        )
+        return risposta["Location"]
+    except (requests.RequestException, SocialApp.DoesNotExist, KeyError, ValueError) as exc:
+        logger.warning("Conferma con Sestante non avviata: %s", type(exc).__name__)
+        raise SestanteNonRisponde("Sestante non risponde: riprova tra poco.") from exc
+
+
 # ── Richieste ───────────────────────────────────────────────────────────────
 
 
@@ -249,7 +317,7 @@ def crea_richiesta(user: User, versione: str) -> RichiestaAggiornamento:
                 "La cartella degli aggiornamenti non è scrivibile: contatta l'amministratore "
                 "del server."
             ) from exc
-    logger.info("Aggiornamento a %s richiesto da %s (#%s)", versione, user.email, richiesta.pk)
+    logger.info("Aggiornamento a %s richiesto da #%s (#%s)", versione, user.pk, richiesta.pk)
     return richiesta
 
 

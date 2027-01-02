@@ -11,7 +11,7 @@ class UserAdmin(BaseUserAdmin):
     fieldsets = (
         (None, {"fields": ("email", "password")}),
         (_("Dati personali"), {"fields": ("username", "first_name", "last_name")}),
-        (_("Ruolo Plancia"), {"fields": ("ruolo", "mfa_obbligatoria", "socio")}),
+        (_("Ruolo Plancia"), {"fields": ("ruolo", "tecnico", "mfa_obbligatoria", "socio")}),
         (
             _("Permessi"),
             {
@@ -38,6 +38,7 @@ class UserAdmin(BaseUserAdmin):
     )
     list_display = ("email", "ruolo", "socio", "mfa_obbligatoria", "is_active")
     list_filter = ("ruolo", "is_active", "mfa_obbligatoria")
+    readonly_fields = ("tecnico",)  # dal gruppo `tecnici` di Sestante
     search_fields = ("email", "username", "socio__cognome", "socio__nome")
     ordering = ("email",)
     autocomplete_fields = ["socio"]
