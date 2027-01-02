@@ -6,6 +6,18 @@ Una sezione per release, dalla più recente. Dalle prossime versioni il formato 
 nuova; le note della GitHub Release si copiano da qui. Le variabili nuove di `.env.template` vanno
 indicate qui.
 
+## Non rilasciato
+
+- **Ruoli ricevuti da Sestante** (#13): Admin, Segreteria e Tecnico assegnati in Sestante si usano entrando da
+  lì e si riconfermano ogni 4 ore. Quando serve, un avviso in alto porta a Sestante: di solito non si ridà la
+  password. Chi entra con la password usa solo i ruoli assegnati in Plancia.
+- **Nomine**: chi ha un ruolo solo da Sestante non può assegnarsi da solo un ruolo di Plancia: lo chiede a un
+  altro Admin.
+- **Ruoli non confermati da 30 giorni**: sono sospesi anche per le email di gestione e per Timone, e tornano al
+  primo accesso con Sestante. Le protezioni dell'account restano.
+- **Per chi amministra**: il database cambia (una migrazione) e non ci sono variabili nuove. Deve esserci almeno
+  un Admin nominato in Plancia o un superutente, per entrare anche quando Sestante non risponde.
+
 ## v3.5.1 — 2027-01-02
 
 - **Impersonazione**: chi è entrato con Sestante, quando smette di impersonare un utente, torna subito alla

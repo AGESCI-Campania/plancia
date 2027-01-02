@@ -22,6 +22,7 @@ I superutenti sono Admin anche senza nomina. Se chi impersona perde il ruolo, la
 | PATCH | `/me` | autenticato | Campi facoltativi: `email` (solo Capo Squadriglia, `puo_modificare_email`; `403` durante un'impersonazione: aggiorna anche il Socio; unicità, formato), `first_name`/`last_name` (solo utenti senza Socio, `puo_modificare_nome`; nome obbligatorio) |
 | GET | `/me/profilo` | tutti | Pagina profilo: `utente` (come `/me`), `nomine`, ultimi 10 `accessi`, `social_accounts` collegati (lo scollegamento è in allauth headless) |
 | GET | `/me/nomine` | tutti | Storico delle proprie nomine (anche revocate/scadute) |
+| GET | `/me` → `ruoli_da_riverificare` | tutti | Ruoli ricevuti da Sestante che tornano usabili rientrando da lì (D-12); l'intestazione `X-Plancia-Ruoli-Da-Riverificare` lo dice in ogni risposta |
 | GET | `/me/avatar` | tutti | La propria immagine del profilo (da Sestante), inline; `404` se non c'è. `/me` la indica in `avatar_url` (con `?v=` dall'hash, per la cache) |
 | GET | `/me/accessi` | tutti | Propri `LoginEvent`, paginati (`limit`, `offset`) |
 | POST | `/me/ruolo` | tutti | `{"ruolo"}`: cambia il ruolo attivo (solo tra i ruoli attivi non scaduti); risponde come `/me` |

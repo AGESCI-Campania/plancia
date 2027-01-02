@@ -376,6 +376,11 @@ Ordine in `MIDDLEWARE`: **prima** di `SessionMiddleware`.
   (registrata nel blueprint `provider-plancia.yaml` del repo `sestante`: non cambiarla da sola).
 - Ruoli globali (`admin-multipiattaforma` → Admin, `segreteria` → Segreteria) = `Nomina` con
   `da_sso=True`, create/revocate a ogni login SSO da `_sync_ruoli_globali`. Le Nomine locali non si toccano.
+- **Validità dei ruoli da Sestante** (D-12): solo in una sessione aperta da lì e per 4 ore (`adapters.applica_sessione`,
+  a ogni richiesta); dopo 30 giorni senza lettura dei gruppi (`User.ruoli_sso_letti_at`) sono sospesi ovunque
+  (`nomina_valida()`). Per dare un permesso usare `ruoli_attivi`, `nomina_valida()` o `tecnico_valido`, mai
+  `tecnico` né `da_sso` da soli; per una protezione dell'account (chi può impersonarla o modificarla, come entra)
+  usare `ruoli_assegnati`, che conta anche i sospesi.
 - **Permesso tecnico** (gruppo `tecnici`, D-11): `User.tecnico`, non un `Ruolo`; scritto solo da
   `_sync_ruoli_globali`. Apre gli Aggiornamenti (`richiedi_aggiornamenti`, `User.puo_aggiornare_server`). Chi ha
   solo quello (`User.solo_tecnico`), come chiunque sia senza ruolo, passa unicamente dai percorsi di
@@ -386,7 +391,8 @@ Ordine in `MIDDLEWARE`: **prima** di `SessionMiddleware`.
   in base all'esistenza di un `SocialAccount` collegato.
 - `/accesso/sso` della SPA avvia subito il login con Sestante (Launch URL nel suo dashboard). Non
   avviare l'SSO da `/accesso`: dopo "Esci" o un errore si entrerebbe in un ciclo.
-- Il login locale resta attivo: non disattivarlo senza conferma esplicita dell'utente.
+- Il login locale resta attivo: non disattivarlo senza conferma esplicita dell'utente. Serve anche ad Admin locali e superutenti quando
+  Sestante non risponde.
 - Nome dai claim: authentik manda il nome intero in `given_name` e nessun `family_name`;
   `PlanciaSocialAccountAdapter.populate_user` mette `name` tutto in `first_name` e lascia vuoto
   `last_name` (niente cognome indovinato). Vale per i nuovi utenti SSO; chi non ha Socio

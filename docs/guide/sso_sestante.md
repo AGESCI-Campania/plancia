@@ -68,8 +68,18 @@ abbiano fatto almeno un login SSO riuscito. Non disattivarlo autonomamente.
   i ruoli PGV/CRP/CSQ/Incaricato EG non vengono mai toccati.
 - Ruolo attivo: passa al nuovo ruolo globale se di rango maggiore; se non ha più una nomina valida
   torna al ruolo attivo di rango più alto, altrimenti a nessuno. Un superutente resta Admin.
-- Claim letti da `extra_data["userinfo"]` (fallback `id_token`) con `_sestante_groups()`: in
+- Claim letti solo da `extra_data["userinfo"]` con `_sestante_groups()`, mai dall'`id_token`: in
   allauth ≥ 65.11 `extra_data` è `{"userinfo": {...}, "id_token": {...}}`.
+
+**Validità dei ruoli globali** (D-12): i gruppi si leggono solo a un login con Sestante.
+- *Sessione*: i ruoli da SSO e `User.tecnico` si usano se tra i metodi di accesso della sessione c'è un login
+  `sestante` di meno di 4 ore (`adapters.VALIDITA_RUOLI_SSO`). Lo decide `RuoloValidoMiddleware` a ogni
+  richiesta, senza toccare il database: le altre sessioni della persona non ne risentono.
+- *Sospensione*: `User.ruoli_sso_letti_at` più vecchio di 30 giorni (`models.SOSPENSIONE_RUOLI_SSO`) toglie i
+  ruoli anche da `nomina_valida()`, quindi da email di gestione e Timone.
+- *SPA*: `me.ruoli_da_riverificare` e l'intestazione `X-Plancia-Ruoli-Da-Riverificare` fanno comparire l'avviso
+  con il pulsante «Entra con Sestante»; un 403 in questo stato porta `sestante_da_riverificare: true`.
+- *Protezioni*: dove un ruolo protegge l'account si usa `User.ruoli_assegnati`, che conta anche i sospesi.
 
 **MFA**: la verifica Sestante. Plancia non la richiede a chi è entrato via SSO **in questa
 sessione**: il criterio è `sessione_da_sestante(request)`, cioè

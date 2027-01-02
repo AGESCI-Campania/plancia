@@ -11,6 +11,7 @@ delle linee guida; le scelte di Plancia sono la decisione D-09 della specifica.
 | Ruoli | Admin, Segreteria, Incaricato EG, Pattuglia GV, Capo Reparto: tutte le nomine valide oggi |
 | `origine` | `sestante` per le nomine arrivate dal login SSO, altrimenti `locale` |
 | `TECNICO` | chi ha il gruppo `tecnici` di Sestante (D-11), con origine `sestante`; anche senza altri ruoli |
+| ruoli da Sestante | solo se Plancia ha letto i gruppi della persona negli ultimi 30 giorni (D-12) |
 | `ambito` | per il Capo Reparto gruppo ed edizione, se presenti; altrimenti `null` |
 | `dal` | giorno di registrazione della nomina; `null` per i ruoli da Sestante |
 | `al` | scadenza della nomina, compresa; `null` se non c'è |

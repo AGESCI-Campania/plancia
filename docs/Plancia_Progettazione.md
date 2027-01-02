@@ -719,6 +719,20 @@ archivio con dump del database, `.env` e media, retention configurabile (`BACKUP
     continuano con password o codice.
   - *MFA*: obbligatoria anche per i tecnici che entrano senza Sestante.
   - *Timone*: ruolo `TECNICO`, origine `sestante`.
+- **D-12** — **Validità dei ruoli ricevuti da Sestante** (issue n. 13, approvata il 02/01/2027), regola comune
+  con le altre piattaforme. Vale per Admin e Segreteria da SSO e per il permesso tecnico.
+  - *Nella sessione*: si usano solo se la sessione è aperta con Sestante, per 4 ore dall'ultima lettura dei
+    gruppi; poi si ripassa da lì. Con password, passkey o altri provider restano i soli ruoli locali. Per
+    avviare o annullare un aggiornamento valgono sempre i 5 minuti di D-11.
+  - *Sospensione*: dopo 30 giorni senza una lettura non valgono nemmeno fuori dalle sessioni (email di
+    gestione, Timone). La nomina resta e torna valida al primo accesso con Sestante.
+  - *Protezioni*: la sospensione toglie permessi, mai protezioni. Chi può impersonare o modificare l'account, il
+    link degli inviti e la MFA obbligatoria contano anche i ruoli che adesso non si possono usare.
+  - *Impersonazione*: vale la sessione di chi impersona; se il ruolo che gli resta non basta più per quella
+    persona, l'impersonazione finisce.
+  - *Nomine*: chi ha il ruolo in uso solo da Sestante non può nominare se stesso a un ruolo di Plancia.
+  - *Lavori programmati*: senza una sessione conta solo la sospensione dei 30 giorni.
+  - *Invariati*: ruoli locali e superutenti. La revoca immediata da parte di Sestante è rimandata.
 
 **Ancora aperte**
 - **V-01** — **Drive OAuth**: quale account Workspace regionale ospita il consenso e se usare **Shared Drive**
