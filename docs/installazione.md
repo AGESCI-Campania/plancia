@@ -157,7 +157,7 @@ due passaggi. Poi completa le **Impostazioni** (email, Drive).
 ```bash
 sudo -iu agesci
 cd /opt/plancia && scripts/aggiorna.sh            # ultima release
-cd /opt/plancia && scripts/aggiorna.sh v3.4.1     # una release precisa
+cd /opt/plancia && scripts/aggiorna.sh v3.4.2     # una release precisa
 ```
 
 Lo script:
@@ -229,6 +229,17 @@ Dettagli e prova: [Ruoli comunicati a Timone](guide/ruoli_timone.md).
     Le modifiche fatte dopo l'aggiornamento si perdono.
 
 Non ci sono variabili nuove. `CORS_ALLOWED_ORIGINS`, se c'è in `.env`, si può togliere.
+
+### Alla 3.4.2: volume nuovo per Redis
+
+La 3.4.2 passa a Redis 8.12 con un volume nuovo (`plancia_redis_8_12`), vuoto al primo avvio: contiene
+solo la cache e le attività in coda. Un PDF o un'email in coda proprio in quel momento vanno richiesti
+di nuovo. Il volume vecchio resta, perché serve se si torna alla versione precedente. Quando la
+3.4.2 funziona si può togliere:
+
+```bash
+docker volume rm plancia_plancia_redis
+```
 
 ### Dalla 3.0.x alla 3.1.0
 

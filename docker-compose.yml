@@ -125,9 +125,11 @@ services:
     restart: unless-stopped
 
   redis:
-    image: redis:8.8.4-alpine
+    image: redis:8.12.2-alpine
     volumes:
-      - plancia_redis:/data
+      # Un volume per serie: Redis non legge i dati salvati da una serie più recente e il ritorno
+      # di aggiorna.sh alla versione precedente si fermerebbe. Dentro: solo cache e code.
+      - plancia_redis_8_12:/data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
@@ -169,7 +171,7 @@ services:
 volumes:
   plancia_db:
   plancia_media:
-  plancia_redis:
+  plancia_redis_8_12:
 
 networks:
   agesci-proxy:

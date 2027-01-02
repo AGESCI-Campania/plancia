@@ -532,6 +532,8 @@ In sintesi:
   la segnala e si ferma finché non è in `.env`. `DATABASE_URL` è composta nel compose.
 - Statici: WhiteNoise + `collectstatic` nel `Dockerfile` (manifest nell'immagine). Niente bind
   mount `staticfiles/`, niente `collectstatic` nei comandi di deploy.
+- Redis: un volume per serie (`plancia_redis_8_12`). Una serie più vecchia non legge i dati di una
+  più recente: cambiando serie cambiare anche il volume, o il ritorno indietro di `aggiorna.sh` fallisce.
 - Migrazioni: solo il container `web` le applica all'avvio (`ESEGUI_MIGRAZIONI=1`, `deploy/entrypoint.sh`).
 - IP del client: in produzione `AXES_CLIENT_IP_CALLABLE` legge il penultimo `X-Forwarded-For`
   (Caddy → nginx); non tornare a `REMOTE_ADDR`, sarebbe l'nginx interno per tutti.
