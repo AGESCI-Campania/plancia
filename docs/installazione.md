@@ -157,7 +157,7 @@ due passaggi. Poi completa le **Impostazioni** (email, Drive).
 ```bash
 sudo -iu agesci
 cd /opt/plancia && scripts/aggiorna.sh            # ultima release
-cd /opt/plancia && scripts/aggiorna.sh v3.4.2     # una release precisa
+cd /opt/plancia && scripts/aggiorna.sh v3.5.0     # una release precisa
 ```
 
 Lo script:

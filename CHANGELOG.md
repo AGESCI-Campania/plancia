@@ -6,7 +6,7 @@ Una sezione per release, dalla più recente. Dalle prossime versioni il formato 
 nuova; le note della GitHub Release si copiano da qui. Le variabili nuove di `.env.template` vanno
 indicate qui.
 
-## Non rilasciato
+## v3.5.0 — 2027-01-02
 
 - **Ruolo Tecnico di Sestante** (#11): chi è nel gruppo `tecnici` può controllare, avviare e annullare gli
   aggiornamenti del server da Plancia, e nient'altro. Il permesso si dà e si toglie solo in Sestante.
