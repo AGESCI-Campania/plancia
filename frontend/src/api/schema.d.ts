@@ -21,6 +21,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/aggiornamenti/conferma-sestante": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Indirizzo di Sestante per confermare l'identità
+         * @description La SPA ci porta il browser; al ritorno si riapre la pagina Aggiornamenti.
+         */
+        post: operations["apps_api_routers_aggiornamenti_conferma_sestante"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/aggiornamenti/controlla": {
         parameters: {
             query?: never;
@@ -53,8 +73,9 @@ export interface paths {
         put?: never;
         /**
          * Richiedi l'aggiornamento del server all'ultima release
-         * @description Richiede una riautenticazione recente (allauth headless): altrimenti 401 con
-         *     `riautenticazione_richiesta: true`. Scrive `richiesta.json` per il runner sull'host.
+         * @description Richiede una riautenticazione recente: altrimenti 401 con `riautenticazione_richiesta: true`.
+         *     A chi ha il permesso da Sestante si chiede con Sestante (`flussi: [{"id": "sestante"}]`), che
+         *     rilegge i gruppi; agli altri con allauth headless. Scrive `richiesta.json` per il runner sull'host.
          */
         post: operations["apps_api_routers_aggiornamenti_richiedi"];
         delete?: never;
@@ -72,7 +93,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Annulla la richiesta non ancora presa in carico dal server */
+        /**
+         * Annulla la richiesta non ancora presa in carico dal server
+         * @description Chi ha il permesso solo da Sestante conferma l'identità come per l'avvio: così chi ha perso il
+         *     gruppo, ma non è ancora rientrato con Sestante, non ferma gli aggiornamenti degli altri.
+         */
         post: operations["apps_api_routers_aggiornamenti_annulla"];
         delete?: never;
         options?: never;
@@ -2713,6 +2738,11 @@ export interface components {
              */
             note: string;
         };
+        /** ConfermaSestanteSchema */
+        ConfermaSestanteSchema: {
+            /** Url */
+            url: string;
+        };
         /** ConflictResponseSchema */
         ConflictResponseSchema: {
             /**
@@ -3865,6 +3895,11 @@ export interface components {
             ruoli_attivi: components["schemas"]["RuoloSchema"][];
             ruolo: components["schemas"]["RuoloSchema"];
             socio?: components["schemas"]["SocioBreveSchema"] | null;
+            /**
+             * Solo Tecnico
+             * @default false
+             */
+            solo_tecnico: boolean;
         };
         /** MembroSqSchema */
         MembroSqSchema: {
@@ -3882,6 +3917,8 @@ export interface components {
          * @description Voci di menu della SPA (`accounts.services.flag_menu`).
          */
         MenuSchema: {
+            /** Puo Aggiornare Server */
+            puo_aggiornare_server: boolean;
             /** Puo Gestire Edizioni */
             puo_gestire_edizioni: boolean;
             /** Puo Gestire Helpdesk */
@@ -5344,6 +5381,71 @@ export interface operations {
             };
         };
     };
+    apps_api_routers_aggiornamenti_conferma_sestante: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfermaSestanteSchema"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroreSchema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroreSchema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroreSchema"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroreValidazioneSchema"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroreSchema"];
+                };
+            };
+        };
+    };
     apps_api_routers_aggiornamenti_controlla: {
         parameters: {
             query?: never;
@@ -5493,7 +5595,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ErroreSchema"];
+                    "application/json": components["schemas"]["RiautenticazioneSchema"];
                 };
             };
             /** @description Forbidden */

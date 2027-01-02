@@ -43,8 +43,9 @@ watch(
   { immediate: true },
 )
 onBeforeUnmount(() => (diarioSquadriglia.diario = null))
-const breadcrumb = computed(
-  () => (route.meta.breadcrumb as { label: string; to?: string }[] | undefined) ?? [],
+// Chi ha solo il permesso tecnico non ha né Home né Impostazioni: niente link a pagine chiuse
+const breadcrumb = computed(() =>
+  sessione.me?.solo_tecnico ? [] : ((route.meta.breadcrumb as { label: string; to?: string }[] | undefined) ?? []),
 )
 const iniziale = computed(() => (sessione.me?.nome_completo ?? '?').charAt(0).toUpperCase())
 

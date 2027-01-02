@@ -7,7 +7,8 @@
 import { ref } from 'vue'
 
 import { allauth, type RispostaAllauth } from '@/api/allauth'
-import { ErroreApi } from '@/api/http'
+import { api, ErroreApi } from '@/api/http'
+import { conferma } from '@/composables/conferma'
 
 /** Richiesta in corso, letta dalla finestra (montata una sola volta in App.vue). */
 export const richiestaRiautenticazione = ref<{
@@ -58,6 +59,23 @@ export function tipoRiautenticazione(flussi: { id?: string }[] | undefined): 'pa
   return null
 }
 
+/**
+ * Conferma dell'identità con Sestante (D-11): il browser ci va e torna sulla pagina di prima, dove
+ * l'operazione si ripete. `false` se l'utente rinuncia; altrimenti la pagina viene lasciata.
+ */
+async function confermaConSestante(): Promise<boolean> {
+  const ok = await conferma(
+    'Per questa operazione conferma la tua identità con Sestante. Poi torni qui e la ripeti.',
+    { titolo: 'Conferma la tua identità', testoConferma: 'Vai a Sestante' },
+  )
+  if (!ok) return false
+  const { url } = await api.post<{ url: string }>('/aggiornamenti/conferma-sestante')
+  // Tornando indietro con il browser la pagina sarebbe quella bloccata in attesa: si rilegge
+  window.addEventListener('pageshow', (e) => e.persisted && window.location.reload(), { once: true })
+  window.location.assign(url)
+  return true
+}
+
 /** Come sopra per le API di Plancia (`riautenticazione_richiesta` in un 401). */
 export async function conRiautenticazione<T>(operazione: () => Promise<T>): Promise<T> {
   try {
@@ -66,6 +84,10 @@ export async function conRiautenticazione<T>(operazione: () => Promise<T>): Prom
     const corpo =
       e instanceof ErroreApi ? (e.corpo as { riautenticazione_richiesta?: boolean; flussi?: { id?: string }[] } | null) : null
     if (!(e instanceof ErroreApi) || e.stato !== 401 || !corpo?.riautenticazione_richiesta) throw e
+    if (corpo.flussi?.some((f) => f.id === 'sestante')) {
+      if (await confermaConSestante()) return new Promise<T>(() => undefined) // si sta lasciando la pagina
+      throw e
+    }
     const tipo = tipoRiautenticazione(corpo.flussi)
     if (!tipo) {
       throw new ErroreApi(401, 'Per confermare questa operazione esci e rientra in Plancia, poi riprova entro 5 minuti.', {}, corpo)

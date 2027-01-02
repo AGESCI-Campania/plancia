@@ -1,10 +1,11 @@
 <script setup lang="ts">
 /**
- * Aggiornamenti del server dal web (solo Admin): versione installata, ultima release con le
+ * Aggiornamenti del server dal web (Admin e permesso tecnico di Sestante): versione installata, ultima release con le
  * note, "Controlla ora", "Aggiorna a vX.Y.Z" (conferma + riautenticazione), monitoraggio
  * dell'avanzamento che regge il riavvio del server, annullamento e storico.
  */
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
 import { api, ErroreApi, type Pagina } from '@/api/http'
 import IconaBs from '@/components/IconaBs.vue'
@@ -93,7 +94,17 @@ watch(log, async () => {
   if (el) el.scrollTop = el.scrollHeight
 })
 
+// Ritorno da Sestante dopo la conferma dell'identità
+const route = useRoute()
+const router = useRouter()
+const tornato = route.query.confermata === '1'
+const identitaConfermata = ref(tornato && !route.query.error)
+
 onMounted(async () => {
+  if (tornato) {
+    if (!identitaConfermata.value) avvisi.mostra('Conferma con Sestante annullata o non riuscita.', 'warning', 8000)
+    void router.replace({ query: {} })
+  }
   const dati = await riepilogo.esegui()
   void storico.esegui()
   if (dati?.richiesta_in_corso) monitor.avvia(dati.installata)
@@ -120,6 +131,7 @@ async function aggiorna(): Promise<void> {
   )
   if (!ok) return
   const installata = r.value.installata
+  identitaConfermata.value = false
   const creata = await azione.esegui(
     () => conRiautenticazione(() => api.post<RichiestaAggiornamento>('/aggiornamenti/richiesta', { versione })),
     `Aggiornamento a ${versione} richiesto: il server lo avvierà a breve.`,
@@ -140,7 +152,8 @@ async function annulla(): Promise<void> {
     return
   }
   try {
-    await api.post<RichiestaAggiornamento>('/aggiornamenti/richiesta/annulla')
+    await conRiautenticazione(() => api.post<RichiestaAggiornamento>('/aggiornamenti/richiesta/annulla'))
+    identitaConfermata.value = false
     avvisi.mostra('Richiesta di aggiornamento annullata.')
     monitor.ferma()
     monitor.fase.value = 'inattivo'
@@ -181,6 +194,9 @@ async function annulla(): Promise<void> {
           </div>
           <div v-if="r.ultima?.errore" class="alert theme-warning" role="alert">
             <IconaBs nome="exclamation-triangle" class="me-2" />Ultimo controllo non riuscito: {{ r.ultima.errore }}
+          </div>
+          <div v-if="identitaConfermata && (r.aggiornamento_disponibile || r.richiesta_in_corso)" class="alert theme-success" role="status">
+            <IconaBs nome="check-circle" class="me-2" />Identità confermata. Ora ripeti l’operazione entro pochi minuti.
           </div>
           <p id="aggiorna-aiuto">
             «Controlla ora» cerca una versione nuova. «Aggiorna» la installa: Plancia resta in manutenzione per qualche minuto.
@@ -293,7 +309,7 @@ async function annulla(): Promise<void> {
             <div class="d-flex flex-wrap align-items-center gap-3">
               <strong>{{ s.versione_partenza ? `v${s.versione_partenza} → ` : '' }}{{ s.versione }}</strong>
               <span class="badge" :class="`theme-${COLORI_STATO[s.stato] ?? 'warning'}`">{{ s.stato_display }}</span>
-              <span class="fg-2 ms-auto">{{ dataOra(s.richiesta_at) }} · {{ s.richiesta_da ? mostraEmail(s.richiesta_da) : '' }}</span>
+              <span class="fg-2 ms-auto">{{ dataOra(s.richiesta_at) }}<template v-if="s.richiesta_da"> · {{ mostraEmail(s.richiesta_da) }}</template></span>
             </div>
             <div v-if="s.messaggio" class="mt-1">{{ s.messaggio }}</div>
             <div v-if="s.completato_at" class="fg-2">Concluso il {{ dataOra(s.completato_at) }}</div>

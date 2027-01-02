@@ -12,6 +12,7 @@ const nessunFlag: Menu = {
   puo_importare: false,
   puo_vedere_statistiche: false,
   puo_vedere_impostazioni: false,
+  puo_aggiornare_server: false,
   puo_vedere_helpdesk: true,
   puo_gestire_helpdesk: false,
   puo_usare_admin_django: false,
@@ -30,6 +31,7 @@ function utente(ruolo: string, flag: Partial<Menu> = {}): Me {
     ruoli_attivi: [],
     is_staff_plancia: false,
     is_superuser: false,
+    solo_tecnico: false,
     mfa_attiva: false,
     mfa_richiesta: false,
     mfa_da_configurare: false,
@@ -70,6 +72,20 @@ describe('vociMenu', () => {
   it("le voci di sistema seguono il flag del backend", () => {
     const sezioni = vociMenu(utente('admin', { puo_vedere_impostazioni: true }))
     expect(sezioni.find((s) => s.titolo === 'Sistema')?.voci.length).toBeGreaterThan(0)
+  })
+
+  it('chi ha solo il permesso tecnico vede Aggiornamenti, Messaggi e Profilo', () => {
+    const me = { ...utente('', { puo_aggiornare_server: true }), solo_tecnico: true }
+    expect(vociMenu(me).flatMap((s) => s.voci.map((v) => v.to))).toEqual([
+      '/impostazioni/aggiornamenti',
+      '/helpdesk',
+      '/profilo',
+    ])
+  })
+
+  it('il permesso tecnico aggiunge a un altro ruolo solo gli Aggiornamenti', () => {
+    const sistema = vociMenu(utente('crp', { puo_aggiornare_server: true })).find((s) => s.titolo === 'Sistema')
+    expect(sistema?.voci.map((v) => v.to)).toEqual(['/impostazioni/aggiornamenti'])
   })
 
   it('Flower e Mailpit solo se il loro profilo compose è attivo', () => {

@@ -86,6 +86,8 @@ router.beforeEach(async (to) => {
   // MFA obbligatoria per il ruolo e non ancora configurata: prima la configurazione.
   const me = sessione.me
   if (me?.mfa_da_configurare && to.name !== 'sicurezza' && !pubblica) return { name: 'sicurezza' }
+  // Chi ha solo il permesso tecnico non ha una Home: entra negli Aggiornamenti
+  if (me?.solo_tecnico && to.name === 'home') return { name: 'impostazioni-aggiornamenti' }
   return true
 })
 

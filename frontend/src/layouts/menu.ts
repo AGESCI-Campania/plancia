@@ -43,6 +43,20 @@ export function voceAttiva(voci: VoceMenu[], percorso: string): string | undefin
  */
 export function vociMenu(me: Me, diarioId: number | null = null): SezioneMenu[] {
   if (me.ruolo.chiave === 'csq') return [{ voci: vociSquadriglia(diarioId) }]
+  // Solo il permesso tecnico di Sestante (D-11): Aggiornamenti, messaggi e profilo
+  if (me.solo_tecnico) {
+    return [
+      {
+        voci: [
+          ...(me.menu?.puo_aggiornare_server
+            ? [{ etichetta: 'Aggiornamenti', icona: 'cloud-arrow-down', to: '/impostazioni/aggiornamenti' }]
+            : []),
+          { etichetta: 'Messaggi', icona: 'headset', to: '/helpdesk' },
+          { etichetta: 'Profilo', icona: 'person', to: '/profilo' },
+        ],
+      },
+    ]
+  }
   const flag = (nome: FlagMenu) => me.menu?.[nome] ?? false
   const ruolo = me.ruolo.chiave
   const principali: VoceMenu[] = [{ etichetta: 'Home', icona: 'house-fill', to: '/' }]
@@ -69,8 +83,10 @@ export function vociMenu(me: Me, diarioId: number | null = null): SezioneMenu[] 
       { etichetta: 'Impostazioni', icona: 'sliders', to: '/impostazioni' },
       { etichetta: 'PDF dei diari', icona: 'file-earmark-pdf', to: '/impostazioni/cache-pdf' },
       { etichetta: 'Registro PDF ed Excel', icona: 'journal-text', to: '/impostazioni/log-export' },
-      { etichetta: 'Aggiornamenti', icona: 'cloud-arrow-down', to: '/impostazioni/aggiornamenti' },
     )
+  }
+  if (flag('puo_aggiornare_server')) {
+    sistema.push({ etichetta: 'Aggiornamenti', icona: 'cloud-arrow-down', to: '/impostazioni/aggiornamenti' })
   }
   if (flag('puo_usare_admin_django')) {
     sistema.push({ etichetta: 'Pannello admin', icona: 'shield-lock', to: '/admin/', esterno: true })
