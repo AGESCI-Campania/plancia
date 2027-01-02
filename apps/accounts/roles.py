@@ -103,6 +103,9 @@ def nomina(attore: User, utente: User, ruolo: str, edizione=None, scadenza=None)
             f"ma il socio ha categoria '{categoria}'."
         )
 
+    if ruolo == Ruolo.ADMIN and categoria == "ragazzo":
+        raise ValueError("Un ragazzo non può essere Admin.")
+
     from apps.accounts.services import azzera_accesso_non_verificato
 
     azzera_accesso_non_verificato(utente)
@@ -140,16 +143,21 @@ def nomina_staff_diretto(
         raise PermissionError(f"{attore.ruolo} non può creare il ruolo {ruolo}.")
 
     email = email.strip().lower()
-    utente, creato = User.objects.get_or_create(
-        email=email,
-        defaults={
-            "username": email,
-            "first_name": first_name.strip(),
-            "last_name": last_name.strip(),
-            "ruolo": ruolo,
-            "is_active": True,
-        },
-    )
+    trovato = User.objects.filter(email__iexact=email).order_by("pk").first()
+    creato = trovato is None
+    if trovato is None:
+        if User.objects.filter(username__iexact=email).exists():
+            raise ValueError(f"{email} è già il nome utente di un altro account.")
+        utente = User(
+            email=email,
+            username=email,
+            first_name=first_name.strip(),
+            last_name=last_name.strip(),
+            ruolo=ruolo,
+            is_active=True,
+        )
+    else:
+        utente = trovato
     if not creato:
         if utente.ruoli_assegnati:
             raise ValueError(f"L'utente {email} ha già ruoli attivi.")
@@ -160,7 +168,7 @@ def nomina_staff_diretto(
         azzera_accesso_non_verificato(utente)
     else:
         utente.set_unusable_password()
-        utente.save(update_fields=["password"])
+        utente.save()
 
     n = Nomina.objects.create(
         utente=utente,

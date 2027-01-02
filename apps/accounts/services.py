@@ -246,9 +246,9 @@ def azzera_accesso_non_verificato(utente: User) -> None:
     sociali.delete()
     indirizzi.delete()
     Authenticator.objects.filter(user=utente).delete()
-    if utente.has_usable_password():
-        utente.set_unusable_password()
-        utente.save(update_fields=["password"])
+    # Anche se non c'era: cambia l'hash e quindi chiude pure le sessioni che UserSession non conosce
+    utente.set_unusable_password()
+    utente.save(update_fields=["password"])
     termina_altre_sessioni(utente, None)
 
 

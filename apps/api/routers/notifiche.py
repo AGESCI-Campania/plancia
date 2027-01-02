@@ -307,6 +307,7 @@ def invito_pubblico(request, token: uuid.UUID):
     summary="Attiva l'account dall'invito ed effettua il login nella sessione (pubblico)",
 )
 def attiva_invito(request, token: uuid.UUID, payload: AttivaInvitoIn):
+    from allauth.usersessions.models import UserSession
     from django.contrib.auth import login
     from django.db import transaction
     from ninja.utils import check_csrf
@@ -334,6 +335,7 @@ def attiva_invito(request, token: uuid.UUID, payload: AttivaInvitoIn):
         )
     utente.backend = "django.contrib.auth.backends.ModelBackend"
     login(request, utente)
+    UserSession.objects.create_from_request(request)  # così si può chiudere dal profilo
     return AttivazioneSchema(
         detail=f"Benvenuto/a, {utente.get_full_name() or utente.email}!",
         ruolo=utente.ruolo,

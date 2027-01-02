@@ -18,6 +18,8 @@ indicate qui.
 - **Sicurezza degli account**: controlli più stretti su inviti, impersonazione e accesso con altri servizi. Con
   Microsoft entra solo chi aveva già collegato il suo account. Gli account nascono solo da inviti, importazioni,
   nomine e Sestante. Un invito da Capo Reparto non parte se l'email è già dell'account di un altro socio.
+- **Importazione delle squadriglie**: se un ragazzo ha la stessa email di un capo, l'email resta al capo e il
+  ragazzo inserisce la sua all'attivazione. Se un account non si può creare, il motivo è nella nota della riga.
 - **Per chi amministra**: il database cambia (una migrazione) e non ci sono variabili nuove. Deve esserci almeno
   un Admin nominato in Plancia o un superutente, per entrare anche quando Sestante non risponde.
 

@@ -57,6 +57,8 @@ def trova_crp(email: str, cognome: str, nome: str):
     """
     if email:
         qs_email = Socio.objects.filter(email__iexact=email, categoria=Categoria.CAPO)
+        if qs_email.filter(provvisorio=False).exists():
+            qs_email = qs_email.filter(provvisorio=False)
         count = qs_email.count()
         if count == 1:
             return qs_email.first(), True
@@ -113,7 +115,11 @@ def _crea_csq_provvisorio(cognome: str, nome: str, email: str, zona, gruppo):
     """Crea un Socio(ragazzo, provvisorio) con codice tmp quando il codice CSQ è assente."""
     if email:
         existing = Socio.objects.filter(
-            email__iexact=email, provvisorio=True, categoria=Categoria.RAGAZZO
+            email__iexact=email,
+            nome__iexact=nome,
+            cognome__iexact=cognome,
+            provvisorio=True,
+            categoria=Categoria.RAGAZZO,
         ).first()
         if existing:
             return existing
@@ -209,7 +215,7 @@ class Command(BaseCommand):
                     )
 
                     if not dry_run:
-                        sp = transaction.savepoint()
+                        sp = transaction.savepoint_create()
                         try:
                             zona, gruppo = _get_or_create_zona_gruppo(zona_nome, gruppo_nome)
                             squadriglia = _get_or_create_squadriglia(
@@ -263,16 +269,24 @@ class Command(BaseCommand):
 
                             # Crea gli account utente (password inutilizzabile;
                             # l'attivazione avviene via invito).
-                            try:
-                                from apps.notifications.service import (
-                                    crea_o_ottieni_utente_per_socio,
-                                )
+                            from apps.notifications.service import (
+                                crea_o_ottieni_utente_per_socio,
+                            )
 
-                                crea_o_ottieni_utente_per_socio(csq, "csq")
-                                if crp_socio and not getattr(crp_socio, "provvisorio", False):
-                                    crea_o_ottieni_utente_per_socio(crp_socio, "crp")
-                            except Exception as exc_u:
-                                logger.warning("Creazione utenti riga %d: %s", i, exc_u)
+                            persone = [(csq, "csq")]
+                            if crp_socio and not getattr(crp_socio, "provvisorio", False):
+                                persone.append((crp_socio, "crp"))
+                            note_account = []
+                            for persona, ruolo in persone:
+                                try:
+                                    with transaction.atomic():
+                                        crea_o_ottieni_utente_per_socio(persona, ruolo)
+                                except Exception as exc_u:
+                                    logger.warning("Creazione utenti riga %d: %s", i, exc_u)
+                                    note_account.append(
+                                        f"Account non creato per {persona.cognome} {persona.nome}: "
+                                        + " ".join(getattr(exc_u, "messages", [str(exc_u)]))
+                                    )
 
                             if csq_provvisorio:
                                 stato_riga = StatoMatch.DA_RICONCILIARE
@@ -298,6 +312,7 @@ class Command(BaseCommand):
                                 note_riga = "CRP non trovato e dati insufficienti per crearlo."
                                 da_riconciliare += 1
 
+                            note_riga = " ".join([note_riga, *note_account]).strip()[:255]
                             riga_objs.append(
                                 RigaImportazione(
                                     log=log,

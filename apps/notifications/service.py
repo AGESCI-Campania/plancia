@@ -149,20 +149,30 @@ def _ha_credenziali(utente) -> bool:
     )
 
 
+def _stessa_persona(a, b) -> bool:
+    def nome(s):
+        return " ".join(f"{s.nome} {s.cognome}".casefold().split())
+
+    return a.categoria == b.categoria and bool(nome(a)) and nome(a) == nome(b)
+
+
 def crea_o_ottieni_utente_per_socio(socio, ruolo: str):
     """Restituisce l'User collegato al Socio, creandolo se non esiste.
 
     Un ragazzo non si collega mai a un account già usato da qualcuno con la stessa email: gli inviti
     dei Capi Squadriglia arrivano anche al Capo Reparto. Ne riceve uno suo, con l'email da inserire
     all'attivazione. Per un capo un'email già usata da un altro Socio è un errore (ValidationError): il suo
-    invito aprirebbe l'account di un'altra persona. Fa eccezione un Socio provvisorio, che è lui. Per i CSQ senza email usa un placeholder interno. La password è inutilizzabile
-    finché l'utente non si attiva via token o codice socio.
+    invito aprirebbe l'account di un'altra persona. Fanno eccezione il suo Socio provvisorio (stesso nome),
+    che gli passa account e diari, e un ragazzo che non ha mai usato l'account, che gli lascia l'email.
+    Per i CSQ senza email usa un placeholder interno. La password è inutilizzabile finché l'utente non si attiva via token o codice socio.
     """
     from django.contrib.auth import get_user_model
     from django.core.exceptions import ValidationError
+    from django.db import transaction
 
     from apps.accounts.services import azzera_accesso_non_verificato
-    from apps.org.models import Categoria
+    from apps.diaries.models import Diario
+    from apps.org.models import Categoria, Socio
 
     User = get_user_model()
 
@@ -170,24 +180,43 @@ def crea_o_ottieni_utente_per_socio(socio, ruolo: str):
         return socio.utente
 
     email = socio.email if socio.email else _email_placeholder(socio.codice_socio)
+    ragazzo = ruolo == "csq" or socio.categoria == Categoria.RAGAZZO
+    if ragazzo and Socio.objects.filter(email__iexact=email, categoria=Categoria.CAPO).exists():
+        email = _email_placeholder(
+            socio.codice_socio
+        )  # nei CSV a volte c'è quella del Capo Reparto
 
     # Se esiste già un User con questa email (es. da un import precedente) riusalo
     esistente = User.objects.filter(email__iexact=email).order_by("pk").first()
     if esistente is not None:
-        ragazzo = ruolo == "csq" or socio.categoria == Categoria.RAGAZZO
-        di_altri = esistente.socio is not None and not (
-            esistente.socio.provvisorio and esistente.socio.categoria == socio.categoria
+        precedente = esistente.socio
+        di_altri = precedente is not None and not (
+            precedente.provvisorio and _stessa_persona(precedente, socio)
+        )
+        mai_usato = (
+            precedente is not None
+            and precedente.categoria == Categoria.RAGAZZO
+            and not esistente.ruoli_assegnati
+            and not _ha_altri_ruoli(esistente)
+            and not _ha_credenziali(esistente)
         )
         if ragazzo and (di_altri or _ha_altri_ruoli(esistente) or _ha_credenziali(esistente)):
             email = _email_placeholder(socio.codice_socio)
+        elif precedente is not None and di_altri and mai_usato:
+            esistente.email = _email_placeholder(precedente.codice_socio)
+            esistente.save(update_fields=["email"])
         elif di_altri:
             raise ValidationError(
                 {"email": [f"L'email {email} è già usata dall'account di un altro socio."]}
             )
         else:
             azzera_accesso_non_verificato(esistente)
-            esistente.socio = socio
-            esistente.save(update_fields=["socio"])
+            with transaction.atomic():
+                esistente.socio = socio
+                esistente.save(update_fields=["socio"])
+                if precedente is not None:
+                    Diario.objects.filter(crp=precedente).update(crp=socio)
+                    Diario.objects.filter(csq=precedente).update(csq=socio)
             return esistente
     if User.objects.filter(username=socio.codice_socio).exists():
         raise ValidationError(
@@ -570,6 +599,11 @@ def accoda_inviti_diario(diario, ruoli: list[str] | None = None) -> list[str]:
     non_validi = [r for r in ruoli if r not in RUOLI_INVITO_DIARIO]
     if non_validi:
         raise ValidationError({"ruoli": [f"Ruolo non valido: {', '.join(non_validi)}."]})
+    for ruolo in ruoli:
+        # Senza account l'invito non partirebbe: meglio un errore subito che un invio saltato
+        socio = diario.csq if ruolo == "csq" else diario.crp
+        if socio is not None and socio.email:
+            crea_o_ottieni_utente_per_socio(socio, ruolo)
     task_invia_inviti_bulk.delay(diario.pk, ruoli)
     return ruoli
 

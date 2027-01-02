@@ -140,7 +140,7 @@ class Command(BaseCommand):
                     gruppo_nome = _clean(row.get("GRUPPO", "")) or "Sconosciuto"
 
                     if not dry_run:
-                        sp = transaction.savepoint()
+                        sp = transaction.savepoint_create()
                         try:
                             zona, gruppo = _get_or_create_zona_gruppo(zona_nome, gruppo_nome)
                             Socio.objects.update_or_create(

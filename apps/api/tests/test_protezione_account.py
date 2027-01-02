@@ -250,6 +250,8 @@ def test_un_capo_non_riceve_l_account_di_un_altro_socio(org):
     from django.core.exceptions import ValidationError
 
     ragazzo = crea_o_ottieni_utente_per_socio(_socio(org, "casa@test.it"), "csq")
+    ragazzo.set_password("pw-test-123")  # account già in uso
+    ragazzo.save()
     with pytest.raises(ValidationError):
         crea_o_ottieni_utente_per_socio(_socio(org, "casa@test.it", "710004", "capo"), "crp")
     ragazzo.refresh_from_db()
@@ -285,3 +287,148 @@ def test_l_invito_da_capo_non_vale_per_un_ragazzo(org, diario):
     r = Client().post(f"/api/v1/notifiche/inviti/{invito.token}/attiva", **json_body({}))
     assert r.status_code == 422
     assert not Nomina.objects.filter(utente=u, ruolo=Ruolo.CRP).exists()
+
+
+# ── Terza revisione ─────────────────────────────────────────────────────────
+
+
+def _provvisorio(org, categoria, nome="Nuovo"):
+    s = _socio(org, "casa@test.it", "tmp00001", categoria)
+    s.provvisorio, s.nome = True, nome
+    s.save()
+    return s
+
+
+def test_il_provvisorio_non_passa_a_un_altra_persona(org):
+    from django.core.exceptions import ValidationError
+
+    mario = crea_o_ottieni_utente_per_socio(_provvisorio(org, "capo", "Mario"), "crp")
+    with pytest.raises(ValidationError):
+        crea_o_ottieni_utente_per_socio(_socio(org, "casa@test.it", "710006", "capo"), "crp")
+    mario.refresh_from_db()
+    assert mario.socio.codice_socio == "tmp00001"
+
+
+def test_due_ragazzi_provvisori_con_la_stessa_email(org):
+    aldo = crea_o_ottieni_utente_per_socio(_provvisorio(org, "ragazzo", "Aldo"), "csq")
+    bice = crea_o_ottieni_utente_per_socio(_socio(org, "casa@test.it"), "csq")
+    aldo.refresh_from_db()
+    assert bice != aldo and aldo.socio.nome == "Aldo"
+
+
+def test_con_l_account_passano_anche_i_diari(org, diario):
+    provvisorio = _provvisorio(org, "capo")
+    diario.crp = provvisorio
+    diario.save(update_fields=["crp"])
+    crea_o_ottieni_utente_per_socio(provvisorio, "crp")
+    reale = _socio(org, "casa@test.it", "710007", "capo")
+    crea_o_ottieni_utente_per_socio(reale, "crp")
+    diario.refresh_from_db()
+    assert diario.crp == reale
+
+
+@pytest.mark.parametrize("prima_il_ragazzo", [True, False])
+def test_email_del_capo_scritta_anche_per_il_ragazzo(org, prima_il_ragazzo):
+    ragazzo = _socio(org, "capo@test.it")
+    if prima_il_ragazzo:  # importato quando il capo non c'era ancora
+        assert crea_o_ottieni_utente_per_socio(ragazzo, "csq").email == "capo@test.it"
+    capo = _socio(org, "capo@test.it", "710008", "capo")
+    if not prima_il_ragazzo:
+        crea_o_ottieni_utente_per_socio(ragazzo, "csq")
+    assert crea_o_ottieni_utente_per_socio(capo, "crp").email == "capo@test.it"
+    assert User.objects.get(socio=ragazzo).email == "noemail.710001@noemail.internal"
+
+
+@pytest.mark.parametrize("abbinato_da_allauth", [True, False])
+def test_sestante_non_entra_nell_account_di_un_ragazzo(org, abbinato_da_allauth):
+    u = crea_o_ottieni_utente_per_socio(_socio(org, "x@test.it"), "csq")
+    sl = _accesso("sestante", False)
+    sl.account.extra_data = {"userinfo": {"groups": ["segreteria"]}}
+    if abbinato_da_allauth:
+        sl.user = u
+    with pytest.raises(ImmediateHttpResponse) as e:
+        PlanciaSocialAccountAdapter().pre_social_login(_richiesta(), sl)
+    assert e.value.response["Location"].startswith("/accesso?errore=")
+    assert not SocialAccount.objects.exists() and not Nomina.objects.filter(utente=u).exists()
+
+
+def test_un_ragazzo_non_diventa_admin(org, utenti):
+    from apps.accounts.roles import nomina
+
+    u = crea_o_ottieni_utente_per_socio(_socio(org, "x@test.it"), "csq")
+    with pytest.raises(ValueError):
+        nomina(utenti["admin"], u, Ruolo.ADMIN)
+
+
+def test_la_sessione_dell_invito_si_puo_chiudere(org, diario):
+    from apps.accounts.services import termina_altre_sessioni
+
+    u = crea_o_ottieni_utente_per_socio(_socio(org, "x@test.it"), "csq")
+    invito = Invito.objects.create(
+        diario=diario, utente=u, ruolo_target=Ruolo.CSQ, tipo=TipoInvito.CODICE_SOCIO
+    )
+    c = Client()
+    corpo = json_body({"codice_socio": "710001", "email": "x@test.it"})
+    assert c.post(f"/api/v1/notifiche/inviti/{invito.token}/attiva", **corpo).status_code == 200
+    assert c.get("/api/v1/me").status_code == 200
+    assert termina_altre_sessioni(u, None) == 1
+    assert c.get("/api/v1/me").status_code == 401
+
+
+def test_azzerare_chiude_anche_le_sessioni_non_registrate(org):
+    from apps.accounts.services import azzera_accesso_non_verificato
+
+    u = crea_o_ottieni_utente_per_socio(_socio(org, "x@test.it"), "csq")
+    c = Client()
+    c.force_login(u, backend="django.contrib.auth.backends.ModelBackend")
+    azzera_accesso_non_verificato(u)
+    assert c.get("/api/v1/me").status_code == 401
+
+
+def test_utente_staff_con_dati_gia_usati(utenti):
+    from apps.accounts.roles import nomina_staff_diretto
+
+    u = User.objects.create_user(username="nome@test.it", email="Maiusc@test.it")
+    with pytest.raises(ValueError):
+        nomina_staff_diretto(utenti["admin"], "nome@test.it", "A", "B", "admin")
+    trovato, _, creato = nomina_staff_diretto(utenti["admin"], "maiusc@test.it", "A", "B", "admin")
+    assert trovato == u and not creato
+
+
+def test_import_con_la_stessa_email_per_ragazzo_e_capo(org, edizione, tmp_path):
+    from django.core.management import call_command
+
+    from apps.diaries.models import Diario
+    from apps.imports.models import RigaImportazione
+
+    capo = _socio(org, "capo@test.it", "710020", "capo")
+    User.objects.create_user(username="710022", email="altro@test.it")  # codice già occupato
+    campi = [
+        "Codice",
+        "Nome",
+        "Cognome",
+        "Indirizzo mail capo squadriglia",
+        "NomeReferente",
+        "EmailReferente",
+        "Zona",
+        "Gruppo",
+        "Nome reparto",
+        "Nome squadriglia",
+    ]
+    fine = ["SOCIO, NUOVO", "capo@test.it", "Zona API", "Gruppo API", "Reparto API"]
+    righe = [
+        campi,
+        ["710021", "Aldo", "Rossi", "capo@test.it", *fine, "Volpi"],
+        ["710022", "Bice", "Verdi", "bice@test.it", *fine, "Lupi"],
+    ]
+    csv = tmp_path / "sq.csv"
+    csv.write_text("\n".join(";".join(f'"{v}"' for v in r) for r in righe), encoding="utf-8")
+    for _ in range(2):  # un import ripetuto dà lo stesso risultato
+        call_command("import_squadriglie", str(csv), edizione=edizione.pk)
+        assert User.objects.get(socio=capo).email == "capo@test.it"
+        ragazzo = User.objects.get(username="710021")
+        assert ragazzo.email == "noemail.710021@noemail.internal"
+        for nome in ("Volpi", "Lupi"):
+            assert Diario.objects.get(edizione=edizione, squadriglia__nome=nome).crp == capo
+        prima, seconda = RigaImportazione.objects.order_by("-pk")[:2][::-1]
+        assert prima.note == "" and "Account non creato per Verdi Bice" in seconda.note

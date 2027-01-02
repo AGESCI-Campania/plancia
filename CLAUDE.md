@@ -268,8 +268,9 @@ PLANCIA_DEMO_PASSWORD=… npm run manuale:schermate [-- gruppo…]   # screensho
 - **Registrazione chiusa**: `is_open_for_signup` è `False`, tranne che per Sestante. Prima di dare un ruolo a un
   account esistente che non ne ha, chiamare `services.azzera_accesso_non_verificato`. Nessuno nomina se stesso
   mentre impersona (`roles.nomina`).
-- **Email già di un altro Socio**: per un capo `crea_o_ottieni_utente_per_socio` solleva `ValidationError`; un Socio
-  provvisorio invece passa il suo account a quello reale.
+- **Email già di un altro Socio**: per un capo `crea_o_ottieni_utente_per_socio` solleva `ValidationError`, ma un
+  ragazzo che non ha mai usato l'account gli lascia l'email. Un Socio provvisorio passa account e diari a quello
+  reale solo se il nome è lo stesso. Da Sestante non si entra per email nell'account di un ragazzo.
 - **Utenti staff senza Socio** (`services.crea_utente_staff`): password inutilizzabile, email
   registrata come verificata, link per impostarla con il reset di allauth
   (`invia_link_password` → `/password/reset/{key}` della SPA). Un invio fallito non blocca la

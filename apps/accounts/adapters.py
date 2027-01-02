@@ -272,6 +272,17 @@ class PlanciaMFAAdapter(DefaultMFAAdapter):
         return super().is_mfa_enabled(user, types=types)
 
 
+def _rifiuta_account_di_ragazzo(request, utente) -> None:
+    """I ragazzi cambiano la propria email senza conferma: chi arriva da Sestante con quell'indirizzo può
+    essere un adulto, che non deve finire nel loro account."""
+    if utente.socio is not None and utente.socio.categoria == "ragazzo":
+        _rifiuta_login(
+            request,
+            "Questo indirizzo email è già usato dall'account di una squadriglia: "
+            "scrivi alla Segreteria regionale.",
+        )
+
+
 class PlanciaSocialAccountAdapter(DefaultSocialAccountAdapter):
     """Gestisce il social login per Plancia.
 
@@ -322,6 +333,9 @@ class PlanciaSocialAccountAdapter(DefaultSocialAccountAdapter):
             for indirizzo in sociallogin.email_addresses:
                 indirizzo.verified = True
 
+        if da_sestante and sociallogin.is_existing and sociallogin.account.pk is None:
+            _rifiuta_account_di_ragazzo(request, sociallogin.user)  # abbinato per email da allauth
+
         if (
             not da_sestante
             and not sociallogin.is_existing
@@ -342,6 +356,8 @@ class PlanciaSocialAccountAdapter(DefaultSocialAccountAdapter):
                     f"Più account Plancia usano l'indirizzo {email}: "
                     "contatta la Segreteria regionale per unificarli.",
                 )
+            if da_sestante and len(utenti) == 1:
+                _rifiuta_account_di_ragazzo(request, utenti[0])
             if len(utenti) == 1:
                 from apps.accounts.services import azzera_accesso_non_verificato
 
