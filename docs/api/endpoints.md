@@ -18,7 +18,7 @@ Il riferimento completo e sempre aggiornato è lo schema **OpenAPI** generato da
 | Helpdesk | [helpdesk.md](helpdesk.md) | `/helpdesk` |
 | Statistiche | [statistiche.md](statistiche.md) | `/statistiche` |
 | Dati pubblici del sito e versione | [sito.md](sito.md) | `/sito` |
-| Aggiornamenti del server (solo Admin) | [aggiornamenti.md](aggiornamenti.md) | `/aggiornamenti` |
+| Aggiornamenti del server (Admin e tecnici) | [aggiornamenti.md](aggiornamenti.md) | `/aggiornamenti` |
 | Export riassuntivo dei diari | [export.md](export.md) | `/edizioni/{id}/export-diari` |
 
 Fuori da `/api/v1` c'è `POST /api/integrazioni/v1/ruoli`, riservato a Timone e protetto da un token:

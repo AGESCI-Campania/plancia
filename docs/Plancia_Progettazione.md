@@ -688,7 +688,7 @@ archivio con dump del database, `.env` e media, retention configurabile (`BACKUP
   - *Adulti*: è adulto chi è collegato a un socio capo o ha avuto almeno una nomina diversa da Capo
     Squadriglia, anche revocata o scaduta. Gli altri sono `non_trovata`.
   - *Esclusi sempre, con precedenza*: chi è registrato come ragazzo o ha avuto solo nomine da Capo
-    Squadriglia (anche con l'account disattivato), superutenti e account tecnici. Le esclusioni
+    Squadriglia (anche con l'account disattivato), superutenti e account di servizio. Le esclusioni
     vengono prima anche di `ambigua`.
   - *Limite*: 60 richieste al minuto con il token giusto; i tentativi con token errato si contano a
     parte, per indirizzo IP.
@@ -704,6 +704,21 @@ archivio con dump del database, `.env` e media, retention configurabile (`BACKUP
     versione vecchia non va più d'accordo con l'API. Sotto la minima c'è un avviso fisso, che lascia finire
     quello che si sta facendo; le modifiche in coda le invia la versione nuova, perché il server potrebbe
     rifiutare il formato vecchio. All'apertura si continua solo se lo scaricamento è fermo.
+- **D-11** — **Permesso tecnico di Sestante** (issue n. 11, approvata il 02/01/2027, 3.5.0), dal contratto
+  SSO § 1 e dalle linee guida 2.5 § 9 e § 10.
+  - *Cos'è*: il gruppo `tecnici` diventa `User.tecnico`, un permesso che si somma ai ruoli e non è un
+    `Ruolo`. Lo dà e lo toglie solo il login con Sestante; da Plancia non si assegna.
+  - *Cosa apre*: la pagina Aggiornamenti (versione, controllo, avvio, annullamento, storico). Chi non ha
+    altri ruoli usa solo quella, i propri messaggi e il profilo: tutto il resto dell'API risponde 403,
+    compresi edizioni e albero organizzativo (vale per chiunque non abbia un ruolo). Nello storico e nei
+    registri non vede le email degli altri. Chi impersona
+    un tecnico non prende il permesso.
+  - *Conferma dell'identità*: chi può aggiornare solo grazie a Sestante (tecnici e Admin da SSO) la fa con
+    Sestante, che richiede le credenziali e rimanda i gruppi aggiornati; vale per avviare e per
+    annullare. Nessuno può nominare Admin se stesso. Gli Admin nominati in Plancia
+    continuano con password o codice.
+  - *MFA*: obbligatoria anche per i tecnici che entrano senza Sestante.
+  - *Timone*: ruolo `TECNICO`, origine `sestante`.
 
 **Ancora aperte**
 - **V-01** — **Drive OAuth**: quale account Workspace regionale ospita il consenso e se usare **Shared Drive**

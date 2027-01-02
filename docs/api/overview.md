@@ -129,7 +129,7 @@ per mostrare la configurazione in Profilo → Sicurezza). Regola unica: `adapter
 Con la manutenzione attiva, `/api/v1/` risponde `503` a tutti tranne gli Admin (ruolo attivo
 Admin o superuser). Restano raggiungibili `GET /api/v1/sito` (dice alla SPA che c'è manutenzione
 e con quale messaggio), `/api/v1/aggiornamenti` e il login headless `/_allauth/`: chi non è Admin
-può entrare ma riceve comunque `503`.
+può entrare ma riceve comunque `503`. Chi ha il permesso tecnico (D-11) legge anche `GET /api/v1/me`.
 
 ### Optimistic locking (moduli write)
 

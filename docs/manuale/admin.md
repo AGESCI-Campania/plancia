@@ -271,6 +271,14 @@ Quando c'è una versione nuova:
    versione precedente; l'Admin riceve comunque un'email con l'esito e il log completo resta sul
    server in `aggiornamenti/log/`.
 
+Se sei Admin o **Tecnico** tramite Sestante, l'identità si conferma lì: Plancia ti porta a Sestante, che
+ti chiede di nuovo le credenziali, e poi ti riporta su questa pagina, dove premi ancora **Aggiorna**.
+
+Il ruolo **Tecnico** si assegna solo in Sestante (gruppo `tecnici`) e apre soltanto questa pagina: chi ha
+solo quello trova nel menu Aggiornamenti, Messaggi e Profilo, non vede diari, persone né impostazioni e
+nello storico non legge gli indirizzi email degli altri. Tolto il gruppo, il permesso sparisce al suo
+accesso successivo.
+
 Finché il server non ha preso in carico la richiesta, **Annulla la richiesta** la ritira. Lo
 **Storico degli aggiornamenti** elenca le richieste fatte dal web con esito e log.
 

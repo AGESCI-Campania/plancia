@@ -13,7 +13,7 @@ prima di avviare il lavoro e ogni volta che si toccano struttura, stack, autenti
 rilascio (versione sempre aggiornata):
 <https://raw.githubusercontent.com/AGESCI-Campania/agesci-campania-linee-guida/main/docs/LINEE-GUIDA.md>
 
-- **Linee guida: v2.4** — se la versione pubblicata è più recente, leggere le «Azioni per i
+- **Linee guida: v2.5** — se la versione pubblicata è più recente, leggere le «Azioni per i
   progetti» nel suo `CHANGELOG.md` e segnalarle all'utente; non applicarle senza conferma.
 - **Archetipo**: **B** (Django solo API + SPA Vue, § 5.3).
 - Contratti vincolanti, senza deroghe (leggerli prima di toccare compose, nginx, impostazioni
@@ -130,7 +130,7 @@ esplicitamente.
   `apps/diaries/permessi.py` (`puo_modificare_moduli`, `puo_scaricare_pdf`, …)
 - `schemas/`, `routers/` — un modulo per dominio: `me`, `utenti`, `org`, `edizioni`,
   `diari`, `valutazioni` (su `/diari`), `drive`, `notifiche`, `impostazioni`, `importazioni`,
-  `helpdesk`, `statistiche`, `sito` (pubblico), `aggiornamenti` (solo Admin)
+  `helpdesk`, `statistiche`, `sito` (pubblico), `aggiornamenti` (Admin e tecnici)
 - La logica è nei **servizi** di dominio, usati dai router (e da comandi/task):
   `apps/<app>/services.py` (accounts, org, editions, imports, helpdesk, stats, siteconfig),
   `apps/diaries/service.py`, `apps/notifications/service.py`, `apps/storage_drive/{oauth,service}.py`.
@@ -374,6 +374,12 @@ Ordine in `MIDDLEWARE`: **prima** di `SessionMiddleware`.
   (registrata nel blueprint `provider-plancia.yaml` del repo `sestante`: non cambiarla da sola).
 - Ruoli globali (`admin-multipiattaforma` → Admin, `segreteria` → Segreteria) = `Nomina` con
   `da_sso=True`, create/revocate a ogni login SSO da `_sync_ruoli_globali`. Le Nomine locali non si toccano.
+- **Permesso tecnico** (gruppo `tecnici`, D-11): `User.tecnico`, non un `Ruolo`; scritto solo da
+  `_sync_ruoli_globali`. Apre gli Aggiornamenti (`richiedi_aggiornamenti`, `User.puo_aggiornare_server`). Chi ha
+  solo quello (`User.solo_tecnico`), come chiunque sia senza ruolo, passa unicamente dai percorsi di
+  `_PERCORSI_SENZA_RUOLO` (`apps/api/auth.py`). Chi può aggiornare solo da Sestante conferma l'identità lì, per
+  avviare e per annullare (`conferma_con_sestante`, `max_age`, `auth_time` salvato nella sessione). I gruppi
+  valgono solo da `userinfo`, mai dall'`id_token`.
 - MFA: si salta solo se `sessione_da_sestante(request)` (metodo di login della sessione), **mai**
   in base all'esistenza di un `SocialAccount` collegato.
 - `/accesso/sso` della SPA avvia subito il login con Sestante (Launch URL nel suo dashboard). Non
@@ -398,7 +404,7 @@ Ordine in `MIDDLEWARE`: **prima** di `SessionMiddleware`.
   `apps/accounts/ruoli_timone.py`): contratto `INTEGRAZIONE-RUOLI.md`, decisione D-09, guida
   `docs/guide/ruoli_timone.md`. Vista Django fuori da ninja: vale solo il token `TIMONE_RUOLI_TOKEN`
   (vuoto o sotto i 32 caratteri = 404), niente sessione né CSRF.
-- Mai ragazzi, superutenti, account tecnici né chi non è riconoscibile come adulto: `non_trovata`,
+- Mai ragazzi, superutenti, account di servizio né chi non è riconoscibile come adulto: `non_trovata`,
   prima ancora di `ambigua`. Un ruolo nuovo o un cambio alle nomine va riverificato qui.
 - Numero di query costante (c'è un test); nei log quante persone, mai chi.
 

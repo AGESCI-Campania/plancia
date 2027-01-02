@@ -59,6 +59,7 @@ abbiano fatto almeno un login SSO riuscito. Non disattivarlo autonomamente.
 |---|---|
 | `admin-multipiattaforma` | `Ruolo.ADMIN` |
 | `segreteria` | `Ruolo.SEGRETERIA` |
+| `tecnici` | nessun ruolo: il permesso `User.tecnico`, solo per gli Aggiornamenti (D-11) |
 
 - Sono `Nomina` con **`da_sso=True`**: create quando il gruppo compare, revocate
   (`attiva=False`, record conservato per l'audit) quando sparisce. Gli altri gruppi

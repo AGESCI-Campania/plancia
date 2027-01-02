@@ -11,12 +11,12 @@ con più righe (non entra in un singleton), la release ha un suo ciclo (task bea
 
 | Metodo | Percorso | Ruoli | Descrizione |
 |---|---|---|---|
-| GET | `/api/v1/aggiornamenti` | Admin | Versione installata, ultima release (note markdown), `aggiornamento_disponibile`, `richiesta_in_corso` |
-| POST | `/api/v1/aggiornamenti/controlla` | Admin | Controlla subito GitHub (sincrono, timeout 10 s); risponde come il GET; un errore di GitHub va in `ultima.errore` |
-| POST | `/api/v1/aggiornamenti/richiesta` | Admin + riautenticazione | `{versione: "vX.Y.Z"}` → 201 richiesta; 401 `riautenticazione_richiesta`; 409 richiesta già aperta; 422 versione non valida/non ultima/non successiva; 503 cartella non scrivibile |
-| POST | `/api/v1/aggiornamenti/richiesta/annulla` | Admin | Annulla la richiesta aperta se il runner non l'ha presa (`in-corso.json` assente); 409 altrimenti, 422 se non c'è nulla |
-| GET | `/api/v1/aggiornamenti/stato` | Admin | Legge `stato.json`, aggiorna lo storico, restituisce `{installata, richiesta, stato, in_corso}` |
-| GET | `/api/v1/aggiornamenti/storico` | Admin | Storico delle richieste (paginato `limit`/`offset`) |
+| GET | `/api/v1/aggiornamenti` | Admin, tecnici | Versione installata, ultima release (note markdown), `aggiornamento_disponibile`, `richiesta_in_corso` |
+| POST | `/api/v1/aggiornamenti/controlla` | Admin, tecnici | Controlla subito GitHub (sincrono, timeout 10 s); risponde come il GET; un errore di GitHub va in `ultima.errore` |
+| POST | `/api/v1/aggiornamenti/richiesta` | Admin, tecnici + riautenticazione | `{versione: "vX.Y.Z"}` → 201 richiesta; 401 `riautenticazione_richiesta`; 409 richiesta già aperta; 422 versione non valida/non ultima/non successiva; 503 cartella non scrivibile |
+| POST | `/api/v1/aggiornamenti/richiesta/annulla` | Admin, tecnici | Annulla la richiesta aperta se il runner non l'ha presa (`in-corso.json` assente); 409 altrimenti, 422 se non c'è nulla |
+| GET | `/api/v1/aggiornamenti/stato` | Admin, tecnici | Legge `stato.json`, aggiorna lo storico, restituisce `{installata, richiesta, stato, in_corso}` |
+| GET | `/api/v1/aggiornamenti/storico` | Admin, tecnici | Storico delle richieste (paginato `limit`/`offset`) |
 
 Task Celery beat `aggiornamenti.controlla_ultima_release` (ogni giorno alle 04:17, in
 `CELERY_BEAT_SCHEDULE`): `GET https://api.github.com/repos/AGESCI-Campania/plancia/releases/latest`,
@@ -25,9 +25,10 @@ in `ReleaseGitHub.errore`, mai rilanciati.
 
 ## Condizioni per richiedere l'aggiornamento
 
-1. ruolo attivo Admin (o superuser);
+1. ruolo attivo Admin (o superuser) o permesso tecnico di Sestante (D-11);
 2. **autenticazione recente**: nella sessione c'è un login o una riautenticazione allauth più
-   recente di `ACCOUNT_REAUTHENTICATION_TIMEOUT` (default 300 s);
+   recente di `ACCOUNT_REAUTHENTICATION_TIMEOUT` (default 300 s). Chi ha il permesso **solo da
+   Sestante** (tecnici e Admin da SSO) lo conferma lì: vedi «Conferma con Sestante»;
 3. `versione` nel formato `^v\d+\.\d+\.\d+$`, **uguale** all'ultima release nota
    (`ReleaseGitHub.versione`) e **maggiore** della versione installata (`pyproject.toml`);
 4. nessuna richiesta `in_attesa`/`in_corso` e nessun `richiesta.json`/`in-corso.json` nella cartella.
@@ -49,6 +50,22 @@ Se `POST /richiesta` risponde `401 {"detail": ..., "riautenticazione_richiesta":
 
 Un Admin entrato con SSO Sestante senza password locale né MFA non ha flussi di
 riautenticazione: deve rifare il login SSO (anche un login recente vale come riautenticazione).
+
+### Conferma con Sestante (D-11)
+
+Il 401 porta `flussi: [{"id": "sestante"}]`. La SPA chiama `POST /api/v1/aggiornamenti/conferma-sestante`
+(200 `{"url": …}`, 503 se Sestante non risponde, 403 a chi conferma con password o codice) e porta il
+browser a quell'indirizzo; al ritorno (`/impostazioni/aggiornamenti?confermata=1`) si ripete la richiesta.
+
+- L'indirizzo chiede `max_age=120`: se l'accesso a Sestante è più vecchio, le credenziali vanno ridate.
+  Non si usa `prompt=login`, che authentik dalla seconda volta può non rispettare.
+- Il ritorno è un login completo: i gruppi si rileggono, e chi ha perso il permesso riceve 403.
+- Vale per `POST /richiesta` e per `POST /richiesta/annulla`.
+- Il server accetta solo un login `sestante` e un `auth_time` (dall'`id_token`) di **quella sessione**, entrambi
+  più recenti di `ACCOUNT_REAUTHENTICATION_TIMEOUT`; senza `auth_time` rifiuta.
+
+In `richiesta_da`, nei messaggi e nei registri (`log`) chi ha solo il permesso tecnico legge la propria email,
+mai quella degli altri.
 
 ## Contratto dei file (cartella `AGGIORNAMENTI_DIR`)
 

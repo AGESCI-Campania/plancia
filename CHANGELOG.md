@@ -6,6 +6,17 @@ Una sezione per release, dalla più recente. Dalle prossime versioni il formato 
 nuova; le note della GitHub Release si copiano da qui. Le variabili nuove di `.env.template` vanno
 indicate qui.
 
+## Non rilasciato
+
+- **Ruolo Tecnico di Sestante** (#11): chi è nel gruppo `tecnici` può controllare, avviare e annullare gli
+  aggiornamenti del server da Plancia, e nient'altro. Il permesso si dà e si toglie solo in Sestante.
+- **Conferma dell'identità con Sestante**: chi è Admin o Tecnico tramite Sestante, prima di avviare un
+  aggiornamento o di annullarlo, conferma la propria identità lì. Gli Admin nominati in Plancia continuano con password o
+  codice.
+- **Chi non ha un ruolo** vede solo il profilo e i propri messaggi, e nessuno può nominare Admin se stesso.
+- **Per chi amministra**: il database cambia (una migrazione) e non ci sono variabili nuove. Il gruppo
+  `tecnici` deve esistere in Sestante.
+
 ## v3.4.2 — 2027-01-02
 
 - **Manutenzione**: aggiornato Redis alla 8.12.2, perché il supporto della serie 8.8 finisce il 29 gennaio
