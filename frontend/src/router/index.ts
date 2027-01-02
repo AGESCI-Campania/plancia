@@ -28,6 +28,8 @@ const rottePubbliche: RouteRecordRaw[] = [
   { path: 'mfa', name: 'accesso-mfa', component: () => import('@/views/auth/MfaView.vue'), meta: { soloAnonimi: true, titolo: 'Verifica' } },
   // Launch URL di Plancia nel dashboard di Sestante: avvia subito il login SSO
   { path: 'sso', name: 'accesso-sso', component: () => import('@/views/auth/AvvioSsoView.vue'), meta: { soloAnonimi: true, titolo: 'Accesso' } },
+  // Collegamento della pagina 403 di Django quando il ruolo ricevuto da Sestante va riconfermato
+  { path: 'sestante', name: 'accesso-rientro-sestante', component: () => import('@/views/auth/RientroSestanteView.vue'), meta: { pubblica: true, titolo: 'Accesso' } },
   { path: 'ritorno', name: 'accesso-ritorno', component: () => import('@/views/auth/RitornoProviderView.vue'), meta: { pubblica: true } },
   { path: 'password', name: 'password-dimenticata', component: () => import('@/views/auth/PasswordDimenticataView.vue'), meta: { pubblica: true, titolo: 'Password dimenticata' } },
   // Percorsi assoluti (link nelle email, HEADLESS_FRONTEND_URLS) con lo stesso layout pubblico

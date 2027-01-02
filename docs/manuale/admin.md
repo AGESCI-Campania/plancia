@@ -162,7 +162,8 @@ Il login con email e password resta disponibile accanto all'SSO.
 I ruoli assegnati in Sestante (Admin, Segreteria, Tecnico) si usano solo entrando da lì, e Plancia li
 riconferma ogni 4 ore. Quando serve compare in alto «Per usare il ruolo … entra con Sestante»: premi **Entra
 con Sestante** e torni a Plancia, di solito senza ridare la password. Se entri con la password usi solo i ruoli
-assegnati in Plancia.
+assegnati in Plancia. Anche l'amministrazione, la posta di prova e le attività in background, se serve, mostrano
+**Entra con Sestante** e poi riportano alla pagina.
 
 Dopo 30 giorni senza un accesso con Sestante il ruolo è **sospeso**: nella scheda dell'utente la nomina appare
 «Sospesa» e la persona non riceve più le email di gestione. Torna tutto al suo primo accesso con Sestante.

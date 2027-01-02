@@ -8,6 +8,7 @@ Sui percorsi dell'API (`/api/`, `/_allauth/`) la risposta è JSON.
 """
 
 import logging
+from urllib.parse import urlencode
 
 from django.core.mail import mail_admins
 from django.http import HttpRequest, HttpResponse, JsonResponse
@@ -16,6 +17,8 @@ from django.template.loader import get_template
 logger = logging.getLogger(__name__)
 
 _PREFISSI_API = ("/api/", "/_allauth/")
+_SOLO_ADMIN = ("/admin/", "/mailadmin/", "/celery/")
+RIENTRO_SESTANTE = "/accesso/sestante"  # pagina della SPA (RientroSestanteView.vue)
 
 
 def _e_api(request: HttpRequest) -> bool:
@@ -27,10 +30,37 @@ def _pagina(nome: str, status: int) -> HttpResponse:
     return HttpResponse(get_template(nome).render(), status=status)
 
 
+def _admin_da_riconfermare(request: HttpRequest) -> bool:
+    """Pagina per soli Admin, chiesta da chi lo è tramite Sestante ma adesso non può usarlo (D-12)."""
+    utente = getattr(request, "user", None)
+    return (
+        request.path_info.startswith(_SOLO_ADMIN)
+        and utente is not None
+        and utente.is_authenticated
+        and not getattr(utente, "is_hijacked", False)
+        and "admin" in utente.ruoli_da_riverificare
+    )
+
+
+def _pagina_richiesta(request: HttpRequest) -> str:
+    """Dove tornare: l'admin di Django passa prima da `/admin/login/?next=…`."""
+    if request.path_info.startswith("/admin/login/"):
+        destinazione = request.GET.get("next", "")
+        return destinazione if destinazione.startswith("/admin/") else "/admin/"
+    if request.method == "GET":
+        return request.get_full_path()
+    return f"/{request.path_info.split('/')[1]}/"
+
+
 def permission_denied(request: HttpRequest, exception=None) -> HttpResponse:
     """403 — permessi negati."""
     if _e_api(request):
         return JsonResponse({"detail": "Permesso negato."}, status=403)
+    if _admin_da_riconfermare(request):
+        rientro = f"{RIENTRO_SESTANTE}?{urlencode({'next': _pagina_richiesta(request)})}"
+        return HttpResponse(
+            get_template("403_sestante.html").render({"rientro": rientro}), status=403
+        )
     return _pagina("403.html", 403)
 
 

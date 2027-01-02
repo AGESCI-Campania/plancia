@@ -79,6 +79,8 @@ abbiano fatto almeno un login SSO riuscito. Non disattivarlo autonomamente.
   ruoli anche da `nomina_valida()`, quindi da email di gestione e Timone.
 - *SPA*: `me.ruoli_da_riverificare` e l'intestazione `X-Plancia-Ruoli-Da-Riverificare` fanno comparire l'avviso
   con il pulsante «Entra con Sestante»; un 403 in questo stato porta `sestante_da_riverificare: true`.
+- *Pagine di Django* (`/admin/`, `/mailadmin/`, `/celery/`): il 403 usa `403_sestante.html`, che manda a
+  `/accesso/sestante?next=…` (`RientroSestanteView.vue`); da lì si passa da Sestante e si torna alla pagina.
 - *Protezioni*: dove un ruolo protegge l'account si usa `User.ruoli_assegnati`, che conta anche i sospesi.
 
 **MFA**: la verifica Sestante. Plancia non la richiede a chi è entrato via SSO **in questa

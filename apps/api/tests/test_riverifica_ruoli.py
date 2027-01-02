@@ -137,6 +137,37 @@ def test_percorsi_django():
     assert _client(u, eta=None).get("/mailadmin/").status_code in (302, 403, 404)
 
 
+@pytest.mark.parametrize(
+    ("percorso", "ritorno"),
+    [
+        ("/admin/org/socio/?q=a", "/admin/org/socio/?q=a"),
+        ("/admin/login/?next=//altro.example", "/admin/"),
+        ("/mailadmin/", "/mailadmin/"),
+        ("/celery/", "/celery/"),
+    ],
+)
+def test_le_pagine_degli_admin_propongono_sestante(percorso, ritorno):
+    from urllib.parse import urlencode
+
+    u = _con_totp(_utente("admin"))
+    User.objects.filter(pk=u.pk).update(is_staff=True)
+    r = _client(u, eta=None).get(percorso, follow=True)
+    assert r.status_code == 403
+    assert f'href="/accesso/sestante?{urlencode({"next": ritorno})}"' in r.content.decode()
+
+
+@pytest.mark.parametrize("ruolo", ["segreteria", "incaricato_eg"])
+def test_chi_non_e_admin_vede_accesso_negato(client_di, ruolo):
+    for percorso in ("/admin/", "/mailadmin/", "/celery/"):
+        r = client_di(ruolo).get(percorso, follow=True)
+        assert r.status_code == 403 and b"/accesso/sestante" not in r.content
+
+
+def test_segreteria_da_riconfermare_non_basta():
+    r = _client(_con_totp(_utente("segreteria")), eta=None).get("/mailadmin/")
+    assert r.status_code == 403 and b"/accesso/sestante" not in r.content
+
+
 # ── Impersonazione ──────────────────────────────────────────────────────────
 
 
