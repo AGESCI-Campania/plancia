@@ -6,7 +6,7 @@ Una sezione per release, dalla più recente. Dalle prossime versioni il formato 
 nuova; le note della GitHub Release si copiano da qui. Le variabili nuove di `.env.template` vanno
 indicate qui.
 
-## Non rilasciato
+## v3.5.1 — 2027-01-02
 
 - **Impersonazione**: chi è entrato con Sestante, quando smette di impersonare un utente, torna subito alla
   propria sessione senza rifare l'accesso (#12).
