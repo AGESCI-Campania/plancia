@@ -6,6 +6,14 @@ Una sezione per release, dalla più recente. Dalle prossime versioni il formato 
 nuova; le note della GitHub Release si copiano da qui. Le variabili nuove di `.env.template` vanno
 indicate qui.
 
+## v3.4.2 — 2027-01-02
+
+- **Manutenzione**: aggiornato Redis alla 8.12.2, perché il supporto della serie 8.8 finisce il 29 gennaio
+  2027. Le funzioni non cambiano.
+- **Per chi amministra**: Redis parte con un volume nuovo e vuoto (cache e attività in coda): un PDF o
+  un'email in coda durante l'aggiornamento vanno richiesti di nuovo. Il volume vecchio si può togliere
+  dopo, vedi `docs/installazione.md`. Il database non cambia e non ci sono variabili nuove.
+
 ## v3.4.1 — 2027-01-02
 
 - **Sicurezza e stabilità**: aggiornati nginx (1.30.9) e Python (3.14.11), versioni correttive della
