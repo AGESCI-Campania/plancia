@@ -227,6 +227,31 @@ def crea_utente_staff(
     return utente, nomina_obj, creato, email_inviata
 
 
+def azzera_accesso_non_verificato(utente: User) -> None:
+    """Prima di dare un ruolo, o di collegare Sestante, a un account che non ne ha: se nessuno ha mai
+    dimostrato di possedere la sua email, chi lo ha creato può non esserne il titolare. Password, MFA e
+    altri accessi messi da lui non devono restare; il titolare rientra da Sestante o dal link per email."""
+    from allauth.account.models import EmailAddress
+    from allauth.mfa.models import Authenticator
+    from allauth.socialaccount.models import SocialAccount
+
+    if utente.is_superuser or utente.ruoli_assegnati:
+        return
+    indirizzi = EmailAddress.objects.filter(user=utente)
+    if indirizzi.filter(email__iexact=utente.email, verified=True).exists():
+        return
+    sociali = SocialAccount.objects.filter(user=utente)
+    if sociali.filter(provider="sestante").exists():
+        return  # l'email l'ha verificata Sestante
+    sociali.delete()
+    indirizzi.delete()
+    Authenticator.objects.filter(user=utente).delete()
+    if utente.has_usable_password():
+        utente.set_unusable_password()
+        utente.save(update_fields=["password"])
+    termina_altre_sessioni(utente, None)
+
+
 def invia_link_password(utente: User, request: HttpRequest | None = None) -> bool:
     """Invia l'email di allauth per impostare/reimpostare la password.
 

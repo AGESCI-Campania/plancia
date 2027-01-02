@@ -261,6 +261,15 @@ PLANCIA_DEMO_PASSWORD=… npm run manuale:schermate [-- gruppo…]   # screensho
   `_attiva_e_login` crea automaticamente `Nomina` se mancante (es. utenti con ruolo diverso preesistente).
 - **`crea_o_ottieni_utente_per_socio`**: per CSQ senza email usa placeholder
   `noemail.{codice_socio}@noemail.internal`.
+- **Ragazzo e account esistente**: un Socio ragazzo non si collega mai a un account già in uso con la stessa
+  email (`crea_o_ottieni_utente_per_socio`): i link dei Capi Squadriglia arrivano anche al Capo Reparto. L'invito
+  non cambia l'email di chi ha già credenziali o altri ruoli. Google, Apple e Microsoft si collegano per email
+  solo se il provider la dichiara verificata.
+- **Registrazione chiusa**: `is_open_for_signup` è `False`, tranne che per Sestante. Prima di dare un ruolo a un
+  account esistente che non ne ha, chiamare `services.azzera_accesso_non_verificato`. Nessuno nomina se stesso
+  mentre impersona (`roles.nomina`).
+- **Email già di un altro Socio**: per un capo `crea_o_ottieni_utente_per_socio` solleva `ValidationError`; un Socio
+  provvisorio invece passa il suo account a quello reale.
 - **Utenti staff senza Socio** (`services.crea_utente_staff`): password inutilizzabile, email
   registrata come verificata, link per impostarla con il reset di allauth
   (`invia_link_password` → `/password/reset/{key}` della SPA). Un invio fallito non blocca la

@@ -1,0 +1,287 @@
+"""Un account non si prende passando da inviti, impersonazione o provider esterni."""
+
+from __future__ import annotations
+
+import pytest
+from allauth.account.models import EmailAddress
+from allauth.core.exceptions import ImmediateHttpResponse
+from allauth.socialaccount.models import SocialAccount, SocialLogin
+from django.test import Client, RequestFactory
+
+from apps.accounts.adapters import PlanciaSocialAccountAdapter
+from apps.accounts.models import Nomina, Ruolo, User
+from apps.api.tests.conftest import json_body
+from apps.notifications.models import Invito, StatoInvito, TipoInvito
+from apps.notifications.service import crea_o_ottieni_utente_per_socio
+
+pytestmark = pytest.mark.django_db
+
+
+def _socio(org, email: str, codice: str = "710001", categoria: str = "ragazzo"):
+    from apps.org.models import Socio
+
+    return Socio.objects.create(
+        codice_socio=codice,
+        nome="Nuovo",
+        cognome="Socio",
+        email=email,
+        categoria=categoria,
+        zona=org["zona"],
+        gruppo=org["gruppo"],
+    )
+
+
+def _account(caso: str) -> User:
+    u = User.objects.create_user(username="x@test.it", email="X@test.it", ruolo=Ruolo.CSQ)
+    u.set_unusable_password()
+    if caso == "superutente":
+        u.is_superuser = True
+    elif caso == "password":
+        u.set_password("pw-test-123")
+    elif caso == "sestante":
+        SocialAccount.objects.create(user=u, provider="sestante", uid="1", extra_data={})
+    elif caso == "sospeso":
+        Nomina.objects.create(utente=u, ruolo=Ruolo.ADMIN, da_sso=True)
+    elif caso == "tecnico":
+        User.objects.filter(pk=u.pk).update(tecnico=True)
+    elif caso != "nuovo":
+        Nomina.objects.create(utente=u, ruolo=caso)
+    u.save()
+    u.refresh_from_db()
+    return u
+
+
+USATI = ["admin", "crp", "sospeso", "tecnico", "superutente", "password", "sestante"]
+
+
+# ── Inviti ──────────────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("caso", USATI)
+def test_un_ragazzo_non_si_collega_a_un_account_in_uso(org, caso):
+    altro = _account(caso)
+    u = crea_o_ottieni_utente_per_socio(_socio(org, "x@test.it"), "csq")
+    altro.refresh_from_db()
+    assert u.pk != altro.pk and altro.socio is None
+    assert u.email == "noemail.710001@noemail.internal" and u.username == "710001"
+
+
+def test_due_ragazzi_con_la_stessa_email(org):
+    primo = crea_o_ottieni_utente_per_socio(_socio(org, "casa@test.it"), "csq")
+    secondo = crea_o_ottieni_utente_per_socio(_socio(org, "casa@test.it", "710002"), "csq")
+    assert primo.pk != secondo.pk and primo.email == "casa@test.it"
+
+
+def test_collegamenti_legittimi(org):
+    nuovo = _account("nuovo")
+    assert crea_o_ottieni_utente_per_socio(_socio(org, "x@test.it"), "csq") == nuovo
+    capo = User.objects.create_user(username="c@test.it", email="c@test.it", password="p")
+    Nomina.objects.create(utente=capo, ruolo=Ruolo.INCARICATO_EG)
+    assert (
+        crea_o_ottieni_utente_per_socio(_socio(org, "c@test.it", "710003", "capo"), "crp") == capo
+    )
+
+
+def _attiva(org, diario, utente: User, email: str):
+    """Account già collegato per sbaglio a un ragazzo, come prima della correzione."""
+    utente.socio = _socio(org, "")
+    utente.save(update_fields=["socio"])
+    invito = Invito.objects.create(
+        diario=diario, utente=utente, ruolo_target=Ruolo.CSQ, tipo=TipoInvito.CODICE_SOCIO
+    )
+    r = Client().post(
+        f"/api/v1/notifiche/inviti/{invito.token}/attiva",
+        **json_body({"codice_socio": "710001", "email": email}),
+    )
+    invito.refresh_from_db()
+    utente.refresh_from_db()
+    return r, invito
+
+
+@pytest.mark.parametrize("caso", USATI)
+def test_l_invito_non_cambia_l_email_di_un_account_in_uso(org, diario, caso):
+    u = _account(caso)
+    r, invito = _attiva(org, diario, u, "altro@test.it")
+    assert r.status_code == 422 and "email" in r.json()["errori"]
+    assert u.email == "X@test.it" and invito.stato == StatoInvito.INVIATO
+
+
+def test_chi_e_gia_attivo_conferma_con_la_sua_email(org, diario):
+    u = _account("password")
+    r, invito = _attiva(org, diario, u, "x@test.it")
+    assert r.status_code == 200 and r.json()["login"] is False
+    assert invito.stato == StatoInvito.ATTIVATO
+
+
+# ── Impersonazione ──────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("nomina", [None, Ruolo.CRP])
+def test_la_segreteria_non_impersona_un_superutente(client_di, nomina):
+    u = _account("superutente")
+    if nomina:
+        Nomina.objects.create(utente=u, ruolo=nomina)
+    url = f"/api/v1/utenti/{u.pk}"
+    c = client_di("segreteria")
+    assert c.post(f"{url}/impersona").status_code == 403
+    assert c.patch(url, **json_body({"first_name": "Altro"})).status_code == 403
+    assert client_di("admin").post(f"{url}/impersona").status_code == 200
+
+
+# ── Provider esterni ────────────────────────────────────────────────────────
+
+
+def _accesso(provider: str, verificata: bool) -> SocialLogin:
+    return SocialLogin(
+        user=User(email="x@test.it", username="y"),
+        account=SocialAccount(provider=provider, uid="u-1", extra_data={}),
+        email_addresses=[EmailAddress(email="x@test.it", verified=verificata, primary=True)],
+    )
+
+
+def _richiesta():
+    from django.contrib.sessions.backends.db import SessionStore
+
+    r = RequestFactory().get("/")
+    r.session = SessionStore()
+    r.user = type("Anon", (), {"is_authenticated": False})()
+    return r
+
+
+@pytest.mark.parametrize("provider", ["microsoft", "google", "apple"])
+def test_email_non_verificata_non_collega(provider):
+    _account("password")
+    with pytest.raises(ImmediateHttpResponse) as e:
+        PlanciaSocialAccountAdapter().pre_social_login(_richiesta(), _accesso(provider, False))
+    assert e.value.response["Location"].startswith("/accesso?errore=")
+    assert not SocialAccount.objects.exists()
+
+
+def test_email_verificata_collega(settings):
+    settings.SOCIALACCOUNT_PROVIDERS = {"google": {"APP": {"client_id": "i", "secret": "s"}}}
+    u = _account("password")
+    PlanciaSocialAccountAdapter().pre_social_login(_richiesta(), _accesso("google", True))
+    assert SocialAccount.objects.get().user == u
+
+
+def test_chi_era_gia_collegato_entra():
+    u = _account("password")
+    sl = _accesso("microsoft", False)
+    sl.account = SocialAccount.objects.create(
+        user=u, provider="microsoft", uid="u-1", extra_data={}
+    )
+    sl.user = u
+    PlanciaSocialAccountAdapter().pre_social_login(_richiesta(), sl)
+
+
+# ── Registrazione ───────────────────────────────────────────────────────────
+
+
+def test_nessuno_si_registra_da_solo(db):
+    c = Client()
+    corpo = {"email": "futuro@test.it", "username": "futuro", "password": "Frase-lunga-9"}
+    assert c.post("/_allauth/browser/v1/auth/signup", **json_body(corpo)).status_code == 403
+    c.post("/_allauth/browser/v1/auth/webauthn/signup", **json_body({"email": "futuro@test.it"}))
+    assert not User.objects.filter(email="futuro@test.it").exists()
+
+
+def test_solo_sestante_crea_account():
+    a = PlanciaSocialAccountAdapter()
+    assert a.is_open_for_signup(_richiesta(), _accesso("sestante", True)) is True
+    assert a.is_open_for_signup(_richiesta(), _accesso("google", True)) is False
+
+
+def _occupato(verificata: bool = False) -> User:
+    """Account creato da qualcuno con l'email di un'altra persona e una password propria."""
+    from allauth.mfa.models import Authenticator
+
+    u = User.objects.create_user(username="occ", email="futuro@test.it", password="di-un-altro")
+    User.objects.filter(pk=u.pk).update(ruolo="")
+    EmailAddress.objects.create(user=u, email=u.email, verified=verificata, primary=True)
+    Authenticator.objects.create(user=u, type=Authenticator.Type.TOTP, data={"secret": "A" * 16})
+    u.refresh_from_db()
+    return u
+
+
+@pytest.mark.parametrize("verificata", [False, True])
+@pytest.mark.parametrize("via", ["staff", "nomina", "sestante"])
+def test_il_ruolo_non_finisce_a_chi_ha_occupato_l_email(utenti, settings, via, verificata):
+    from allauth.mfa.models import Authenticator
+
+    from apps.accounts.roles import nomina, nomina_staff_diretto
+
+    u = _occupato(verificata)
+    if via == "staff":
+        nomina_staff_diretto(utenti["admin"], u.email, "A", "B", "admin")
+    elif via == "nomina":
+        nomina(utenti["admin"], u, Ruolo.ADMIN)
+    else:
+        app = {"provider_id": "sestante", "name": "S", "client_id": "i", "secret": "s"}
+        app["settings"] = {"server_url": "https://auth.example.test/x"}
+        settings.SOCIALACCOUNT_PROVIDERS = {"openid_connect": {"APPS": [app]}}
+        sl = _accesso("sestante", False)
+        sl.account.extra_data = {"userinfo": {"groups": ["admin-multipiattaforma"]}}
+        sl.email_addresses[0].email = u.email
+        PlanciaSocialAccountAdapter().pre_social_login(_richiesta(), sl)
+    u.refresh_from_db()
+    assert Ruolo.ADMIN in u.ruoli_attivi
+    assert u.has_usable_password() is verificata
+    assert Authenticator.objects.filter(user=u).exists() is verificata
+
+
+# ── Nomine ──────────────────────────────────────────────────────────────────
+
+
+def test_non_ci_si_nomina_impersonando(utenti, client_di):
+    c = client_di("admin")
+    altro = User.objects.create_user(username="a2", email="a2@test.it", ruolo=Ruolo.ADMIN)
+    Nomina.objects.create(utente=altro, ruolo=Ruolo.ADMIN)
+    assert c.post(f"/api/v1/utenti/{altro.pk}/impersona").status_code == 200
+    Nomina.objects.filter(utente=utenti["admin"]).delete()
+    r = c.post(f"/api/v1/utenti/{utenti['admin'].pk}/nomine", **json_body({"ruolo": "admin"}))
+    assert r.status_code == 403, r.content
+    assert not Nomina.objects.filter(utente=utenti["admin"]).exists()
+
+
+# ── Soci con la stessa email ────────────────────────────────────────────────
+
+
+def test_un_capo_non_riceve_l_account_di_un_altro_socio(org):
+    from django.core.exceptions import ValidationError
+
+    ragazzo = crea_o_ottieni_utente_per_socio(_socio(org, "casa@test.it"), "csq")
+    with pytest.raises(ValidationError):
+        crea_o_ottieni_utente_per_socio(_socio(org, "casa@test.it", "710004", "capo"), "crp")
+    ragazzo.refresh_from_db()
+    assert ragazzo.socio.codice_socio == "710001"
+
+
+@pytest.mark.parametrize(("categoria", "ruolo"), [("ragazzo", "csq"), ("capo", "crp")])
+def test_dal_provvisorio_al_reale(org, categoria, ruolo):
+    provvisorio = _socio(org, "p@test.it", "tmp00001", categoria)
+    provvisorio.provvisorio = True
+    provvisorio.save()
+    u = crea_o_ottieni_utente_per_socio(provvisorio, ruolo)
+    reale = _socio(org, "p@test.it", "710005", categoria)
+    assert crea_o_ottieni_utente_per_socio(reale, ruolo) == u
+    u.refresh_from_db()
+    assert u.socio == reale
+
+
+def test_codice_gia_usato_non_rompe_la_transazione(org):
+    from django.core.exceptions import ValidationError
+
+    User.objects.create_user(username="710001", email="altro@test.it")
+    with pytest.raises(ValidationError):
+        crea_o_ottieni_utente_per_socio(_socio(org, ""), "csq")
+    assert User.objects.count()  # la transazione è ancora buona
+
+
+def test_l_invito_da_capo_non_vale_per_un_ragazzo(org, diario):
+    u = crea_o_ottieni_utente_per_socio(_socio(org, "casa@test.it"), "csq")
+    invito = Invito.objects.create(
+        diario=diario, utente=u, ruolo_target=Ruolo.CRP, tipo=TipoInvito.STANDARD
+    )
+    r = Client().post(f"/api/v1/notifiche/inviti/{invito.token}/attiva", **json_body({}))
+    assert r.status_code == 422
+    assert not Nomina.objects.filter(utente=u, ruolo=Ruolo.CRP).exists()

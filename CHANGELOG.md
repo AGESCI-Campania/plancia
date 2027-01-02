@@ -15,6 +15,9 @@ indicate qui.
   altro Admin.
 - **Ruoli non confermati da 30 giorni**: sono sospesi anche per le email di gestione e per Timone, e tornano al
   primo accesso con Sestante. Le protezioni dell'account restano.
+- **Sicurezza degli account**: controlli più stretti su inviti, impersonazione e accesso con altri servizi. Con
+  Microsoft entra solo chi aveva già collegato il suo account. Gli account nascono solo da inviti, importazioni,
+  nomine e Sestante. Un invito da Capo Reparto non parte se l'email è già dell'account di un altro socio.
 - **Per chi amministra**: il database cambia (una migrazione) e non ci sono variabili nuove. Deve esserci almeno
   un Admin nominato in Plancia o un superutente, per entrare anche quando Sestante non risponde.
 

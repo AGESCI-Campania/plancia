@@ -17,6 +17,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from apps.accounts.models import Ruolo
+from apps.accounts.operatore import operatore_id
 
 if TYPE_CHECKING:
     from apps.accounts.models import Nomina, User
@@ -66,6 +67,8 @@ def nomina(attore: User, utente: User, ruolo: str, edizione=None, scadenza=None)
         raise PermissionError(f"{attore.ruolo} non può nominare al ruolo {ruolo}.")
     if ruolo == Ruolo.ADMIN and attore.pk == utente.pk:
         raise PermissionError("Non puoi nominare Admin te stesso: chiedilo a un altro Admin.")
+    if operatore_id.get() == utente.pk:
+        raise PermissionError("Non puoi nominare te stesso mentre impersoni un'altra persona.")
     if (
         attore.pk == utente.pk
         and not attore.is_superuser
@@ -99,6 +102,10 @@ def nomina(attore: User, utente: User, ruolo: str, edizione=None, scadenza=None)
             f"Il ruolo {ruolo} richiede categoria '{richiesta}', "
             f"ma il socio ha categoria '{categoria}'."
         )
+
+    from apps.accounts.services import azzera_accesso_non_verificato
+
+    azzera_accesso_non_verificato(utente)
 
     # Primo ruolo: attiva subito; altrimenti l'utente sceglie dal selettore.
     if not utente.ruoli_attivi:
@@ -146,6 +153,11 @@ def nomina_staff_diretto(
     if not creato:
         if utente.ruoli_assegnati:
             raise ValueError(f"L'utente {email} ha già ruoli attivi.")
+        if utente.socio is not None and utente.socio.categoria == "ragazzo":
+            raise ValueError(f"L'email {email} è già usata dall'account di un ragazzo.")
+        from apps.accounts.services import azzera_accesso_non_verificato
+
+        azzera_accesso_non_verificato(utente)
     else:
         utente.set_unusable_password()
         utente.save(update_fields=["password"])
@@ -181,7 +193,10 @@ IMPERSONATORI = {Ruolo.ADMIN, Ruolo.SEGRETERIA}
 
 def rango_massimo(utente) -> int:
     """Rango più alto tra tutti i ruoli assegnati all'utente, anche se adesso non può usarli: un ruolo
-    sospeso non deve rendere l'account impersonabile da chi ha un rango più basso."""
+    sospeso non deve rendere l'account impersonabile da chi ha un rango più basso. Un superutente vale
+    sempre come Admin, anche senza nomina."""
+    if getattr(utente, "is_superuser", False):
+        return ROLE_RANK[Ruolo.ADMIN]
     try:
         ruoli = list(utente.ruoli_assegnati)
     except AttributeError:

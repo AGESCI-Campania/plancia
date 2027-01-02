@@ -116,7 +116,8 @@ Modi di accesso:
   dall'indirizzo email; se non esiste ancora lo crea senza ruoli (li assegnano la Segreteria o
   gli Incaricati EG).
 - **Accedi con Google / Microsoft / Apple**, se configurati dall'Admin: l'email del provider deve
-  corrispondere a un account già esistente.
+  corrispondere a un account già esistente e risultare verificata. Microsoft non lo conferma: entra solo chi
+  aveva già collegato il suo account.
 - **Accedi con una passkey** (Face ID, Touch ID, Windows Hello, impronta), se ne hai registrata
   una in *Password e sicurezza*.
 

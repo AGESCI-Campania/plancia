@@ -181,7 +181,7 @@ Per i pulsanti *Accedi con Google / Microsoft / Apple* segui la guida
 3. applica con `docker compose up -d`. I pulsanti compaiono solo per i provider configurati.
 
 > I provider social **non creano nuovi utenti**: l'email deve corrispondere a un account già
-> esistente. Solo l'SSO AGESCI Campania crea gli account mancanti.
+> esistente e il provider deve confermarla (Microsoft non lo fa). Solo l'SSO AGESCI Campania crea gli account mancanti.
 
 ---
 

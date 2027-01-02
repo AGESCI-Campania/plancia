@@ -168,6 +168,10 @@ class PlanciaAccountAdapter(DefaultAccountAdapter):
         "account/email/email_confirmation": "email_confirmation",
     }
 
+    def is_open_for_signup(self, request) -> bool:
+        """Nessuno si registra da solo: gli account nascono da inviti, importazioni, staff e Sestante."""
+        return False
+
     def is_reauthentication_required(self, *, app: str) -> bool:
         """Prima configurazione della MFA per chi non ha ancora credenziali (es. Capo Reparto
         entrato dal link dell'invito, senza password): allauth chiederebbe di riconfermare
@@ -279,6 +283,9 @@ class PlanciaSocialAccountAdapter(DefaultSocialAccountAdapter):
     def is_auto_signup_allowed(self, request, sociallogin):
         return sociallogin.account.provider == PROVIDER_SESTANTE
 
+    def is_open_for_signup(self, request, sociallogin) -> bool:
+        return sociallogin.account.provider == PROVIDER_SESTANTE
+
     def populate_user(self, request, sociallogin, data):
         """Sestante (authentik) manda in `given_name` il nome intero e nessun `family_name`:
         allauth ne farebbe "Andrea Bruno" + cognome "Bruno". Il nome intero va tutto in
@@ -315,6 +322,18 @@ class PlanciaSocialAccountAdapter(DefaultSocialAccountAdapter):
             for indirizzo in sociallogin.email_addresses:
                 indirizzo.verified = True
 
+        if (
+            not da_sestante
+            and not sociallogin.is_existing
+            and not any(e.verified and e.email == email for e in sociallogin.email_addresses)
+        ):
+            # Chiunque può dichiarare l'email di un altro: senza la conferma del provider non si collega
+            _rifiuta_login(
+                request,
+                "Questo servizio non conferma che l'indirizzo email sia tuo: "
+                "entra con email e password o in un altro modo.",
+            )
+
         if not sociallogin.is_existing and email:
             utenti = list(User.objects.filter(email__iexact=email)[:2])
             if len(utenti) > 1 and da_sestante:
@@ -324,6 +343,9 @@ class PlanciaSocialAccountAdapter(DefaultSocialAccountAdapter):
                     "contatta la Segreteria regionale per unificarli.",
                 )
             if len(utenti) == 1:
+                from apps.accounts.services import azzera_accesso_non_verificato
+
+                azzera_accesso_non_verificato(utenti[0])
                 sociallogin.connect(request, utenti[0])
 
         if da_sestante and sociallogin.is_existing:

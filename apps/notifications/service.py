@@ -125,13 +125,44 @@ def _email_placeholder(codice_socio: str) -> str:
     return f"noemail.{codice_socio}@noemail.internal"
 
 
+def _ha_altri_ruoli(utente) -> bool:
+    """Account di un adulto o di chi gestisce: un invito da Capo Squadriglia non lo riguarda."""
+    from apps.accounts.models import NESSUN_RUOLO, Ruolo
+
+    ruoli = utente.ruoli_assegnati | {utente.ruolo}  # anche quelli di Sestante sospesi
+    return bool(
+        utente.is_superuser
+        or utente.is_staff
+        or utente.tecnico
+        or ruoli - {Ruolo.CSQ, NESSUN_RUOLO}
+    )
+
+
+def _ha_credenziali(utente) -> bool:
+    from allauth.mfa.utils import is_mfa_enabled
+    from allauth.socialaccount.models import SocialAccount
+
+    return (
+        utente.has_usable_password()
+        or is_mfa_enabled(utente)
+        or SocialAccount.objects.filter(user=utente).exists()
+    )
+
+
 def crea_o_ottieni_utente_per_socio(socio, ruolo: str):
     """Restituisce l'User collegato al Socio, creandolo se non esiste.
 
-    Per i CSQ senza email usa un placeholder interno. La password è inutilizzabile
+    Un ragazzo non si collega mai a un account già usato da qualcuno con la stessa email: gli inviti
+    dei Capi Squadriglia arrivano anche al Capo Reparto. Ne riceve uno suo, con l'email da inserire
+    all'attivazione. Per un capo un'email già usata da un altro Socio è un errore (ValidationError): il suo
+    invito aprirebbe l'account di un'altra persona. Fa eccezione un Socio provvisorio, che è lui. Per i CSQ senza email usa un placeholder interno. La password è inutilizzabile
     finché l'utente non si attiva via token o codice socio.
     """
     from django.contrib.auth import get_user_model
+    from django.core.exceptions import ValidationError
+
+    from apps.accounts.services import azzera_accesso_non_verificato
+    from apps.org.models import Categoria
 
     User = get_user_model()
 
@@ -141,14 +172,27 @@ def crea_o_ottieni_utente_per_socio(socio, ruolo: str):
     email = socio.email if socio.email else _email_placeholder(socio.codice_socio)
 
     # Se esiste già un User con questa email (es. da un import precedente) riusalo
-    try:
-        utente = User.objects.get(email=email)
-        if utente.socio is None:
-            utente.socio = socio
-            utente.save(update_fields=["socio"])
-        return utente
-    except User.DoesNotExist:
-        pass
+    esistente = User.objects.filter(email__iexact=email).order_by("pk").first()
+    if esistente is not None:
+        ragazzo = ruolo == "csq" or socio.categoria == Categoria.RAGAZZO
+        di_altri = esistente.socio is not None and not (
+            esistente.socio.provvisorio and esistente.socio.categoria == socio.categoria
+        )
+        if ragazzo and (di_altri or _ha_altri_ruoli(esistente) or _ha_credenziali(esistente)):
+            email = _email_placeholder(socio.codice_socio)
+        elif di_altri:
+            raise ValidationError(
+                {"email": [f"L'email {email} è già usata dall'account di un altro socio."]}
+            )
+        else:
+            azzera_accesso_non_verificato(esistente)
+            esistente.socio = socio
+            esistente.save(update_fields=["socio"])
+            return esistente
+    if User.objects.filter(username=socio.codice_socio).exists():
+        raise ValidationError(
+            {"codice_socio": [f"Il codice {socio.codice_socio} è già usato da un altro account."]}
+        )
 
     utente = User(
         email=email,
@@ -180,12 +224,15 @@ def _invalida_inviti_precedenti(utente, ruolo_target: str) -> None:
 def invia_inviti_capi_per_edizione(edizione, backend_tipo: str = "massivo") -> dict:
     """Crea e invia inviti a tutti i Capi Reparto dell'edizione che non hanno ancora un invito attivo.
 
-    Restituisce contatori {inviati, saltati_gia_attivati, saltati_senza_email}.
+    Restituisce contatori {inviati, saltati_gia_attivati, saltati_senza_email,
+    saltati_email_in_uso}.
     """
+    from django.core.exceptions import ValidationError
+
     from apps.diaries.models import Diario
     from apps.notifications.tasks import task_invia_invito
 
-    inviati = saltati_gia_attivati = saltati_senza_email = 0
+    inviati = saltati_gia_attivati = saltati_senza_email = saltati_email_in_uso = 0
 
     diari = (
         Diario.objects.filter(edizione=edizione)
@@ -205,7 +252,14 @@ def invia_inviti_capi_per_edizione(edizione, backend_tipo: str = "massivo") -> d
             saltati_senza_email += 1
             continue
 
-        utente = crea_o_ottieni_utente_per_socio(crp, "crp")
+        try:
+            utente = crea_o_ottieni_utente_per_socio(crp, "crp")
+        except ValidationError as exc:
+            logger.warning(
+                "Invito non creato per il socio pk=%s: %s", crp.pk, list(exc.message_dict)
+            )
+            saltati_email_in_uso += 1
+            continue
 
         # Salta se ha già un invito attivato
         if Invito.objects.filter(
@@ -228,6 +282,7 @@ def invia_inviti_capi_per_edizione(edizione, backend_tipo: str = "massivo") -> d
         "inviati": inviati,
         "saltati_gia_attivati": saltati_gia_attivati,
         "saltati_senza_email": saltati_senza_email,
+        "saltati_email_in_uso": saltati_email_in_uso,
     }
 
 
@@ -239,6 +294,8 @@ def invia_inviti_csq_per_edizione(edizione, backend_tipo: str = "massivo") -> di
     Come canale secondario, invia l'invito direttamente al CSQ se ha un'email valida.
     Restituisce contatori {inviti_csq_creati, email_crp_inviate, email_csq_inviate}.
     """
+    from django.core.exceptions import ValidationError
+
     from apps.diaries.models import Diario
     from apps.notifications.tasks import task_invia_invito
 
@@ -255,7 +312,13 @@ def invia_inviti_csq_per_edizione(edizione, backend_tipo: str = "massivo") -> di
     for diario in diari:
         csq = diario.csq
         assert csq is not None  # esclusi dal queryset
-        utente_csq = crea_o_ottieni_utente_per_socio(csq, "csq")
+        try:
+            utente_csq = crea_o_ottieni_utente_per_socio(csq, "csq")
+        except ValidationError as exc:
+            logger.warning(
+                "Invito non creato per il socio pk=%s: %s", csq.pk, list(exc.message_dict)
+            )
+            continue
 
         if Invito.objects.filter(
             utente=utente_csq, ruolo_target="csq", stato=StatoInvito.ATTIVATO
@@ -272,7 +335,7 @@ def invia_inviti_csq_per_edizione(edizione, backend_tipo: str = "massivo") -> di
         inviti_csq_creati += 1
 
         # Canale secondario: email diretta al CSQ
-        if csq.email and not csq.email.endswith("@noemail.internal"):
+        if utente_csq.email and not utente_csq.email.endswith("@noemail.internal"):
             task_invia_invito.delay(invito.pk, backend_tipo=backend_tipo)
             email_csq_inviate += 1
 
@@ -576,6 +639,10 @@ def conferma_codice_socio(invito: Invito, codice: str, email: str) -> None:
                 ]
             }
         )
+    if _ha_altri_ruoli(utente):
+        raise ValidationError(
+            {"email": ["Questo invito non si può usare: scrivi alla Segreteria regionale."]}
+        )
     if not email:
         raise ValidationError({"email": ["Inserisci il tuo indirizzo email."]})
     try:
@@ -583,9 +650,27 @@ def conferma_codice_socio(invito: Invito, codice: str, email: str) -> None:
     except ValidationError:
         raise ValidationError({"email": ["L'indirizzo email non è valido."]}) from None
 
-    if utente.email.endswith("@noemail.internal") or utente.email != email:
+    if utente.email.endswith("@noemail.internal") and _ha_credenziali(utente):
+        raise ValidationError(
+            {
+                "email": [
+                    "Il tuo account è già attivo: entra con il codice socio, aggiungi la tua email "
+                    "dal profilo e poi riapri questo link."
+                ]
+            }
+        )
+    if utente.email.lower() != email and _ha_credenziali(utente):
+        raise ValidationError(
+            {
+                "email": [
+                    "Il tuo account è già attivo con un'altra email. Scrivi quella con cui entri, "
+                    "oppure entra in Plancia e cambiala dal tuo profilo."
+                ]
+            }
+        )
+    if utente.email != email:
         User = get_user_model()
-        if User.objects.filter(email=email).exclude(pk=utente.pk).exists():
+        if User.objects.filter(email__iexact=email).exclude(pk=utente.pk).exists():
             raise ValidationError(
                 {
                     "email": [
@@ -621,10 +706,19 @@ def completa_attivazione_invito(invito: Invito):
 
     Restituisce l'utente da autenticare (il login resta a carico del chiamante).
     """
-    from apps.accounts.models import Nomina, nomina_valida
+    from django.core.exceptions import ValidationError
 
-    invito.attiva()
+    from apps.accounts.models import Nomina, nomina_valida
+    from apps.accounts.roles import categoria_compatibile
+
     utente = invito.utente
+    if utente.socio is not None and not categoria_compatibile(
+        invito.ruolo_target, utente.socio.categoria
+    ):
+        raise ValidationError(
+            {"__all__": ["Questo invito non si può usare: scrivi alla Segreteria regionale."]}
+        )
+    invito.attiva()
     # Serve quando l'utente esisteva già con un ruolo diverso (es. Admin che è anche
     # Capo Reparto): questo è l'unico punto di attivazione.
     edizione = invito.diario.edizione if invito.diario else None

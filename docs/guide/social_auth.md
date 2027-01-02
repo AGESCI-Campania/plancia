@@ -213,7 +213,9 @@ s = Site.objects.get(pk=1); s.domain = 'plancia.agescicampania.net'; s.name = 'P
 Il file `apps/accounts/adapters.py` è già presente nel progetto con `PlanciaSocialAccountAdapter`:
 
 - `is_auto_signup_allowed` → `False` per Google, Microsoft e Apple (nessun `User` nuovo creato via social); `True` solo per Sestante.
-- `pre_social_login` → se l'email del provider combacia con un `User` esistente, lo collega automaticamente senza passare per il signup.
+- `pre_social_login` → se l'email del provider combacia con un `User` esistente, lo collega automaticamente senza passare per il signup. Solo se il provider dichiara l'email
+  **verificata**: Google e Apple lo fanno, Microsoft no. Con Microsoft entra quindi solo chi aveva già collegato
+  l'account; gli altri tornano alla pagina di accesso con un messaggio.
 
 ---
 

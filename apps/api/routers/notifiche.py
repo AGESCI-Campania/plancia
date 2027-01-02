@@ -71,7 +71,8 @@ def _persona(socio) -> PersonaInvitoSchema | None:
         socio_id=socio.pk,
         nome=socio.nome,
         cognome=socio.cognome,
-        email=_email_reale(socio.email),
+        # Quella a cui arriva l'invito: può mancare se l'indirizzo è già di un altro account
+        email=_email_reale(socio.utente.email if hasattr(socio, "utente") else socio.email),
         provvisorio=bool(getattr(socio, "provvisorio", False)),
     )
 
