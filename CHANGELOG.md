@@ -6,7 +6,7 @@ Una sezione per release, dalla più recente. Dalle prossime versioni il formato 
 nuova; le note della GitHub Release si copiano da qui. Le variabili nuove di `.env.template` vanno
 indicate qui.
 
-## Non rilasciato
+## v3.6.0 — 2027-01-02
 
 - **Ruoli ricevuti da Sestante** (#13): Admin, Segreteria e Tecnico assegnati in Sestante si usano entrando da
   lì e si riconfermano ogni 4 ore. Quando serve, un avviso in alto porta a Sestante: di solito non si ridà la
