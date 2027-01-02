@@ -1,7 +1,10 @@
+import time
+
 from allauth.account.adapter import DefaultAccountAdapter
 from allauth.mfa.adapter import DefaultMFAAdapter
 from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
 from django.contrib.auth import get_user_model
+from django.utils import timezone
 
 User = get_user_model()
 
@@ -38,6 +41,30 @@ def sessione_da_sestante(request) -> bool:
     )
 
 
+# Secondi dall'ultima lettura dei gruppi in cui i ruoli ricevuti da Sestante si possono usare (D-12)
+VALIDITA_RUOLI_SSO = 4 * 60 * 60
+
+
+def gruppi_letti_di_recente(metodi) -> bool:
+    """True se tra i metodi di accesso di una sessione c'è un login con Sestante recente: è l'unico
+    momento in cui si leggono i gruppi."""
+    limite = time.time() - VALIDITA_RUOLI_SSO
+    return any(
+        isinstance(m, dict)
+        and m.get("method") == "socialaccount"
+        and m.get("provider") == PROVIDER_SESTANTE
+        and float(m.get("at") or 0) > limite
+        for m in metodi or []
+    )
+
+
+def applica_sessione(request, user) -> None:
+    """Dice a `user` se questa sessione gli permette di usare i ruoli ricevuti da Sestante."""
+    from allauth.account.internal.flows.login import get_authentication_records
+
+    user.sestante_in_sessione = gruppi_letti_di_recente(get_authentication_records(request, user))
+
+
 def _sestante_groups(extra_data: dict) -> list[str]:
     # extra_data è {"userinfo": {...}, "id_token": {...}}: valgono solo i gruppi di `userinfo`, chiesti
     # a Sestante in quel momento. Un id_token può essere stato emesso prima di una revoca.
@@ -58,6 +85,9 @@ def _sync_ruoli_globali(user, groups: list[str]) -> None:
     from apps.accounts.roles import ROLE_RANK
 
     attesi = {_SESTANTE_CLAIM_TO_RUOLO[g] for g in groups if g in _SESTANTE_CLAIM_TO_RUOLO}
+    usabili_prima = set(user.ruoli_attivi)
+    user.ruoli_sso_letti_at = timezone.now()
+    User.objects.filter(pk=user.pk).update(ruoli_sso_letti_at=user.ruoli_sso_letti_at)
     nomine_sso = Nomina.objects.filter(utente=user, da_sso=True, attiva=True)
     nomine_sso.exclude(ruolo__in=attesi).update(attiva=False)
     gia_attivi = set(nomine_sso.values_list("ruolo", flat=True))
@@ -71,8 +101,10 @@ def _sync_ruoli_globali(user, groups: list[str]) -> None:
         user.tecnico = tecnico
 
     user.allinea_ruolo()
-    if nuovi:
-        migliore = max(nuovi, key=lambda r: ROLE_RANK.get(r, 0))
+    # Anche i ruoli che erano sospesi: rientrando con Sestante tornano in uso
+    ritrovati = attesi - usabili_prima
+    if ritrovati:
+        migliore = max(ritrovati, key=lambda r: ROLE_RANK.get(r, 0))
         if ROLE_RANK.get(migliore, 0) > ROLE_RANK.get(user.ruolo, 0):
             User.objects.filter(pk=user.pk).update(ruolo=migliore)
             user.ruolo = migliore
@@ -119,6 +151,8 @@ def ruolo_richiede_mfa(user) -> bool:
     chi ha il permesso tecnico o per il flag `mfa_obbligatoria` del singolo utente. Non si può disattivare da Impostazioni."""
     return (
         getattr(user, "ruolo", None) in RUOLI_CON_MFA
+        # Un ruolo di Sestante che adesso non si può usare non toglie la protezione
+        or bool(RUOLI_CON_MFA.intersection(getattr(user, "ruoli_da_riverificare", ())))
         or getattr(user, "is_superuser", False)
         or getattr(user, "tecnico", False)
         or getattr(user, "mfa_obbligatoria", False)

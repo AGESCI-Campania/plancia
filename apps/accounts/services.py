@@ -156,11 +156,11 @@ def cambia_ruolo_attivo(user: User, ruolo: str) -> bool:
     """Imposta il ruolo attivo se è tra i ruoli attivi non scaduti. True se è cambiato."""
     if ruolo not in user.ruoli_attivi:
         raise ValidationError({"ruolo": "Non hai questo ruolo attivo."})
-    if ruolo == user.ruolo:
-        return False
+    # Si confronta con il database: `user.ruolo` può essere solo quello di questa sessione
+    cambiato = User.objects.filter(pk=user.pk).exclude(ruolo=ruolo).update(ruolo=ruolo)
     user.ruolo = ruolo
-    user.save(update_fields=["ruolo"])
-    return True
+    user._ruolo_di_sessione = False
+    return bool(cambiato)
 
 
 def termina_altre_sessioni(user: User, session_key_corrente: str | None) -> int:
@@ -383,6 +383,8 @@ def termina_impersonazione(request: HttpRequest) -> User:
     from hijack import signals
     from hijack.views import get_used_backend, keep_session_age
 
+    from apps.accounts.adapters import applica_sessione
+
     storia = request.session.get("hijack_history", [])
     if not storia:
         raise ValidationError({"__all__": "Nessuna impersonazione in corso."})
@@ -405,6 +407,9 @@ def termina_impersonazione(request: HttpRequest) -> User:
             request.session.pop(chiave, None)
         request.session.update({k: accesso[k] for k in _chiavi_accesso() if k in accesso})
         request.session[ACCESSO_OPERATORE] = accessi
+        if not storia:
+            applica_sessione(request, hijacker)
+            hijacker.allinea_ruolo()
         _segui_sessione(request, chiave_prima, reale)
         signals.hijack_ended.send(
             sender=None, request=request, hijacker=hijacker, hijacked=hijacked

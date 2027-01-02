@@ -141,6 +141,7 @@ class TestRuoli:
     def test_tutti_i_ruoli_validi_non_solo_quello_in_uso(self, utenti):
         u = utenti["crp"]
         Nomina.objects.create(utente=u, ruolo=Ruolo.SEGRETERIA, da_sso=True)
+        User.objects.filter(pk=u.pk).update(ruoli_sso_letti_at=timezone.now())
         ruoli = _chiedi("crp@test.it")["ruoli"]
         assert [(r["codice"], r["origine"]) for r in ruoli] == [
             ("segreteria", "sestante"),

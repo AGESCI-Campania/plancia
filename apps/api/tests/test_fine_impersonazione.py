@@ -93,6 +93,9 @@ def test_conferma_vecchia_resta_vecchia(utenti, db):
 
 
 def test_entrato_con_la_password_resta_obbligato_alla_mfa(operatore, utenti):
+    Nomina.objects.create(
+        utente=operatore, ruolo=Ruolo.SEGRETERIA
+    )  # con la password serve il ruolo locale
     c = _client(operatore, {"method": "password", "at": time.time()})
     assert c.get("/api/v1/utenti").json()["mfa_da_configurare"] is True
     # Stato impossibile dalla SPA, ma l'impersonazione non deve mai regalare l'esenzione
@@ -129,6 +132,7 @@ def test_due_passaggi(db, utenti):
 
 
 def test_sessione_iniziata_prima_dell_aggiornamento(operatore, utenti):
+    Nomina.objects.create(utente=operatore, ruolo=Ruolo.SEGRETERIA)
     c = _sestante(operatore)
     _impersona(c, utenti["crp"])
     s = c.session

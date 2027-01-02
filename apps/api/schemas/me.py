@@ -75,6 +75,7 @@ class MeEstesoSchema(Schema):
     first_name: str = ""
     last_name: str = ""
     socio: SocioBreveSchema | None = None
+    ruoli_da_riverificare: list[RuoloSchema] = []  # tornano rientrando con Sestante (D-12)
     mfa_attiva: bool = False
     mfa_richiesta: bool = False
     mfa_da_configurare: bool = False
@@ -103,6 +104,7 @@ class NominaSchema(Schema):
     ruolo: RuoloSchema
     attiva: bool
     scaduta: bool
+    sospesa: bool = False  # da Sestante, che non la conferma da 30 giorni (D-12)
     scadenza: date | None = None
     edizione_id: int | None = None
     edizione: str | None = None

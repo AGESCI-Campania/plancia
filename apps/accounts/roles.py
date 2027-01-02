@@ -60,12 +60,21 @@ def nomina(attore: User, utente: User, ruolo: str, edizione=None, scadenza=None)
 
     Per passare al nuovo ruolo usa CambiaRuoloView o imposta utente.ruolo manualmente.
     """
-    from apps.accounts.models import Nomina
+    from apps.accounts.models import Nomina, nomina_assegnata
 
     if not puo_nominare(attore.ruolo, ruolo):
         raise PermissionError(f"{attore.ruolo} non può nominare al ruolo {ruolo}.")
     if ruolo == Ruolo.ADMIN and attore.pk == utente.pk:
         raise PermissionError("Non puoi nominare Admin te stesso: chiedilo a un altro Admin.")
+    if (
+        attore.pk == utente.pk
+        and not attore.is_superuser
+        and not attore.nomine.filter(nomina_assegnata(), ruolo=attore.ruolo, da_sso=False).exists()
+    ):
+        # Resterebbe anche dopo la revoca in Sestante
+        raise PermissionError(
+            "Il tuo ruolo arriva da Sestante: per averne un altro in Plancia chiedi a un altro Admin."
+        )
 
     # Esclusività CSQ nella stessa edizione (prima del check categoria per messaggio chiaro)
     if edizione is not None:
@@ -135,7 +144,7 @@ def nomina_staff_diretto(
         },
     )
     if not creato:
-        if utente.ruoli_attivi:
+        if utente.ruoli_assegnati:
             raise ValueError(f"L'utente {email} ha già ruoli attivi.")
     else:
         utente.set_unusable_password()
@@ -170,10 +179,11 @@ ROLE_RANK: dict[str, int] = {
 IMPERSONATORI = {Ruolo.ADMIN, Ruolo.SEGRETERIA}
 
 
-def _rango_massimo(utente) -> int:
-    """Rango più alto tra tutti i ruoli attivi dell'utente."""
+def rango_massimo(utente) -> int:
+    """Rango più alto tra tutti i ruoli assegnati all'utente, anche se adesso non può usarli: un ruolo
+    sospeso non deve rendere l'account impersonabile da chi ha un rango più basso."""
     try:
-        ruoli = utente.ruoli_attivi
+        ruoli = list(utente.ruoli_assegnati)
     except AttributeError:
         ruoli = []
     if not ruoli:
@@ -191,7 +201,7 @@ def puo_impersonare(attore, target) -> bool:
     a = getattr(attore, "ruolo", None)
     if a not in IMPERSONATORI:
         return False
-    return _rango_massimo(target) <= ROLE_RANK.get(a, 0)
+    return rango_massimo(target) <= ROLE_RANK.get(a, 0)
 
 
 def puo_modificare_nome_di(attore, target) -> bool:
@@ -202,7 +212,7 @@ def puo_modificare_nome_di(attore, target) -> bool:
     a = getattr(attore, "ruolo", None)
     if a not in IMPERSONATORI:
         return False
-    return attore.pk == target.pk or _rango_massimo(target) <= ROLE_RANK.get(a, 0)
+    return attore.pk == target.pk or rango_massimo(target) <= ROLE_RANK.get(a, 0)
 
 
 def can_hijack(hijacker, hijacked) -> bool:

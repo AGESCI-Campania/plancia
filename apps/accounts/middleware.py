@@ -12,7 +12,7 @@ from django.http import HttpResponse, JsonResponse
 from django.template.loader import get_template
 from django.utils.crypto import constant_time_compare
 
-from apps.accounts.adapters import mfa_da_configurare
+from apps.accounts.adapters import applica_sessione, gruppi_letti_di_recente, mfa_da_configurare
 from apps.accounts.operatore import operatore_id
 
 # Percorsi esclusi: allauth headless (serve proprio a configurare la MFA), API (regola
@@ -28,12 +28,18 @@ _PERCORSI_ESCLUSI = (
 )
 
 
+# Letta da `frontend/src/api/http.ts`
+INTESTAZIONE_RUOLI = "X-Plancia-Ruoli-Da-Riverificare"
+
+
 class RuoloValidoMiddleware:
     """A ogni richiesta il ruolo in uso deve avere una nomina valida (`User.allinea_ruolo`).
 
     È l'unico punto che lo controlla: copre revoca, scadenza e sessioni già aperte per tutto ciò
     che viene dopo (API, MFA, manutenzione, admin, proxy). Va dopo `HijackUserMiddleware` e prima
-    di ogni controllo sul ruolo. Se chi sta impersonando perde il ruolo o cambia la password, la sessione finisce.
+    di ogni controllo sul ruolo. I ruoli ricevuti da Sestante valgono solo in una sessione aperta da lì e
+    con i gruppi letti da poco (D-12): se non si possono usare, le risposte dell'API lo dicono con
+    un'intestazione e la SPA propone di rientrare. Se chi sta impersonando perde il ruolo o cambia la password, la sessione finisce.
     """
 
     def __init__(self, get_response):
@@ -44,12 +50,21 @@ class RuoloValidoMiddleware:
             if self._impersonazione_non_piu_ammessa(request):
                 logout(request)
             else:
+                # Impersonando vale la sessione dell'operatore, già controllata qui sopra
+                if not request.session.get("hijack_history"):
+                    applica_sessione(request, request.user)
                 request.user.allinea_ruolo()
-        return self.get_response(request)
+        da_riverificare = request.user.is_authenticated and bool(request.user.ruoli_da_riverificare)
+        risposta = self.get_response(request)
+        if da_riverificare and request.path_info.startswith("/api/v1/"):
+            risposta[INTESTAZIONE_RUOLI] = "1"
+        return risposta
 
     def _impersonazione_non_piu_ammessa(self, request) -> bool:
-        from apps.accounts.models import User
-        from apps.accounts.roles import IMPERSONATORI
+        from allauth.account.internal.flows.login import AUTHENTICATION_METHODS_SESSION_KEY
+
+        from apps.accounts.models import Ruolo, User
+        from apps.accounts.roles import IMPERSONATORI, ROLE_RANK, rango_massimo
         from apps.accounts.services import ACCESSO_OPERATORE, IMPRONTA_PASSWORD
 
         storia = request.session.get("hijack_history")
@@ -64,7 +79,17 @@ class RuoloValidoMiddleware:
         impronta = accessi[0].get(IMPRONTA_PASSWORD)
         if impronta and not constant_time_compare(impronta, operatore.get_session_auth_hash()):
             return True
-        return not (operatore.is_superuser or IMPERSONATORI & set(operatore.ruoli_attivi))
+        operatore.sestante_in_sessione = gruppi_letti_di_recente(
+            accessi[0].get(AUTHENTICATION_METHODS_SESSION_KEY)
+        )
+        # Non basta un ruolo che impersona: deve bastare ancora per questa persona. Altrimenti, perso
+        # l'Admin ma non la Segreteria, si resterebbe nei panni di un Admin.
+        rango = max(
+            (ROLE_RANK[r] for r in IMPERSONATORI.intersection(operatore.ruoli_attivi)), default=0
+        )
+        if operatore.is_superuser:
+            rango = ROLE_RANK[Ruolo.ADMIN]
+        return not rango or rango_massimo(request.user) > rango
 
 
 class MFAEnforcementMiddleware:

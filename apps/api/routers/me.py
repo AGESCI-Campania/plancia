@@ -81,6 +81,7 @@ def nomina_schema(n: Nomina) -> NominaSchema:
         ruolo=ruolo_schema(n.ruolo),
         attiva=n.attiva,
         scaduta=bool(n.scadenza and n.scadenza < oggi),
+        sospesa=bool(n.da_sso and n.attiva and n.utente and n.utente.ruoli_sso_sospesi),
         scadenza=n.scadenza,
         edizione_id=n.edizione_id,
         edizione=str(n.edizione) if n.edizione_id else None,
@@ -145,6 +146,12 @@ def me_schema(request, user: User) -> MeEstesoSchema:
         ruoli_attivi=[
             RuoloSchema(chiave=chiave, etichetta=etichetta)
             for chiave, etichetta in user.ruoli_attivi_choices
+        ],
+        ruoli_da_riverificare=[
+            RuoloSchema(chiave="tecnico", etichetta="Tecnico")
+            if r == "tecnico"
+            else ruolo_schema(r)
+            for r in (user.ruoli_da_riverificare if operatore is None else [])
         ],
         is_staff_plancia=user.is_staff_plancia,
         is_superuser=user.is_superuser,

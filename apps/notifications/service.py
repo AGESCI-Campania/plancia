@@ -612,7 +612,7 @@ def login_da_invito_consentito(utente) -> bool:
 
     if utente.is_superuser or utente.has_usable_password() or is_mfa_enabled(utente):
         return False
-    ruoli = set(utente.ruoli_attivi) | {utente.ruolo}
+    ruoli = utente.ruoli_assegnati | {utente.ruolo}  # anche quelli di Sestante sospesi
     return not ruoli & {Ruolo.ADMIN, Ruolo.SEGRETERIA, Ruolo.INCARICATO_EG}
 
 

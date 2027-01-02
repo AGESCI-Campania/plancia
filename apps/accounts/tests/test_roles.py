@@ -6,10 +6,10 @@ import pytest
 from apps.accounts.models import Nomina, Ruolo
 from apps.accounts.roles import (
     ROLE_RANK,
-    _rango_massimo,
     categoria_compatibile,
     puo_impersonare,
     puo_nominare,
+    rango_massimo,
 )
 
 
@@ -82,28 +82,28 @@ class TestImpersonazione:
             def __init__(self, ruolo_attivo, ruoli_extra):
                 self.ruolo = ruolo_attivo
                 self.pk = id(self)
-                self._ruoli_attivi = [ruolo_attivo] + ruoli_extra
+                self._ruoli_assegnati = [ruolo_attivo] + ruoli_extra
 
             @property
-            def ruoli_attivi(self):
-                return self._ruoli_attivi
+            def ruoli_assegnati(self):
+                return self._ruoli_assegnati
 
         target = _FakeUserMultiRuolo(Ruolo.CSQ, [Ruolo.ADMIN])
         segreteria = _FakeUser(Ruolo.SEGRETERIA)
         assert puo_impersonare(segreteria, target) is False
 
-    def test_rango_massimo_con_ruoli_multipli(self):
+    def testrango_massimo_con_ruoli_multipli(self):
         class _FakeUserMultiRuolo:
             def __init__(self, ruoli):
                 self.ruolo = ruoli[0]
                 self.pk = id(self)
 
             @property
-            def ruoli_attivi(self):
+            def ruoli_assegnati(self):
                 return [Ruolo.CSQ, Ruolo.PGV]
 
         u = _FakeUserMultiRuolo([Ruolo.CSQ])
-        assert _rango_massimo(u) == ROLE_RANK[Ruolo.PGV]
+        assert rango_massimo(u) == ROLE_RANK[Ruolo.PGV]
 
 
 @pytest.mark.django_db

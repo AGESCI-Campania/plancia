@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any
 
 from django.core.exceptions import ObjectDoesNotExist, PermissionDenied, ValidationError
 from ninja import Schema
+from ninja.errors import HttpError
 
 if TYPE_CHECKING:
     from ninja import NinjaAPI
@@ -43,7 +44,14 @@ def registra_gestori(api: NinjaAPI) -> None:
     from apps.evaluations.actions import AzioneNonConsentita, PermessoNegato
 
     def _risposta(request, stato: int, corpo: dict[str, Any]):
+        # Il permesso può mancare solo perché va riletto da Sestante: la SPA non scarta le modifiche
+        if stato == 403 and getattr(request.user, "ruoli_da_riverificare", None):
+            corpo = {**corpo, "sestante_da_riverificare": True}
         return api.create_response(request, corpo, status=stato)
+
+    @api.exception_handler(HttpError)
+    def _http_error(request, exc):
+        return _risposta(request, exc.status_code, {"detail": str(exc)})
 
     @api.exception_handler(MfaDaConfigurare)
     def _mfa_da_configurare(request, exc):

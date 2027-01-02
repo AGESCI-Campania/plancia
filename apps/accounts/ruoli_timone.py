@@ -65,7 +65,7 @@ def _ruoli(u: User, nomine: list[Nomina]) -> list[dict[str, Any]]:
         }
         for n in sorted(valide, key=lambda n: (-ROLE_RANK.get(n.ruolo, 0), n.pk))
     ]
-    if u.tecnico:
+    if u.tecnico_valido:
         ruoli.append(
             {
                 "codice": "TECNICO",

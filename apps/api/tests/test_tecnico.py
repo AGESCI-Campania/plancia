@@ -88,12 +88,12 @@ def test_dato_e_tolto_dal_gruppo(tecnico):
     assert not tecnico.tecnico and not tecnico.puo_aggiornare_server
 
 
-def test_si_somma_al_ruolo(utenti, client_di):
+def test_si_somma_al_ruolo(utenti):
     u = utenti["crp"]
     _sync_ruoli_globali(u, ["tecnici"])
     u.refresh_from_db()
     assert u.ruolo == Ruolo.CRP and not u.solo_tecnico
-    c = client_di("crp")
+    c = _sessione(u)
     assert c.get(BASE).status_code == 200
     assert c.get("/api/v1/diari").status_code == 200
     assert c.get("/api/v1/impostazioni").status_code == 403
@@ -107,7 +107,9 @@ def test_con_la_password_serve_la_mfa(tecnico):
     Authenticator.objects.create(
         user=tecnico, type=Authenticator.Type.TOTP, data={"secret": "A" * 16}
     )
-    assert c.get(BASE).status_code == 200
+    # Con la MFA entra, ma il permesso resta legato a Sestante (D-12)
+    assert c.get("/api/v1/helpdesk").status_code == 200
+    assert c.get(BASE).status_code == 403
 
 
 # ── Cosa vede ───────────────────────────────────────────────────────────────
@@ -269,11 +271,11 @@ def _password_appena_confermata(u: User) -> Client:
 
 
 def test_la_password_non_basta_a_chi_ha_il_permesso_da_sestante(tecnico, db):
-    assert _chiedi(_password_appena_confermata(tecnico)).status_code == 401
+    assert _chiedi(_password_appena_confermata(tecnico)).status_code == 403
     admin = User.objects.create_user(username="a@test.it", email="a@test.it")
     _sync_ruoli_globali(admin, ["admin-multipiattaforma"])
     admin.refresh_from_db()
-    assert _chiedi(_password_appena_confermata(admin)).status_code == 401
+    assert _chiedi(_password_appena_confermata(admin)).status_code == 403
 
 
 def test_la_password_basta_all_admin_nominato_in_plancia(db):
