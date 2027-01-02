@@ -12,7 +12,7 @@ COPY frontend/ ./
 # Solo la build di Vite: il typecheck (vue-tsc) si fa in sviluppo e nei test, qui costa memoria
 RUN npx vite build
 
-FROM nginx:1.30.6-alpine
+FROM nginx:1.30.9-alpine
 COPY deploy/nginx/default.conf.template /etc/nginx/templates/default.conf.template
 COPY deploy/nginx/proxy-django.inc deploy/nginx/sicurezza-spa.inc /etc/nginx/conf.d/
 COPY --from=build /src/frontend/dist /usr/share/nginx/html
