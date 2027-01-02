@@ -193,8 +193,11 @@ def invia_inviti_diario(request, diario_id: int, payload: InviaInvitiDiarioIn):
 
     richiedi_staff(request.auth)
     diario = get_object_or_404(Diario, pk=diario_id)
-    service.accoda_inviti_diario(diario, list(payload.ruoli))
-    return Status(202, {"detail": "Inviti accodati per l'invio."})
+    motivi = service.accoda_inviti_diario(diario, list(payload.ruoli))
+    dettaglio = "Inviti accodati per l'invio."
+    if motivi:
+        dettaglio += " Non inviati: " + " ".join(motivi)
+    return Status(202, {"detail": dettaglio})
 
 
 # ---------------------------------------------------------------------------
@@ -245,7 +248,8 @@ def reinvia(request, invito_id: int):
     service.verifica_reinvio(user, invito)
     nuovo = service.reinvia_invito(invito)
     return {
-        "detail": f"Invito reinviato a {_email_reale(invito.utente.email) or 'destinatario'}.",
+        "detail": "Invito reinviato a "
+        f"{service.destinatario_invito(invito.utente, invito.ruolo_target, invito.diario)}.",
         "invito": _invito(nuovo),
     }
 

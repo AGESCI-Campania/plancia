@@ -36,6 +36,19 @@ def _link_attivazione(token) -> str:
     return f"{base}/invito/{token}"
 
 
+def _email_vera(email: str | None) -> str:
+    return "" if not email or email.endswith("@noemail.internal") else email
+
+
+def destinatario_invito(utente, ruolo_target: str, diario) -> str:
+    """A chi arriva l'invito: un Capo Squadriglia senza email lo riceve dal suo Capo Reparto."""
+    if email := _email_vera(utente.email):
+        return email
+    if ruolo_target == "csq" and diario is not None and diario.crp is not None:
+        return _email_vera(diario.crp.email)
+    return ""
+
+
 def invia_invito(invito: Invito, backend_tipo: str = "standard") -> bool:
     """Invia l'email di invito e aggiorna lo stato.
 
@@ -71,9 +84,24 @@ def invia_invito(invito: Invito, backend_tipo: str = "standard") -> bool:
         )
 
     # Non inviare se l'email è un placeholder interno
-    email_dest = utente.email
-    if not email_dest or email_dest.endswith("@noemail.internal"):
-        return False
+    email_dest = _email_vera(utente.email)
+    if not email_dest:
+        if invito.diario is None or not destinatario_invito(
+            utente, invito.ruolo_target, invito.diario
+        ):
+            return False
+        return _invia_riepilogo_csq_a_crp(
+            crp=invito.diario.crp,
+            diario_ref=invito.diario,
+            squadriglie=[
+                {
+                    "nome_csq": f"{contesto['nome']} {contesto['cognome']}",
+                    "squadriglia": invito.diario.squadriglia.nome,
+                    "link_attivazione": contesto["link_attivazione"],
+                }
+            ],
+            backend_tipo=backend_tipo,
+        )
 
     try:
         msg = _MailMessageClass(
@@ -111,6 +139,11 @@ def crea_e_invia_invito(diario, utente, ruolo_target: str, tipo: str | None = No
 
 def reinvia_invito(invito: Invito) -> Invito:
     """Crea un nuovo Invito (stesso tipo) invalidando il precedente e lo invia."""
+    from django.core.exceptions import ValidationError
+
+    if not destinatario_invito(invito.utente, invito.ruolo_target, invito.diario):
+        # Il link già consegnato deve continuare a valere
+        raise ValidationError({"__all__": ["Manca un'email a cui mandare l'invito."]})
     invito.stato = StatoInvito.SCADUTO
     invito.save(update_fields=["stato"])
     return crea_e_invia_invito(invito.diario, invito.utente, invito.ruolo_target, tipo=invito.tipo)
@@ -149,11 +182,14 @@ def _ha_credenziali(utente) -> bool:
     )
 
 
-def _stessa_persona(a, b) -> bool:
-    def nome(s):
-        return " ".join(f"{s.nome} {s.cognome}".casefold().split())
-
-    return a.categoria == b.categoria and bool(nome(a)) and nome(a) == nome(b)
+def account_usato(utente) -> bool:
+    return bool(
+        utente.ruoli_assegnati
+        or utente.last_login
+        or utente.is_superuser
+        or utente.tecnico
+        or _ha_credenziali(utente)
+    )
 
 
 def crea_o_ottieni_utente_per_socio(socio, ruolo: str):
@@ -168,10 +204,9 @@ def crea_o_ottieni_utente_per_socio(socio, ruolo: str):
     """
     from django.contrib.auth import get_user_model
     from django.core.exceptions import ValidationError
-    from django.db import transaction
 
     from apps.accounts.services import azzera_accesso_non_verificato
-    from apps.diaries.models import Diario
+    from apps.imports.services import stessa_persona, trasferisci_utente_provvisorio
     from apps.org.models import Categoria, Socio
 
     User = get_user_model()
@@ -191,14 +226,12 @@ def crea_o_ottieni_utente_per_socio(socio, ruolo: str):
     if esistente is not None:
         precedente = esistente.socio
         di_altri = precedente is not None and not (
-            precedente.provvisorio and _stessa_persona(precedente, socio)
+            precedente.provvisorio and stessa_persona(precedente, socio)
         )
         mai_usato = (
             precedente is not None
             and precedente.categoria == Categoria.RAGAZZO
-            and not esistente.ruoli_assegnati
-            and not _ha_altri_ruoli(esistente)
-            and not _ha_credenziali(esistente)
+            and not account_usato(esistente)
         )
         if ragazzo and (di_altri or _ha_altri_ruoli(esistente) or _ha_credenziali(esistente)):
             email = _email_placeholder(socio.codice_socio)
@@ -211,12 +244,12 @@ def crea_o_ottieni_utente_per_socio(socio, ruolo: str):
             )
         else:
             azzera_accesso_non_verificato(esistente)
-            with transaction.atomic():
+            if precedente is not None:
+                trasferisci_utente_provvisorio(precedente, socio)
+                esistente.refresh_from_db()
+            else:
                 esistente.socio = socio
                 esistente.save(update_fields=["socio"])
-                if precedente is not None:
-                    Diario.objects.filter(crp=precedente).update(crp=socio)
-                    Diario.objects.filter(csq=precedente).update(csq=socio)
             return esistente
     if User.objects.filter(username=socio.codice_socio).exists():
         raise ValidationError(
@@ -590,7 +623,10 @@ def avvia_invio_inviti_edizione(edizione, tipo: str, backend_tipo: str = "massiv
 
 
 def accoda_inviti_diario(diario, ruoli: list[str] | None = None) -> list[str]:
-    """Accoda l'invio degli inviti mancanti di un diario (Capo Squadriglia e/o Capo Reparto)."""
+    """Accoda l'invio degli inviti mancanti di un diario (Capo Squadriglia e/o Capo Reparto).
+
+    Restituisce i motivi degli inviti che non possono partire; se non ne parte nessuno, è un errore.
+    """
     from django.core.exceptions import ValidationError
 
     from apps.notifications.tasks import task_invia_inviti_bulk
@@ -599,13 +635,27 @@ def accoda_inviti_diario(diario, ruoli: list[str] | None = None) -> list[str]:
     non_validi = [r for r in ruoli if r not in RUOLI_INVITO_DIARIO]
     if non_validi:
         raise ValidationError({"ruoli": [f"Ruolo non valido: {', '.join(non_validi)}."]})
+    possibili, motivi = [], []
     for ruolo in ruoli:
-        # Senza account l'invito non partirebbe: meglio un errore subito che un invio saltato
+        # Meglio dirlo subito che saltare l'invio senza avvisare
+        chi = "Capo Squadriglia" if ruolo == "csq" else "Capo Reparto"
         socio = diario.csq if ruolo == "csq" else diario.crp
-        if socio is not None and socio.email:
-            crea_o_ottieni_utente_per_socio(socio, ruolo)
-    task_invia_inviti_bulk.delay(diario.pk, ruoli)
-    return ruoli
+        if socio is None:
+            motivi.append(f"{chi}: manca sul diario.")
+            continue
+        try:
+            utente = crea_o_ottieni_utente_per_socio(socio, ruolo)
+        except ValidationError as exc:
+            motivi.append(f"{chi}: {' '.join(exc.messages)}")
+            continue
+        if destinatario_invito(utente, ruolo, diario):
+            possibili.append(ruolo)
+        else:
+            motivi.append(f"{chi}: manca un'email a cui mandare l'invito.")
+    if not possibili:
+        raise ValidationError({"ruoli": motivi})
+    task_invia_inviti_bulk.delay(diario.pk, possibili)
+    return motivi
 
 
 def verifica_reinvio(user, invito: Invito) -> None:

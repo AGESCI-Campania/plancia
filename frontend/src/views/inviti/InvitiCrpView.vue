@@ -9,7 +9,7 @@ import { api, ErroreApi } from '@/api/http'
 import IconaBs from '@/components/IconaBs.vue'
 import StatoCaricamento from '@/components/StatoCaricamento.vue'
 import InvitiBadgeInvito from '@/components/inviti/InvitiBadgeInvito.vue'
-import { mostraEmail } from '@/components/utenti/formato'
+import { messaggioErrore, mostraEmail } from '@/components/utenti/formato'
 import type { InvitiCrp } from '@/components/utenti/tipi'
 import { conferma } from '@/composables/conferma'
 import { useRichiesta } from '@/composables/richiesta'
@@ -31,7 +31,7 @@ async function reinvia(invitoId: number, squadriglia: string): Promise<void> {
     avvisi.mostra(r.detail)
     await inviti.esegui()
   } catch (e) {
-    avvisi.mostra(e instanceof ErroreApi ? e.message : 'Reinvio non riuscito.', 'danger')
+    avvisi.mostra(e instanceof ErroreApi ? messaggioErrore(e.message, e.errori) : 'Reinvio non riuscito.', 'danger')
   } finally {
     inCorso.value = null
   }

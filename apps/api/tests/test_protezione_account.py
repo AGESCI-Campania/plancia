@@ -432,3 +432,149 @@ def test_import_con_la_stessa_email_per_ragazzo_e_capo(org, edizione, tmp_path):
             assert Diario.objects.get(edizione=edizione, squadriglia__nome=nome).crp == capo
         prima, seconda = RigaImportazione.objects.order_by("-pk")[:2][::-1]
         assert prima.note == "" and "Account non creato per Verdi Bice" in seconda.note
+
+
+# ── Quarta revisione: riconciliazione e inviti ──────────────────────────────
+
+
+def _riga_da_riconciliare(org, diario, nome="SOCIO, MARIO"):
+    """Diario con un Capo Reparto provvisorio, come dopo l'import; restituisce (riga, provvisorio)."""
+    from apps.imports.models import LogImportazione, RigaImportazione, StatoMatch, TipoImport
+
+    provvisorio = _provvisorio(org, "capo", "Mario")
+    diario.crp = provvisorio
+    diario.save(update_fields=["crp"])
+    log = LogImportazione.objects.create(
+        tipo=TipoImport.SQUADRIGLIE, edizione=diario.edizione, totale=1, da_riconciliare=1
+    )
+    riga = RigaImportazione.objects.create(
+        log=log,
+        numero=1,
+        stato_match=StatoMatch.DA_RICONCILIARE,
+        dati_grezzi={
+            "Codice": diario.csq.codice_socio,
+            "EmailReferente": "casa@test.it",
+            "NomeReferente": nome,
+        },
+    )
+    return riga, provvisorio
+
+
+def _attivo(provvisorio):
+    u = crea_o_ottieni_utente_per_socio(provvisorio, "crp")
+    Nomina.objects.create(utente=u, ruolo=Ruolo.CRP, socio=provvisorio)
+    return u
+
+
+@pytest.mark.parametrize("nome_csv", ["SOCIO, MARIO", ""])
+def test_riprova_non_da_l_account_a_un_altra_persona(client_di, org, diario, nome_csv):
+    riga, provvisorio = _riga_da_riconciliare(org, diario, nome_csv)
+    mario = _attivo(provvisorio)
+    anna = _socio(org, "casa@test.it", "710030", "capo")
+    c = client_di("admin")
+    r = c.post(f"/api/v1/importazioni/log/{riga.log_id}/riprova")
+    assert r.status_code == 200 and r.json()["risolte"] == 0 and r.json()["ancora_aperte"] == 1
+    r = c.post(
+        f"/api/v1/importazioni/righe/{riga.pk}/riconcilia", **json_body({"socio_pk": anna.pk})
+    )
+    assert r.status_code == 422 and "già usato" in r.json()["errori"]["__all__"][0]
+    mario.refresh_from_db()
+    diario.refresh_from_db()
+    assert mario.socio == provvisorio and diario.crp == provvisorio
+
+
+@pytest.mark.parametrize("via", ["riprova", "riconcilia", "nomina"])
+def test_la_stessa_persona_conserva_ruolo_e_diari(client_di, org, diario, via):
+    riga, provvisorio = _riga_da_riconciliare(org, diario)
+    mario = _attivo(provvisorio)
+    reale = _socio(org, "casa@test.it", "710031", "capo")
+    reale.nome = "Mariò"
+    reale.save()
+    c = client_di("admin")
+    if via == "riprova":
+        r = c.post(f"/api/v1/importazioni/log/{riga.log_id}/riprova")
+        assert r.json()["risolte"] == 1
+    elif via == "riconcilia":
+        r = c.post(
+            f"/api/v1/importazioni/righe/{riga.pk}/riconcilia", **json_body({"socio_pk": reale.pk})
+        )
+        assert r.status_code == 200
+    else:
+        assert crea_o_ottieni_utente_per_socio(reale, "crp") == mario
+    mario = User.objects.get(pk=mario.pk)
+    diario.refresh_from_db()
+    assert mario.socio == reale and diario.crp == reale
+    assert list(mario.ruoli_attivi) == [Ruolo.CRP] and mario.nomine.get().socio == reale
+
+
+@pytest.mark.parametrize("usato", [True, False])
+def test_provvisorio_e_reale_con_due_account(client_di, org, diario, usato):
+    riga, provvisorio = _riga_da_riconciliare(org, diario)
+    primo = _attivo(provvisorio) if usato else crea_o_ottieni_utente_per_socio(provvisorio, "crp")
+    reale = _socio(org, "vera@test.it", "710032", "capo")
+    reale.nome = "Mario"
+    reale.save()
+    secondo = crea_o_ottieni_utente_per_socio(reale, "crp")
+    r = client_di("admin").post(
+        f"/api/v1/importazioni/righe/{riga.pk}/riconcilia", **json_body({"socio_pk": reale.pk})
+    )
+    assert r.status_code == (422 if usato else 200), r.content
+    primo.refresh_from_db()
+    secondo.refresh_from_db()
+    diario.refresh_from_db()
+    assert secondo.socio == reale and primo.is_active is usato
+    assert diario.crp == (provvisorio if usato else reale)
+
+
+@pytest.fixture
+def coda_finta(monkeypatch):
+    from apps.notifications import tasks
+
+    chiamate: list = []
+    for nome in ("task_invia_inviti_bulk", "task_invia_invito"):
+        monkeypatch.setattr(
+            getattr(tasks, nome), "delay", lambda *a, **k: chiamate.append(a), raising=False
+        )
+    return chiamate
+
+
+def test_invito_di_un_ragazzo_senza_email_arriva_al_capo_reparto(
+    client_di, diario, coda_finta, mailoutbox
+):
+    from apps.notifications.service import invia_invito
+
+    u = diario.csq.utente
+    u.email = "noemail.1@noemail.internal"
+    u.save(update_fields=["email"])
+    diario.crp.email = "capo@test.it"
+    diario.crp.save(update_fields=["email"])
+    invito = Invito.objects.create(
+        diario=diario, utente=u, ruolo_target=Ruolo.CSQ, tipo=TipoInvito.CODICE_SOCIO
+    )
+    r = client_di("admin").post(f"/api/v1/notifiche/inviti/{invito.pk}/reinvia")
+    assert r.status_code == 200 and "capo@test.it" in r.json()["detail"]
+    nuovo = Invito.objects.get(pk=r.json()["invito"]["id"])
+    assert invia_invito(nuovo) is True
+    assert mailoutbox[-1].to == ["capo@test.it"] and str(nuovo.token) in mailoutbox[-1].body
+
+    # Senza nessuna email: errore, e il link di prima vale ancora
+    diario.crp.email = ""
+    diario.crp.save(update_fields=["email"])
+    r = client_di("admin").post(f"/api/v1/notifiche/inviti/{nuovo.pk}/reinvia")
+    assert r.status_code == 422
+    nuovo.refresh_from_db()
+    assert nuovo.stato == StatoInvito.INVIATO
+
+
+def test_un_invito_impossibile_non_ferma_l_altro(client_di, org, diario, coda_finta):
+    altro = crea_o_ottieni_utente_per_socio(_socio(org, "casa@test.it", "710040", "capo"), "crp")
+    assert altro.pk
+    capo = _socio(org, "casa@test.it", "710041", "capo")
+    diario.crp = capo
+    diario.save(update_fields=["crp"])
+    url = f"/api/v1/notifiche/diari/{diario.pk}/inviti"
+    c = client_di("admin")
+    r = c.post(url, **json_body({"ruoli": ["csq", "crp"]}))
+    assert r.status_code == 202 and "Capo Reparto" in r.json()["detail"]
+    assert coda_finta == [(diario.pk, ["csq"])]
+    assert c.post(url, **json_body({"ruoli": ["crp"]})).status_code == 422

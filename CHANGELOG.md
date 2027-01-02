@@ -20,6 +20,9 @@ indicate qui.
   nomine e Sestante. Un invito da Capo Reparto non parte se l'email è già dell'account di un altro socio.
 - **Importazione delle squadriglie**: se un ragazzo ha la stessa email di un capo, l'email resta al capo e il
   ragazzo inserisce la sua all'attivazione. Se un account non si può creare, il motivo è nella nota della riga.
+- **Riconciliazione dei Capi Reparto**: chi era già attivo conserva ruolo, diari e accesso. Un account già usato
+  passa solo a un socio con lo stesso nome; negli altri casi Plancia spiega cosa correggere.
+- **Inviti**: se un Capo Squadriglia non ha un'email, l'invito singolo e il reinvio arrivano al suo Capo Reparto.
 - **Per chi amministra**: il database cambia (una migrazione) e non ci sono variabili nuove. Deve esserci almeno
   un Admin nominato in Plancia o un superutente, per entrare anche quando Sestante non risponde.
 

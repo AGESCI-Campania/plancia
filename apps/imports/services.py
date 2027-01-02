@@ -10,6 +10,7 @@ import csv
 import io
 import os
 import time
+import unicodedata
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -170,8 +171,22 @@ def riprova_anomalie(log: LogImportazione) -> tuple[int, int]:
         if trovato and getattr(crp_socio, "provvisorio", False):
             trovato = False
             crp_socio = None
+        # L'email può essere di due persone: se il nome non coincide decide chi amministra
+        if (
+            trovato
+            and crp_raw
+            and not stesso_nome(crp_raw, f"{crp_socio.nome} {crp_socio.cognome}")
+        ):
+            trovato = False
         if trovato:
-            aggiorna_diario_crp(riga, crp_socio)
+            try:
+                with transaction.atomic():
+                    aggiorna_diario_crp(riga, crp_socio)
+            except ValidationError as exc:
+                riga.note = " ".join(exc.messages)[:255]
+                riga.save(update_fields=["note"])
+                trovato = False
+        if trovato:
             riga.socio_match = crp_socio
             riga.stato_match = StatoMatch.OK
             riga.note = f"Riconciliato automaticamente (riprova) → {crp_socio}"
@@ -195,8 +210,8 @@ def messaggio_riprova(risolte: int, ancora_aperte: int) -> str:
             f" Ne restano {ancora_aperte} da riconciliare manualmente." if ancora_aperte else ""
         )
     return (
-        f"Nessuna anomalia risolta. I {ancora_aperte} Capi Reparto non sono ancora presenti nel DB. "
-        "Eseguire l'import capi o inserire i capi mancanti, poi riprovare."
+        f"Nessuna anomalia risolta: restano {ancora_aperte} Capi Reparto non presenti tra i capi, o "
+        "presenti con un altro nome. Importa i capi mancanti e riprova, oppure riconcilia le righe a mano."
     )
 
 
@@ -233,10 +248,70 @@ def aggiorna_diario_crp(riga: RigaImportazione, crp_socio) -> None:
         trasferisci_utente_provvisorio(prov, crp_socio)
 
 
-def trasferisci_utente_provvisorio(provvisorio, reale) -> None:
-    """Sposta l'account utente dal Socio provvisorio a quello reale, poi elimina il provvisorio."""
-    if hasattr(provvisorio, "utente") and provvisorio.utente is not None:
-        utente = provvisorio.utente
-        utente.socio = reale
-        utente.save(update_fields=["socio"])
+def stesso_nome(a: str, b: str) -> bool:
+    """Confronta due nomi completi senza badare a maiuscole, accenti, apostrofi e ordine."""
+
+    def parole(nome: str) -> list[str]:
+        base = unicodedata.normalize("NFKD", nome.casefold())
+        pulito = "".join(c for c in base if c.isalnum() or c.isspace() or c == "-")
+        return sorted(pulito.replace("-", " ").split())
+
+    return bool(parole(a)) and parole(a) == parole(b)
+
+
+def stessa_persona(a: Socio, b: Socio) -> bool:
+    return a.categoria == b.categoria and stesso_nome(
+        f"{a.nome} {a.cognome}", f"{b.nome} {b.cognome}"
+    )
+
+
+@transaction.atomic
+def trasferisci_utente_provvisorio(provvisorio: Socio, reale: Socio) -> None:
+    """Passa account, nomine e diari dal Socio provvisorio a quello reale, poi elimina il provvisorio.
+
+    Un account già usato passa solo a chi ha lo stesso nome: l'email può essere di due persone, e
+    chi lo usa riceverebbe i ruoli dell'altra. Negli altri casi solleva `ValidationError`.
+    """
+    from apps.accounts.models import Nomina
+    from apps.diaries.models import Diario
+    from apps.notifications.models import Invito, StatoInvito
+    from apps.notifications.service import account_usato
+
+    utente = getattr(provvisorio, "utente", None)
+    altro = getattr(reale, "utente", None)
+    if utente is not None:
+        usato = account_usato(utente)
+        if usato and not stessa_persona(provvisorio, reale):
+            raise ValidationError(
+                {
+                    "__all__": [
+                        f"L'account è già usato da {provvisorio.nome} {provvisorio.cognome}, che non ha "
+                        f"lo stesso nome di {reale.nome} {reale.cognome}. Se è la stessa persona, "
+                        "correggi prima il nome del socio provvisorio."
+                    ]
+                }
+            )
+        if altro is not None and altro.pk != utente.pk:
+            if usato:
+                raise ValidationError(
+                    {
+                        "__all__": [
+                            f"{reale.nome} {reale.cognome} ha due account già usati "
+                            f"({altro.email} e {utente.email}): vanno uniti a mano."
+                        ]
+                    }
+                )
+            # Mai usato: resta quello del Socio reale
+            Invito.objects.filter(utente=utente, stato=StatoInvito.INVIATO).update(
+                stato=StatoInvito.SCADUTO
+            )
+            utente.socio, utente.is_active = None, False
+            utente.save(update_fields=["socio", "is_active"])
+        else:
+            utente.socio = reale
+            utente.save(update_fields=["socio"])
+    # Prima di eliminarlo: le nomine andrebbero via con lui
+    Nomina.objects.filter(socio=provvisorio).update(socio=reale)
+    Diario.objects.filter(crp=provvisorio).update(crp=reale)
+    Diario.objects.filter(csq=provvisorio).update(csq=reale)
     provvisorio.delete()

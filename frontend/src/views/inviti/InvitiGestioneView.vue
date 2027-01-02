@@ -166,7 +166,7 @@ async function reinvia(r: RigaInviti, id: number): Promise<void> {
     avvisi.mostra(esito.detail)
     void elenco.esegui()
   } catch (e) {
-    avvisi.mostra(e instanceof ErroreApi ? e.message : 'Reinvio non riuscito.', 'danger')
+    avvisi.mostra(e instanceof ErroreApi ? messaggioErrore(e.message, e.errori) : 'Reinvio non riuscito.', 'danger')
   }
 }
 
