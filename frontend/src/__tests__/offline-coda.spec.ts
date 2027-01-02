@@ -99,6 +99,9 @@ describe('trasportoOffline', () => {
     risposte = [{ status: 403, body: { detail: 'No', sestante_da_riverificare: true } }]
     expect(await coda.sincronizzaCoda()).toBe(1)
     expect((await db.coda.toArray()).map((v) => [v.percorso, v.stato])).toEqual([['/diari/1/moduli/anagrafica', 'attesa']])
+    // Il giro automatico aspetta, quello chiesto dalla persona riprova subito
+    expect(await coda.sincronizzaCoda({ automatica: true })).toBe(1)
+    expect(await coda.sincronizzaCoda()).toBe(0)
   })
 
   it.each(['mfa_da_configurare', 'sestante_da_riverificare'])('con %s la modifica resta in attesa, un altro 403 la rifiuta', async (motivo) => {

@@ -216,20 +216,29 @@ async function inviaVoce(voce: VoceCoda): Promise<'continua' | 'salta' | 'ferma'
 }
 
 let inCorso: Promise<number> | null = null
+/** Voci che aspettano Sestante: il giro automatico le riprova ogni mezz'ora, non ogni minuto. */
+const riprovaDopo = new Map<number, number>()
+const ATTESA_SESTANTE = 30 * 60_000
 
 /** Invia la coda in ordine; restituisce quante voci restano da inviare. */
-export function sincronizzaCoda(): Promise<number> {
+export function sincronizzaCoda({ automatica = false } = {}): Promise<number> {
   inCorso ??= (async () => {
     sincronizzazioneInCorso.value = true
     try {
-      const saltate = new Set<number>()
+      const adesso = Date.now()
+      const saltate = new Set<number>(
+        automatica ? [...riprovaDopo].filter(([, quando]) => quando > adesso).map(([id]) => id) : [],
+      )
       for (;;) {
         const prossima = (await db.coda.where('stato').equals('attesa').sortBy('id')).filter((v) => !saltate.has(v.id!))
         if (!prossima.length) break
         let fermato = false
         for (const voce of prossima) {
           const esito = await inviaVoce(voce)
-          if (esito === 'salta') saltate.add(voce.id!)
+          if (esito === 'salta') {
+            saltate.add(voce.id!)
+            riprovaDopo.set(voce.id!, adesso + ATTESA_SESTANTE)
+          } else riprovaDopo.delete(voce.id!)
           if (esito === 'ferma') {
             fermato = true
             break
@@ -255,7 +264,7 @@ export function avviaSincronizzazione(): void {
   const prova = () => {
     // Sotto la versione minima la coda la invia la versione nuova (D-10, AvvisoVersione.vue)
     if (useSitoStore().troppoVecchia) return
-    if (navigator.onLine && voci.value.some((v) => v.stato === 'attesa')) void sincronizzaCoda()
+    if (navigator.onLine && voci.value.some((v) => v.stato === 'attesa')) void sincronizzaCoda({ automatica: true })
   }
   window.addEventListener('online', prova)
   document.addEventListener('visibilitychange', () => {

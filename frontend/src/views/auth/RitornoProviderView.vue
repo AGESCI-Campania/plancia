@@ -11,14 +11,15 @@ const route = useRoute()
 const router = useRouter()
 
 onMounted(async () => {
-  if (route.query.error) {
+  await sessione.carica()
+  // Rientro annullato da chi aveva già una sessione (D-12): si torna alla pagina di prima
+  if (route.query.error && !sessione.autenticato) {
     await router.replace({
       name: 'accesso',
       query: { errore: 'Accesso con il provider non riuscito o annullato.' },
     })
     return
   }
-  await sessione.carica()
   if (sessione.autenticato) await vaiDopoAccesso(router, route.query.next)
   else if (sessione.passoInSospeso === 'mfa_authenticate') await router.replace({ name: 'accesso-mfa', query: route.query.next ? { next: route.query.next } : {} })
   else
