@@ -304,10 +304,10 @@ Al termine dell'edizione, dal server:
 
 ```bash
 # Genera i PDF di tutti i diari e l'Excel degli esiti e li carica su Drive
-docker compose exec web python manage.py archivia_edizione --edizione 1 --genera
+docker compose exec web uv run python manage.py archivia_edizione --edizione 1 --genera
 
 # (Dopo la verifica) elimina le foto e segna l'edizione come archiviata
-docker compose exec web python manage.py archivia_edizione --edizione 1 --purga --conferma
+docker compose exec web uv run python manage.py archivia_edizione --edizione 1 --purga --conferma
 ```
 
 `--purga` elimina fisicamente le foto (dati di minori) mantenendo i link esterni come testo; PDF
