@@ -6,6 +6,12 @@ Una sezione per release, dalla più recente. Dalle prossime versioni il formato 
 nuova; le note della GitHub Release si copiano da qui. Le variabili nuove di `.env.template` vanno
 indicate qui.
 
+## v3.4.1 — 2027-01-02
+
+- **Sicurezza e stabilità**: aggiornati nginx (1.30.9) e Python (3.14.11), versioni correttive della
+  stessa serie. Le funzioni non cambiano.
+- **Per chi amministra**: il database non cambia e non ci sono variabili nuove.
+
 ## v3.4.0 — 2027-01-01
 
 - **L'app si aggiorna da sola**: quando la apri installa la versione nuova prima di mostrare le pagine,
