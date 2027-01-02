@@ -11,6 +11,7 @@ import IconaBs from '@/components/IconaBs.vue'
 import SaltaAlContenuto from '@/components/SaltaAlContenuto.vue'
 import { mostraEmail } from '@/components/utenti/formato'
 import { useOnline } from '@/composables/online'
+import AvvisoRuoliSestante from '@/components/AvvisoRuoliSestante.vue'
 import AvvisoVersione from '@/components/AvvisoVersione.vue'
 import BarraInferiore from '@/layouts/BarraInferiore.vue'
 import { voceAttiva, vociMenu } from '@/layouts/menu'
@@ -130,6 +131,7 @@ async function terminaImpersonazione(): Promise<void> {
         Torna al tuo account
       </button>
     </div>
+    <AvvisoRuoliSestante />
     <div
       v-if="sito.sito?.manutenzione?.attiva"
       class="alert theme-danger rounded-0 mb-0 py-2"

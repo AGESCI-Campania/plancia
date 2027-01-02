@@ -3893,6 +3893,11 @@ export interface components {
             puo_modificare_nome: boolean;
             /** Ruoli Attivi */
             ruoli_attivi: components["schemas"]["RuoloSchema"][];
+            /**
+             * Ruoli Da Riverificare
+             * @default []
+             */
+            ruoli_da_riverificare: components["schemas"]["RuoloSchema"][];
             ruolo: components["schemas"]["RuoloSchema"];
             socio?: components["schemas"]["SocioBreveSchema"] | null;
             /**
@@ -4005,6 +4010,11 @@ export interface components {
             scadenza?: string | null;
             /** Scaduta */
             scaduta: boolean;
+            /**
+             * Sospesa
+             * @default false
+             */
+            sospesa: boolean;
         };
         /**
          * OAuthAvvioInSchema

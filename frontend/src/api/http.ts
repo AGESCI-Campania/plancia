@@ -27,6 +27,13 @@ export function leggiCookie(nome: string): string {
   return coppia ? decodeURIComponent(coppia.slice(nome.length + 1)) : ''
 }
 
+/** Il server lo dice in ogni risposta se un ruolo ricevuto da Sestante va riletto (D-12). */
+const INTESTAZIONE_RUOLI = 'X-Plancia-Ruoli-Da-Riverificare'
+let avvisaRuoli: (() => void) | null = null
+export function quandoRuoliDaRiverificare(avvisa: () => void): void {
+  avvisaRuoli = avvisa
+}
+
 const METODI_SICURI = new Set(['GET', 'HEAD', 'OPTIONS'])
 
 export interface OpzioniRichiesta {
@@ -99,6 +106,7 @@ export async function richiesta<T = unknown>(url: string, opzioni: OpzioniRichie
     throw new ErroreApi(0, 'Sei offline o il server non risponde.')
   }
 
+  if (risposta.headers.get(INTESTAZIONE_RUOLI)) avvisaRuoli?.()
   if (risposta.status === 204) return null as T
   const tipo = risposta.headers.get('Content-Type') ?? ''
   const dati: unknown = tipo.includes('json') ? await risposta.json().catch(() => null) : null

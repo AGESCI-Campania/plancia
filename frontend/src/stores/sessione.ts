@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
 import { allauth, type Flusso, type RispostaAllauth } from '@/api/allauth'
-import { api, ErroreApi } from '@/api/http'
+import { api, ErroreApi, quandoRuoliDaRiverificare } from '@/api/http'
 import type { FlagMenu, Me } from '@/api/tipi'
 import { conferma } from '@/composables/conferma'
 import { associaUtente, dimenticaLetture, inAttesa, sincronizzaCoda, svuotaDatiOffline } from '@/offline/coda'
@@ -38,6 +38,16 @@ export const useSessioneStore = defineStore('sessione', () => {
       } else throw e
     }
   }
+
+  // Le 4 ore scadono anche a pagina aperta: si rilegge il profilo una volta, così compare l'avviso
+  let rilettura = false
+  quandoRuoliDaRiverificare(() => {
+    if (rilettura || !me.value || me.value.impersonato_da || me.value.ruoli_da_riverificare?.length) return
+    rilettura = true
+    void caricaProfilo()
+      .catch(() => undefined)
+      .finally(() => (rilettura = false))
+  })
 
   /** Interpreta una risposta di allauth: 200 autenticato, 401 con eventuali passi in sospeso. */
   async function applica(r: RispostaAllauth): Promise<RispostaAllauth> {

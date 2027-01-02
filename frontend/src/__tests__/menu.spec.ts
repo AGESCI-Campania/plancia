@@ -32,6 +32,7 @@ function utente(ruolo: string, flag: Partial<Menu> = {}): Me {
     is_staff_plancia: false,
     is_superuser: false,
     solo_tecnico: false,
+    ruoli_da_riverificare: [],
     mfa_attiva: false,
     mfa_richiesta: false,
     mfa_da_configurare: false,

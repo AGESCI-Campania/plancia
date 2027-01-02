@@ -161,6 +161,9 @@ export function fotoInCoda(diarioId: string | number, modulo: string): VoceCoda[
 /** 403 di chi deve ancora configurare la MFA: la modifica è valida, va solo rimandata. */
 const mfaDaConfigurare = (e: ErroreApi): boolean =>
   e.stato === 403 && (e.corpo as { mfa_da_configurare?: boolean } | null)?.mfa_da_configurare === true
+/** 403 che può dipendere da un ruolo da rileggere in Sestante: la voce aspetta, le altre proseguono. */
+const sestanteDaRiverificare = (e: ErroreApi): boolean =>
+  e.stato === 403 && (e.corpo as { sestante_da_riverificare?: boolean } | null)?.sestante_da_riverificare === true
 
 /**
  * Chiude una voce dopo l'invio, ma solo se è ancora quella inviata: se nel frattempo la pagina l'ha
@@ -172,8 +175,8 @@ async function chiudiSeInvariata(voce: VoceCoda, chiudi: () => Promise<unknown>)
   })
 }
 
-/** Esito dell'invio di una voce: `continua` = passa alla successiva, `ferma` = rete/sessione giù. */
-async function inviaVoce(voce: VoceCoda): Promise<'continua' | 'ferma'> {
+/** Esito dell'invio di una voce: `continua` = passa alla successiva, `salta` = resta in attesa, `ferma` = rete/sessione giù. */
+async function inviaVoce(voce: VoceCoda): Promise<'continua' | 'salta' | 'ferma'> {
   try {
     if (voce.tipo === 'modulo') {
       const version = await versioneAttuale(voce.percorso, voce.corpo!.version)
@@ -201,6 +204,10 @@ async function inviaVoce(voce: VoceCoda): Promise<'continua' | 'ferma'> {
       await db.coda.update(voce.id!, { tentativi: voce.tentativi + 1 })
       return 'ferma'
     }
+    if (sestanteDaRiverificare(e)) {
+      await db.coda.update(voce.id!, { tentativi: voce.tentativi + 1 })
+      return 'salta'
+    }
     const stato = e.stato === 409 ? 'conflitto' : e.stato === 400 || e.stato === 422 ? 'non_valido' : 'rifiutata'
     const { message: errore } = e
     await chiudiSeInvariata(voce, () => db.coda.update(voce.id!, { stato, errore, tentativi: voce.tentativi + 1 }))
@@ -215,12 +222,15 @@ export function sincronizzaCoda(): Promise<number> {
   inCorso ??= (async () => {
     sincronizzazioneInCorso.value = true
     try {
+      const saltate = new Set<number>()
       for (;;) {
-        const prossima = await db.coda.where('stato').equals('attesa').sortBy('id')
+        const prossima = (await db.coda.where('stato').equals('attesa').sortBy('id')).filter((v) => !saltate.has(v.id!))
         if (!prossima.length) break
         let fermato = false
         for (const voce of prossima) {
-          if ((await inviaVoce(voce)) === 'ferma') {
+          const esito = await inviaVoce(voce)
+          if (esito === 'salta') saltate.add(voce.id!)
+          if (esito === 'ferma') {
             fermato = true
             break
           }

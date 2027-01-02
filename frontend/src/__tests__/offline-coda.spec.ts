@@ -91,11 +91,21 @@ describe('trasportoOffline', () => {
     expect(await db.coda.count()).toBe(0)
   })
 
-  it('con la MFA da configurare la modifica resta in attesa, un altro 403 la rifiuta', async () => {
+  it('un ruolo da rileggere in Sestante non blocca le voci dopo', async () => {
+    rete = 'off'
+    await coda.trasportoOffline.scrivi({ ...scrittura(3, 'a'), percorso: '/diari/1/moduli/anagrafica' })
+    await coda.trasportoOffline.scrivi({ ...scrittura(3, 'b'), percorso: '/diari/2/moduli/anagrafica' })
+    rete = 'on'
+    risposte = [{ status: 403, body: { detail: 'No', sestante_da_riverificare: true } }]
+    expect(await coda.sincronizzaCoda()).toBe(1)
+    expect((await db.coda.toArray()).map((v) => [v.percorso, v.stato])).toEqual([['/diari/1/moduli/anagrafica', 'attesa']])
+  })
+
+  it.each(['mfa_da_configurare', 'sestante_da_riverificare'])('con %s la modifica resta in attesa, un altro 403 la rifiuta', async (motivo) => {
     rete = 'off'
     await coda.trasportoOffline.scrivi(scrittura(3, 'a'))
     rete = 'on'
-    risposte = [{ status: 403, body: { detail: 'MFA', mfa_da_configurare: true } }]
+    risposte = [{ status: 403, body: { detail: 'Accesso da completare', [motivo]: true } }]
     await coda.sincronizzaCoda()
     expect((await db.coda.toArray())[0]!.stato).toBe('attesa')
 

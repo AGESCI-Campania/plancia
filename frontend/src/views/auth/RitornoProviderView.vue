@@ -3,6 +3,7 @@
 import { onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import { vaiDopoAccesso } from '@/composables/destinazione'
 import { useSessioneStore } from '@/stores/sessione'
 
 const sessione = useSessioneStore()
@@ -18,8 +19,8 @@ onMounted(async () => {
     return
   }
   await sessione.carica()
-  if (sessione.autenticato) await router.replace('/')
-  else if (sessione.passoInSospeso === 'mfa_authenticate') await router.replace({ name: 'accesso-mfa' })
+  if (sessione.autenticato) await vaiDopoAccesso(router, route.query.next)
+  else if (sessione.passoInSospeso === 'mfa_authenticate') await router.replace({ name: 'accesso-mfa', query: route.query.next ? { next: route.query.next } : {} })
   else
     await router.replace({
       name: 'accesso',

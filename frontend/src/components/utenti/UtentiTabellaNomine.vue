@@ -15,6 +15,7 @@ defineEmits<{ revoca: [n: Nomina] }>()
 function stato(n: Nomina): { testo: string; colore: string } {
   if (!n.attiva) return { testo: 'Revocata', colore: 'secondary' }
   if (n.scaduta) return { testo: 'Scaduta', colore: 'warning' }
+  if (n.sospesa) return { testo: 'Sospesa: da confermare con Sestante', colore: 'warning' }
   return { testo: 'Attiva', colore: 'success' }
 }
 </script>
