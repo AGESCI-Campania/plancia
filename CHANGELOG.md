@@ -6,6 +6,14 @@ Una sezione per release, dalla più recente. Dalle prossime versioni il formato 
 nuova; le note della GitHub Release si copiano da qui. Le variabili nuove di `.env.template` vanno
 indicate qui.
 
+## Non rilasciato
+
+- **Impersonazione**: chi è entrato con Sestante, quando smette di impersonare un utente, torna subito alla
+  propria sessione senza rifare l'accesso (#12).
+- **Sessioni**: anche durante e dopo un'impersonazione la sessione resta nell'elenco di chi l'ha aperta, e
+  finisce se la si chiude da un altro dispositivo o si cambia la password.
+- **Per chi amministra**: il database non cambia e non ci sono variabili nuove.
+
 ## v3.5.0 — 2027-01-02
 
 - **Ruolo Tecnico di Sestante** (#11): chi è nel gruppo `tecnici` può controllare, avviare e annullare gli

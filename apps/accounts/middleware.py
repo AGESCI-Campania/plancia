@@ -10,6 +10,7 @@ chi deve configurare la MFA riceve 403 con una pagina statica che spiega cosa fa
 from django.contrib.auth import logout
 from django.http import HttpResponse, JsonResponse
 from django.template.loader import get_template
+from django.utils.crypto import constant_time_compare
 
 from apps.accounts.adapters import mfa_da_configurare
 from apps.accounts.operatore import operatore_id
@@ -32,7 +33,7 @@ class RuoloValidoMiddleware:
 
     È l'unico punto che lo controlla: copre revoca, scadenza e sessioni già aperte per tutto ciò
     che viene dopo (API, MFA, manutenzione, admin, proxy). Va dopo `HijackUserMiddleware` e prima
-    di ogni controllo sul ruolo. Se a perdere il ruolo è chi sta impersonando, la sessione finisce.
+    di ogni controllo sul ruolo. Se chi sta impersonando perde il ruolo o cambia la password, la sessione finisce.
     """
 
     def __init__(self, get_response):
@@ -49,12 +50,19 @@ class RuoloValidoMiddleware:
     def _impersonazione_non_piu_ammessa(self, request) -> bool:
         from apps.accounts.models import User
         from apps.accounts.roles import IMPERSONATORI
+        from apps.accounts.services import ACCESSO_OPERATORE, IMPRONTA_PASSWORD
 
         storia = request.session.get("hijack_history")
         if not storia:
             return False
         operatore = User.objects.filter(pk=storia[0], is_active=True).first()
         if operatore is None:
+            return True
+        # Password cambiata mentre impersonava: come per ogni altra sessione, si rientra. Senza dato
+        # (impersonazione iniziata prima della 3.5.1) vale solo il controllo sul ruolo.
+        accessi = request.session.get(ACCESSO_OPERATORE) or [{}]
+        impronta = accessi[0].get(IMPRONTA_PASSWORD)
+        if impronta and not constant_time_compare(impronta, operatore.get_session_auth_hash()):
             return True
         return not (operatore.is_superuser or IMPERSONATORI & set(operatore.ruoli_attivi))
 

@@ -251,7 +251,9 @@ PLANCIA_DEMO_PASSWORD=… npm run manuale:schermate [-- gruppo…]   # screensho
   ruolo. Nei test un utente con permessi ha bisogno della sua `Nomina`. Filtro: `nomina_valida()`.
 - **Impersonazione**: solo via API (`services.avvia_impersonazione`/`termina_impersonazione`,
   che riusano helper e segnali di django-hijack; gli URL di hijack non sono montati). Usa il
-  *rango massimo* tra tutti i ruoli attivi del target. La Segreteria non può impersonare chi ha
+  *rango massimo* tra tutti i ruoli attivi del target. I dati di accesso dell'operatore (metodo, orari,
+  `auth_time`) stanno da parte in sessione e tornano alla fine con gli orari originali; la sessione resta nell'elenco `UserSession` dell'operatore e finisce
+  se cambia la password (`RuoloValidoMiddleware`). La Segreteria non può impersonare chi ha
   nomina Admin.
 - **`create_superuser`** crea con `ruolo=csq`; il signal `ensure_superuser_ruolo` corregge a DB
   ma l'oggetto in memoria resta vecchio — fare sempre `admin.refresh_from_db()` nei test.

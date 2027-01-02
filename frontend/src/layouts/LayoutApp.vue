@@ -6,7 +6,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 
-import { api } from '@/api/http'
+import { api, ErroreApi } from '@/api/http'
 import IconaBs from '@/components/IconaBs.vue'
 import SaltaAlContenuto from '@/components/SaltaAlContenuto.vue'
 import { mostraEmail } from '@/components/utenti/formato'
@@ -105,7 +105,12 @@ async function esci(): Promise<void> {
 }
 
 async function terminaImpersonazione(): Promise<void> {
-  await api.post('/me/impersonazione/termina')
+  try {
+    await api.post('/me/impersonazione/termina')
+  } catch (e) {
+    // 401: sessione chiusa altrove o password cambiata, si torna alla pagina di accesso
+    if (!(e instanceof ErroreApi) || e.stato !== 401) throw e
+  }
   window.location.assign('/')
 }
 </script>

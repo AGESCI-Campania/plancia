@@ -300,13 +300,42 @@ def email_amministratori() -> list[str]:
 # ---------------------------------------------------------------------------
 
 
+# Dati di accesso di chi impersona, messi da parte: il cambio di utente azzera la sessione. Una voce
+# per ogni passaggio, come `hijack_history`. Mentre si impersona non li legge nessuno.
+ACCESSO_OPERATORE = "plancia_accesso_operatore"
+IMPRONTA_PASSWORD = "impronta_password"  # controllata a ogni richiesta da RuoloValidoMiddleware
+
+
+def _chiavi_accesso() -> tuple[str, ...]:
+    from allauth.account.internal.flows import login as flusso
+
+    from apps.accounts.signals import SESSIONE_AUTH_TIME_SESTANTE
+
+    return (
+        flusso.AUTHENTICATION_METHODS_SESSION_KEY,
+        flusso._AUTHENTICATION_METHODS_USER_SESSION_KEY,
+        SESSIONE_AUTH_TIME_SESTANTE,
+    )
+
+
+def _segui_sessione(request: HttpRequest, chiave_prima: str | None, operatore: User) -> None:
+    """Il cambio di utente cambia la chiave della sessione: l'elenco delle sessioni dell'operatore la
+    segue, così può vederla e chiuderla da un altro dispositivo anche mentre impersona."""
+    from allauth.usersessions.models import UserSession
+
+    request.session.save()
+    chiave = request.session.session_key
+    if not UserSession.objects.filter(session_key=chiave_prima).update(session_key=chiave):
+        UserSession.objects.create_from_request(request, user=operatore)
+
+
 def avvia_impersonazione(request: HttpRequest, target: User) -> None:
     """Impersona `target` come farebbe `hijack.views.AcquireUserView`.
 
     Stesso controllo (`HIJACK_PERMISSION_CHECK` → `roles.can_hijack`), stessa sessione
     (`hijack_history`, durata invariata, niente `last_login`) e stesso segnale `hijack_started`.
     """
-    from django.contrib.auth import get_user_model, login
+    from django.contrib.auth import HASH_SESSION_KEY, get_user_model, login
     from django.db import transaction
     from django.db.utils import ConnectionRouter
     from django.utils.module_loading import import_string
@@ -320,23 +349,34 @@ def avvia_impersonazione(request: HttpRequest, target: User) -> None:
     if not controllo(hijacker=hijacker, hijacked=target):
         raise PermissionDenied("Non puoi impersonare questo utente.")
 
+    chiave_prima = request.session.session_key
     modello = get_user_model()
     with transaction.atomic(using=ConnectionRouter().db_for_write(modello)):
         modello._base_manager.select_for_update().get(pk=hijacker.pk)
         storia = request.session.get("hijack_history", [])
         storia.append(hijacker._meta.pk.value_to_string(hijacker))
+        accessi = request.session.get(ACCESSO_OPERATORE, [])
+        accesso = {k: request.session[k] for k in _chiavi_accesso() if k in request.session}
+        accesso[IMPRONTA_PASSWORD] = request.session.get(HASH_SESSION_KEY, "")
+        accessi.append(accesso)
         backend = get_used_backend(request)
         backend = f"{backend.__module__}.{backend.__class__.__name__}"
         with signals.no_update_last_login(), keep_session_age(request.session):
             login(request, target, backend=backend)
         request.session["hijack_history"] = storia
+        request.session[ACCESSO_OPERATORE] = accessi
+        # Con passaggi annidati la sessione resta dell'operatore reale, il primo
+        _segui_sessione(request, chiave_prima, modello._base_manager.get(pk=storia[0]))
         signals.hijack_started.send(
             sender=None, request=request, hijacker=hijacker, hijacked=target
         )
 
 
 def termina_impersonazione(request: HttpRequest) -> User:
-    """Torna all'utente reale come `hijack.views.ReleaseUserView`; restituisce l'operatore."""
+    """Torna all'utente reale come `hijack.views.ReleaseUserView`; restituisce l'operatore.
+
+    Rimette i suoi dati di accesso con gli orari originali: chi è entrato con Sestante resta esente
+    dalla MFA locale, e una conferma dell'identità vecchia resta vecchia."""
     from django.contrib.auth import get_user_model, login
     from django.db import transaction
     from django.db.utils import ConnectionRouter
@@ -346,17 +386,26 @@ def termina_impersonazione(request: HttpRequest) -> User:
     storia = request.session.get("hijack_history", [])
     if not storia:
         raise ValidationError({"__all__": "Nessuna impersonazione in corso."})
+    chiave_prima = request.session.session_key
     modello = get_user_model()
     hijacked = request.user
     assert isinstance(hijacked, User)  # vista autenticata
     with transaction.atomic(using=ConnectionRouter().db_for_write(modello)):
         modello._base_manager.select_for_update().get(pk=hijacked.pk)
         hijacker = modello.objects.get(pk=storia.pop())
+        accessi = request.session.get(ACCESSO_OPERATORE, [])
+        accesso = accessi.pop() if accessi else {}  # vuoto se iniziata prima della 3.5.1
+        reale = modello._base_manager.get(pk=storia[0]) if storia else hijacker
         backend = get_used_backend(request)
         backend = f"{backend.__module__}.{backend.__class__.__name__}"
         with signals.no_update_last_login(), keep_session_age(request.session):
             login(request, hijacker, backend=backend)
         request.session["hijack_history"] = storia
+        for chiave in _chiavi_accesso():
+            request.session.pop(chiave, None)
+        request.session.update({k: accesso[k] for k in _chiavi_accesso() if k in accesso})
+        request.session[ACCESSO_OPERATORE] = accessi
+        _segui_sessione(request, chiave_prima, reale)
         signals.hijack_ended.send(
             sender=None, request=request, hijacker=hijacker, hijacked=hijacked
         )
