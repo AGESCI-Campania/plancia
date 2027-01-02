@@ -6,10 +6,11 @@ Una sezione per release, dalla più recente. Dalle prossime versioni il formato 
 nuova; le note della GitHub Release si copiano da qui. Le variabili nuove di `.env.template` vanno
 indicate qui.
 
-## Non rilasciato
+## v3.6.1 — 2027-01-02
 
 - **Amministrazione, posta di prova e attività in background** (#15): se il ruolo Admin ricevuto da Sestante va
   riconfermato, la pagina propone di entrare con Sestante e poi ci riporta, invece di dire «Accesso negato».
+- **Per chi amministra**: il database non cambia e non ci sono variabili nuove.
 
 ## v3.6.0 — 2027-01-02
 
